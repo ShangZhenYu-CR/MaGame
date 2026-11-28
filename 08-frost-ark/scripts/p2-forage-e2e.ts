@@ -44,9 +44,20 @@ export async function runP2Forage(browser:Browser,url:string,dir:string,errors:s
   const targets=['云雾鱼','银云鲤','雾隐虾','云雾鱼','银云鲤'];
   for(const [n,fish] of targets.entries()){
    await p.keyboard.press('e');await track.waitFor();
-   await p.locator('#fishing-track[data-ready=true]').waitFor({timeout:8000});
+   // Sample the painted cursor within the first half of the bite window.
+   // A visibility poll may resolve at the very last valid frame instead.
+   await p.waitForFunction(()=>{
+    const track=document.getElementById('fishing-track');
+    if(!track||track.hidden||track.dataset.ready!=='true')return false;
+    const left=parseFloat(track.style.getPropertyValue('--bite-left'));
+    const width=parseFloat(track.style.getPropertyValue('--bite-width'));
+    const cursor=parseFloat(track.style.getPropertyValue('--cast-progress'));
+    return Number.isFinite(cursor)&&cursor>=left+width*.18&&cursor<=left+width*.49;
+   },null,{timeout:8000});
    await p.keyboard.press(n%2?'e':'Space');
-   await p.getByText(new RegExp('^钓起：'+fish)).waitFor();
+   await track.waitFor({state:'hidden'});
+   const result=await p.locator('#action').textContent();
+   assert.match(result??'',new RegExp('^钓起：'+fish),'bite '+(n+1)+' raw result: '+result);
    if(n===4)await screenshot('02-bonus-chest');
   }
   const caught=await exportWorld(p);

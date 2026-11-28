@@ -76,15 +76,27 @@ export async function checkWhiteoutRescueLayout(browser:Browser,url:string,dir:s
    assert.ok(alert&&status);
    const gap=status.y-(alert.y+alert.height);
    if(gap<7||status.y+status.height>height)overlaps.push(`${width}x${height} shield gap: ${gap.toFixed(1)}px`);
-   const sector=await p.locator('.sector').boundingBox(),medal=await p.locator('#achievement-toast').boundingBox();
-   assert.ok(sector&&medal,'The fixture earns a real achievement during a merchant event, widening the sector card.');
+   await p.screenshot({path:resolve(dir,`P2-whiteout-rescue-${width}x${height}.png`)});
+
+   // A coast medal can expire while waiting for rescue. Trigger a fresh
+   // medal on deck with the real merchant card already expanded instead.
+   const m=shoreForSurvival();
+   m.activeIsland=null;Object.assign(m.player,{x:24.5,y:25.4});
+   m.ark.buildings.find(b=>b.defId==='hearth_core')!.fuel=60;
+   await p.locator('#save-file').setInputFiles({name:'merchant-hud.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(m))});
+   await p.locator('#sky-event-brief[data-event=merchant]').waitFor();
+   await p.keyboard.press('r');
+   const award=p.locator('#achievement-toast[data-medal=spark]');
+   await award.waitFor();
+   const sector=await p.locator('.sector').boundingBox(),medal=await award.boundingBox();
+   assert.ok(sector&&medal);
    const sideGap=sector.x-(medal.x+medal.width);
    if(sideGap<7)overlaps.push(`${width}x${height} sector/achievement gap: ${sideGap.toFixed(1)}px`);
-   await p.screenshot({path:resolve(dir,`P2-whiteout-rescue-${width}x${height}.png`)});
+   await p.screenshot({path:resolve(dir,`P2-merchant-medal-${width}x${height}.png`)});
   }finally{await p.close();}
  }
  assert.deepEqual(overlaps,[],'Combat status and sector/achievement cards need a visible gap at both launch resolutions.');
- console.log('[e2e:whiteout rescue] shield clears the weather alert at 1280x720 and 1920x1080');
+ console.log('[e2e:whiteout rescue] shield clears the weather alert and a fresh medal clears the merchant HUD at 1280x720 and 1920x1080');
 }
 
 if(process.argv[1]?.endsWith('/p2-rescue-e2e.ts')||process.argv[1]==='scripts/p2-rescue-e2e.ts'){

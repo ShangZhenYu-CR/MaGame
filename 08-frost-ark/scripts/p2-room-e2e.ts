@@ -63,6 +63,9 @@ export async function runP2Room(browser:Browser,url:string,dir:string,errors:str
   await p.keyboard.down('s');
   try{await p.keyboard.press('Space');}
   finally{await p.keyboard.up('s');}
+  // The previous HUD frame still says ready just after Space. Observe an
+  // actual rolling frame before accepting the subsequent ready state.
+  await p.locator('#game-canvas:is([data-roll=guard],[data-roll=recover])').waitFor();
   await p.locator('#game-canvas[data-roll=ready]').waitFor();
   const passed=await exportWorld(p);
   assert.ok(passed.player.y>26.9&&fitsOnDeck(passed,passed.player.x,passed.player.y));

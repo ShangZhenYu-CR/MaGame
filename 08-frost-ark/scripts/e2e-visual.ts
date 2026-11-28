@@ -1,3 +1,4 @@
+import {checkRosterArt} from "./p2-roster-art-e2e";
 import { checkIndustryPanel } from './p2-final-industry-panel';
 import { checkActiveOverlays } from './p2-final-overlay-probe';
 import { checkBenchmark } from "./p2-benchmark-entry-e2e";
@@ -685,6 +686,7 @@ try {
   await runP2SkyEvents(browser,baseUrl,outDir,errors);
   await runP2Survey(browser,baseUrl,outDir,errors);
   await runP2Traits(browser,baseUrl,outDir,errors);
+  await checkRosterArt(browser,baseUrl,outDir,errors);
   await runP2Skills(browser,baseUrl,outDir,errors);
   await runP2Breeding(browser,baseUrl,outDir,errors);
   await runP2Alpha(browser,baseUrl,outDir,errors);

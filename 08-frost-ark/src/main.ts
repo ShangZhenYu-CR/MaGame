@@ -278,7 +278,7 @@ const toolUi=expeditionToolsUi({state:()=>w,icon:iconPath,message:finishAction})
 const finale=finaleUi({state:()=>w,say:finishAction,sound:x=>audio.play(x),icon:iconPath,
   prepare:()=>{keys.clear();cancelCharge(w);expedition.cancel();chart.hide();closeOtherPanels('catalog');industry.showCatalog(false);}});
 const beastSprites=import.meta.glob<string>('./assets/art/beast-*.png',{eager:true,query:'?inline',import:'default'});
-const beastArt=(id:string)=>beastSprites['./assets/art/beast-'+id+'.png'];
+const beastArt=(id:string)=>beastSprites['./assets/art/beast-'+id.replaceAll('_','-')+'.png'];
 const medals=achievementsUi({state:()=>w,prepare:()=>{closeOtherPanels('medals');chart.hide(false);finale.showCodex(false);keys.clear();cancelCharge(w);}});
 const journal=journalUi({state:()=>w,say:finishAction});
 const beasts=beastUi({state:()=>w,msg:finishAction,icon:iconPath,art:beastArt});

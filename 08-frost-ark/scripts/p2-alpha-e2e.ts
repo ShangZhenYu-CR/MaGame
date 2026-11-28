@@ -65,14 +65,26 @@ export async function runP2Alpha(browser:Browser,url:string,dir:string,errors:st
   assert.ok(await ctx.locator('#wild-feed').isDisabled());
   await p.screenshot({path:resolve(dir,'P2-27-01-alpha-halo-and-behavior.png')});
   await p.keyboard.down('Shift');
-  try{await move(1.5);}finally{await p.keyboard.up('Shift');}
+  try{await move(2.25);}finally{await p.keyboard.up('Shift');}
   const netBefore=countItem((await read()).world,'paralysis_net');
   await ctx.locator('#wild-net').click({timeout:5000});
   const netted=await read();
   assert.equal(countItem(netted.world,'paralysis_net'),netBefore-1);
   assert.ok(netted.entity.stunnedTicks>0,'The original locked head must be stunned');
-  await ctx.locator('#wild-feed').waitFor();
-  for(let i=0;i<def.tameFeedsRequired;i++)await ctx.locator('#wild-feed').click();
+  // The net reaches 2.8 tiles, but feed is limited to 1.8. The mobile alpha
+  // can back away before the net lands, so close to feeding distance after
+  // confirming the hit instead of waiting on an out-of-range control.
+  await move(1.5);
+  const feed=ctx.locator('#wild-feed');
+  for(let i=0;i<def.tameFeedsRequired;i++){
+   const beforeFeed=await read();
+   assert.ok(beforeFeed.gap<=1.8&&beforeFeed.entity.stunnedTicks>0,
+    `Locked head must be within feeding reach and still stunned (gap ${beforeFeed.gap.toFixed(2)}, stun ${beforeFeed.entity.stunnedTicks} ticks)`);
+   assert.equal(beforeFeed.entity.tameProgress,i);
+   await feed.click({timeout:2500});
+   const fed=await exportWorld(p);
+   assert.equal(countItem(fed,def.preferredBait),countItem(beforeFeed.world,def.preferredBait)-1);
+  }
   await p.getByText(new RegExp(def.name+'已成为方舟伙伴')).waitFor();
   const after=await exportWorld(p),known=after.beasts.find(b=>b.id===elite.id)!;
   assert.ok(known);assert.ok(beastProfile(after,known).rare);

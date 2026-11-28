@@ -13,7 +13,8 @@ h1{font-size:21px;line-height:1.45;letter-spacing:.11em}
 .eyebrow span,.key-note span{color:var(--muted)}
 .numbers,kbd,.sector,.save-label,.key-note,small,button{font-family:ui-monospace,"Cascadia Mono","Noto Sans Mono CJK SC","Microsoft YaHei",monospace;font-variant-numeric:tabular-nums}
 .numbers{color:var(--muted);font-size:11px;white-space:nowrap}
-.sector{right:24px;top:22px;min-width:135px;text-align:right;padding:10px 14px;border-radius:5px}
+.sector-stack{position:absolute;top:22px;right:24px;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px;pointer-events:none}
+.sector{position:relative;pointer-events:auto;min-width:135px;text-align:right;padding:10px 14px;border-radius:5px}
 .sector strong{display:block;font-size:15px;letter-spacing:.15em;color:#dcebF5}
 .sector div:last-child{color:var(--muted);font-size:11px;margin-top:3px}
 .meter{height:4px;margin-top:5px;background:#212c3a;overflow:hidden}
@@ -36,7 +37,8 @@ small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
 .build-note{left:50%;transform:translateX(-50%);bottom:164px;color:#dcebf5;padding:5px 10px;font-size:11px;text-align:center;pointer-events:none;white-space:nowrap}
 .save-label,.key-note{position:absolute;bottom:13px;color:var(--muted);font-size:11px;pointer-events:none}
 .save-label{right:24px}.key-note{left:24px}.save-label[data-error=true]{color:#ffd08a}
-@media(max-width:620px){.hud-card{top:10px;left:10px;padding:7px 9px;gap:8px}.hud-card img{width:39px;height:39px}h1{font-size:15px}.numbers{font-size:9px}.sector{display:none}.inventory{right:10px;top:83px;max-height:calc(100% - 247px)}.save-label{right:10px}.key-note{left:10px}}
+@media(max-width:960px){.sector-stack{flex-direction:column;align-items:flex-end}}
+@media(max-width:620px){.sector-stack{top:205px;right:15px}.hud-card{top:10px;left:10px;padding:7px 9px;gap:8px}.hud-card img{width:39px;height:39px}h1{font-size:15px}.numbers{font-size:9px}.sector{display:none}.inventory{right:10px;top:83px;max-height:calc(100% - 247px)}.save-label{right:10px}.key-note{left:10px}}
 
 .storage h3{margin:11px 0 0;font-size:12px;color:var(--muted);font-weight:600}
 .storage ul{margin:4px 0}
@@ -225,7 +227,11 @@ button[aria-disabled=true]{opacity:.62}
 
 /* M5 · weather and encounter overlays are quiet outside their active context. */
 .m5-seeds{position:absolute;top:217px;left:24px;padding:5px 8px;border:1px solid #527084;background:#203646;color:#c7d8d6;border-radius:3px;pointer-events:none}
-.raid-alert,.island-guardian{position:absolute;z-index:1;top:57px;left:50%;translate:-50% 0;width:min(330px,calc(100% - 24px));border:1px solid #557187;background:rgba(23,39,52,.96);color:#dce5e9;padding:7px 11px;border-radius:4px}
+#combat-status-stack{position:absolute;z-index:1;top:var(--combat-alert-top,57px);left:50%;translate:-50% 0;width:min(330px,calc(100% - 24px));display:grid;justify-items:center;gap:8px;pointer-events:none}
+#combat-status-stack:has(>#rescue-status:not([hidden])){z-index:30}
+#combat-status-stack:not(:has(>.raid-alert:not([hidden]),>.island-guardian:not([hidden]))){top:20%}
+#combat-status-stack:not(:has(>.raid-alert:not([hidden]),>.island-guardian:not([hidden]))):has(>#rescue-status[data-phase=shield]){top:15%}
+.raid-alert,.island-guardian{width:100%;border:1px solid #557187;background:rgba(23,39,52,.96);color:#dce5e9;padding:7px 11px;border-radius:4px}
 .raid-alert strong,.island-guardian strong{font-size:14px;color:#f0d6a5}
 .raid-alert[data-phase=active]{border-color:#966a52}
 .raid-alert .eyebrow span{color:#a8bdcf}
@@ -235,13 +241,13 @@ button[aria-disabled=true]{opacity:.62}
 .island-guardian[data-telegraph=true] small{color:#f7d199}
 .m5-attack-prompt{position:absolute;right:24px;bottom:113px;z-index:1;display:grid;grid-template-columns:minmax(80px,1fr) auto;align-items:center;gap:7px;padding:6px 8px;border:1px solid #557187;background:#233d4e;border-radius:4px;font-size:12px}
 .m5-attack-prompt button{font-size:11px}
-@media(max-width:620px){.m5-seeds{left:10px;top:168px}.raid-alert,.island-guardian{top:197px}.m5-attack-prompt{right:10px;bottom:183px}}
+@media(max-width:620px){.m5-seeds{left:10px;top:168px}#combat-status-stack{--combat-alert-top:197px}.m5-attack-prompt{right:10px;bottom:183px}}
 
-#rescue-status{position:absolute;left:50%;top:20%;transform:translateX(-50%);z-index:30;display:grid;gap:.28rem;min-width:12rem;padding:.65rem 1rem;text-align:center;pointer-events:none;background:#0c1520e8;color:#ecf4f6;border:1px solid #879fb3;border-radius:.44rem;box-shadow:0 5px 26px #0c152099}
+#rescue-status{display:grid;gap:.28rem;min-width:12rem;padding:.65rem 1rem;text-align:center;pointer-events:none;background:#0c1520e8;color:#ecf4f6;border:1px solid #879fb3;border-radius:.44rem;box-shadow:0 5px 26px #0c152099}
 #rescue-status[hidden]{display:none}
 #rescue-status strong{font-size:1rem;letter-spacing:.08em}
 #rescue-status small{color:#c1d3e0;font-size:.74rem}
-#rescue-status[data-phase=shield]{top:15%;min-width:9rem;border-color:#a7875d}
+#rescue-status[data-phase=shield]{min-width:9rem;border-color:#a7875d}
 #rescue-status[data-phase=shield] strong{color:#ffe1a8}
 
 .nutrition-row{margin-top:3px;color:#d4d9cc;--meter-color:#c5a674}
@@ -263,10 +269,7 @@ button[aria-disabled=true]{opacity:.62}
 #grapple-craft p{margin:.45rem 0}
 #grapple-craft button{white-space:nowrap}
 #expedition-interact kbd[hidden],#wild-feed kbd[hidden]{display:none}
-@media(min-width:821px){
- .raid-alert,.island-guardian{top:70px}
- #raid-alert:not([hidden])~#island-guardian{top:148px}
-}
+@media(min-width:821px){#combat-status-stack{--combat-alert-top:70px}}
 
 #gear-panel{padding:.42rem 0 .56rem;border-bottom:1px solid var(--edge)}
 #gear-panel summary{cursor:pointer;color:#dcdac7;font-size:12px;min-height:28px;padding:6px 0}
@@ -438,7 +441,6 @@ button[aria-disabled=true]{opacity:.62}
 #latte-outfits button[aria-pressed=true]{color:#f1d7a6;border-color:#c19b68}
 
 #raid-preview{display:block;white-space:pre-line;line-height:1.55;color:#d2e2eb;font-size:11px;margin-top:4px;}
-@media(min-width:821px){#raid-alert[data-phase=warning]:not([hidden])~#island-guardian{top:208px}}
 
 .audio-mix{position:absolute;z-index:9;left:20px;bottom:154px;width:min(275px,calc(100vw - 40px));padding:12px 14px;background:#142737f5;border:1px solid #6e8da0;border-radius:7px}
 .audio-mix .panel-head{display:flex;justify-content:space-between;gap:6px;align-items:center}

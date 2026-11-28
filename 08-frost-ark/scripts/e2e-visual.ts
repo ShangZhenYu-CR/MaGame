@@ -40,7 +40,7 @@ import { runP2Hearth } from './p2-hearth-e2e';
 import { runP2Hull } from './p2-hull-e2e';
 import { runP2Hook } from './p2-hook-e2e';
 import { runP2Food } from './p2-food-e2e';
-import { runP2Rescue } from './p2-rescue-e2e';
+import { checkWhiteoutRescueLayout,runP2Rescue } from './p2-rescue-e2e';
 import { runDeckMovement } from './deck-movement-e2e';
 import { runFootprints } from './footprints-e2e';
 import { createServer } from 'node:http';
@@ -661,6 +661,7 @@ try {
   await runFootprints(browser,baseUrl,outDir,errors);
   await runDeckMovement(browser,baseUrl,outDir,errors);
   await runP2Rescue(browser,baseUrl,outDir,errors);
+  await checkWhiteoutRescueLayout(browser,baseUrl,outDir,errors);
   await runP2Food(browser,baseUrl,outDir,errors);
   await runP2Hook(browser,baseUrl,outDir,errors);
   await runP2Hull(browser,baseUrl,outDir,errors);

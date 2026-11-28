@@ -51,9 +51,45 @@ export async function runP2Rescue(browser:Browser,url:string,dir:string,errors:s
  }finally{await p.close();}
 }
 
+
+// The countdown hides nonessential combat UI. When those alerts return,
+// the shield and the active weather banner must not obscure one another.
+export async function checkWhiteoutRescueLayout(browser:Browser,url:string,dir:string,errors:string[]):Promise<void>{
+ const overlaps:string[]=[];
+ for(const [width,height] of [[1280,720],[1920,1080]]){
+  const p=await browser.newPage({viewport:{width,height}});
+  p.on('pageerror',e=>errors.push('whiteout rescue page: '+e.message));
+  p.on('console',m=>{if(m.type()==='error')errors.push('whiteout rescue console: '+m.text());});
+  p.on('response',r=>{if(r.status()===404)errors.push('whiteout rescue 404: '+r.url());});
+  try{
+   const w=shoreForSurvival();w.day=5;w.timeOfDay=.80;w.weather='whiteout';w.ambientTemp=-55;
+   Object.assign(w.player,{warmth:1,hp:2});
+   await p.goto(url,{waitUntil:'networkidle'});
+   await p.locator('#game-canvas[data-art-ready=true]').waitFor();
+   await p.locator('#save-file').setInputFiles({name:'whiteout-cold-rescue.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(w))});
+   await p.locator('#raid-alert[data-phase=active]').waitFor();
+   await p.locator('#rescue-status[data-phase=down]').waitFor();
+   await p.locator('#raid-alert').waitFor({state:'hidden'});
+   const shield=p.locator('#rescue-status[data-phase=shield]');
+   await shield.waitFor();await p.locator('#raid-alert[data-phase=active]').waitFor();
+   const alert=await p.locator('#raid-alert').boundingBox(),status=await shield.boundingBox();
+   assert.ok(alert&&status);
+   const gap=status.y-(alert.y+alert.height);
+   if(gap<7||status.y+status.height>height)overlaps.push(`${width}x${height} shield gap: ${gap.toFixed(1)}px`);
+   const sector=await p.locator('.sector').boundingBox(),medal=await p.locator('#achievement-toast').boundingBox();
+   assert.ok(sector&&medal,'The fixture earns a real achievement during a merchant event, widening the sector card.');
+   const sideGap=sector.x-(medal.x+medal.width);
+   if(sideGap<7)overlaps.push(`${width}x${height} sector/achievement gap: ${sideGap.toFixed(1)}px`);
+   await p.screenshot({path:resolve(dir,`P2-whiteout-rescue-${width}x${height}.png`)});
+  }finally{await p.close();}
+ }
+ assert.deepEqual(overlaps,[],'Combat status and sector/achievement cards need a visible gap at both launch resolutions.');
+ console.log('[e2e:whiteout rescue] shield clears the weather alert at 1280x720 and 1920x1080');
+}
+
 if(process.argv[1]?.endsWith('/p2-rescue-e2e.ts')||process.argv[1]==='scripts/p2-rescue-e2e.ts'){
  const dir=resolve('artifacts/p2-s1');mkdirSync(dir,{recursive:true});
  const browser=await chromium.launch(),errors:string[]=[];
- try{await runP2Rescue(browser,pathToFileURL(resolve('index.html')).href,dir,errors);assert.deepEqual(errors,[]);}
+ try{const url=pathToFileURL(resolve('index.html')).href;await runP2Rescue(browser,url,dir,errors);await checkWhiteoutRescueLayout(browser,url,dir,errors);assert.deepEqual(errors,[]);}
  finally{await browser.close();}
 }

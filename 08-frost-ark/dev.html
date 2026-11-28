@@ -34,21 +34,23 @@
       <section class="m5-seeds numbers" id="m5-seed-count" aria-label="天穹火种进度"></section>
     </div>
   </header>
-  <aside class="sector"><div class="eyebrow">SKY SECTOR <span>01</span></div><strong id="sector-name">碎云浅海</strong><div id="weather-status" class="numbers"></div><button type="button" id="latte-status" aria-expanded="false" aria-controls="latte-care"></button><div class="hearth-tools"><button id="fuel-hearth" type="button"><kbd>R</kbd> 添柴</button><button id="upgrade-hearth" type="button" title="浮木板 ×4、冻铁废件 ×2"><kbd>U</kbd> 升炉</button></div>
-    <section id="sky-event-brief" class="sky-event-brief" hidden>
-      <img id="sky-event-icon" alt=""><div><b id="sky-event-title"></b><small id="sky-event-detail"></small>
-      <button type="button" id="sky-event-moor" hidden><kbd>E</kbd> 靠泊交易</button></div>
-    </section>
-    <button type="button" id="heat-radar-toggle" aria-expanded="false" aria-controls="heat-radar"><kbd>Y</kbd> 热力雷达</button>
-    <section id="heat-radar" aria-label="方舟热力地图" hidden>
-      <canvas id="heat-radar-map" width="180" height="128" aria-label="暖区、冷区与入侵者位置"></canvas>
-      <small id="heat-radar-metrics" class="numbers"></small>
-      <p class="heat-radar-legend"><i></i>暖区 <i></i>冷区 <i></i>设施 <i></i>敌袭</p>
-    </section>
-  </aside>
-  <section id="rescue-status" aria-live="polite" hidden>
-    <strong id="rescue-title"></strong><small id="rescue-description" class="numbers"></small>
-  </section>
+  <div class="sector-stack">
+    <aside class="sector"><div class="eyebrow">SKY SECTOR <span>01</span></div><strong id="sector-name">碎云浅海</strong><div id="weather-status" class="numbers"></div><button type="button" id="latte-status" aria-expanded="false" aria-controls="latte-care"></button><div class="hearth-tools"><button id="fuel-hearth" type="button"><kbd>R</kbd> 添柴</button><button id="upgrade-hearth" type="button" title="浮木板 ×4、冻铁废件 ×2"><kbd>U</kbd> 升炉</button></div>
+      <section id="sky-event-brief" class="sky-event-brief" hidden>
+        <img id="sky-event-icon" alt=""><div><b id="sky-event-title"></b><small id="sky-event-detail"></small>
+        <button type="button" id="sky-event-moor" hidden><kbd>E</kbd> 靠泊交易</button></div>
+      </section>
+      <button type="button" id="heat-radar-toggle" aria-expanded="false" aria-controls="heat-radar"><kbd>Y</kbd> 热力雷达</button>
+      <section id="heat-radar" aria-label="方舟热力地图" hidden>
+        <canvas id="heat-radar-map" width="180" height="128" aria-label="暖区、冷区与入侵者位置"></canvas>
+        <small id="heat-radar-metrics" class="numbers"></small>
+        <p class="heat-radar-legend"><i></i>暖区 <i></i>冷区 <i></i>设施 <i></i>敌袭</p>
+      </section>
+    </aside>
+    <aside id="achievement-toast" class="achievement-toast" role="status" hidden>
+      <img id="achievement-toast-icon" alt=""><div><small>成就解锁</small><strong id="achievement-toast-label"></strong></div>
+    </aside>
+  </div>
   <div id="action" class="toast" role="status" data-shown="false"></div>
   <div class="meter" id="meter" hidden><div id="charge-bar"></div></div>
   <div class="quickdock" aria-label="九格快捷栏">
@@ -139,19 +141,21 @@
     <div id="beast-list"></div>
     <section id="beast-pack" hidden aria-labelledby="beast-pack-title"><h3 id="beast-pack-title">牦牛随行仓</h3><div id="beast-pack-contents"></div></section>
   </aside>
-  <section id="raid-alert" class="raid-alert" aria-label="寒潮警报" hidden>
-    <div class="eyebrow">TEMPERATURE WATCH <span>／</span> 方舟警戒</div><strong id="raid-title"></strong><small id="raid-detail"></small><small id="raid-preview" hidden></small>
-  </section>
-  <section id="island-guardian" class="island-guardian" aria-label="浮岛守卫" hidden>
-    <div><strong id="guardian-name"></strong><output id="guardian-hp-value" class="numbers"></output></div>
-    <meter id="guardian-health" min="0" max="1" value="0" aria-label="守卫体力"></meter><small id="guardian-phase"></small>
-  </section>
+  <div id="combat-status-stack">
+    <section id="raid-alert" class="raid-alert" aria-label="寒潮警报" hidden>
+      <div class="eyebrow">TEMPERATURE WATCH <span>／</span> 方舟警戒</div><strong id="raid-title"></strong><small id="raid-detail"></small><small id="raid-preview" hidden></small>
+    </section>
+    <section id="island-guardian" class="island-guardian" aria-label="浮岛守卫" hidden>
+      <div><strong id="guardian-name"></strong><output id="guardian-hp-value" class="numbers"></output></div>
+      <meter id="guardian-health" min="0" max="1" value="0" aria-label="守卫体力"></meter><small id="guardian-phase"></small>
+    </section>
+    <section id="rescue-status" aria-live="polite" hidden>
+      <strong id="rescue-title"></strong><small id="rescue-description" class="numbers"></small>
+    </section>
+  </div>
   <section id="m5-attack-prompt" class="m5-attack-prompt" hidden>
     <strong id="m5-target-name"></strong><button type="button" id="m5-attack"><kbd>F</kbd> 反击</button>
   </section>
-  <aside id="achievement-toast" class="achievement-toast" role="status" hidden>
-    <img id="achievement-toast-icon" alt=""><div><small>成就解锁</small><strong id="achievement-toast-label"></strong></div>
-  </aside>
   <aside id="achievement-panel" class="finale-card achievement-panel" aria-labelledby="achievement-title" hidden>
     <div class="panel-head"><h2 id="achievement-title">成就墙 · <output id="achievement-count"></output></h2><button type="button" id="achievement-close">关闭</button></div>
     <div class="achievement-body"><ol id="medal-wall"></ol><section aria-label="生涯统计"><h3>生涯统计</h3><dl id="lifetime-stats" class="numbers"></dl></section></div>

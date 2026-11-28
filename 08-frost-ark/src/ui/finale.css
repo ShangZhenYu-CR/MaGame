@@ -71,8 +71,8 @@ body:has(#wild-encounter:not([hidden])) .deep-voyage{top:max(410px,calc(var(--wi
 #lifetime-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:11px;margin:0}
 #lifetime-stats dt{color:#b5cfdf;overflow-wrap:anywhere}
 #lifetime-stats dd{color:#eec398;text-align:right;margin:0;white-space:nowrap}
-.achievement-toast{position:absolute;right:227px;top:21px;z-index:11;min-width:148px;display:flex;gap:8px;align-items:center;border:1px solid #bf9265;background:#253547f2;border-radius:6px;padding:5px 9px;color:#f5d0a3}
+.achievement-toast{position:relative;z-index:11;min-width:148px;display:flex;gap:8px;align-items:center;border:1px solid #bf9265;background:#253547f2;border-radius:6px;padding:5px 9px;color:#f5d0a3}
 .achievement-toast img{width:37px;height:37px;object-fit:contain}
 .achievement-toast small,.achievement-toast strong{display:block}.achievement-toast small{font-size:10px}
 @media(max-width:800px){#medal-wall{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:580px){.achievement-body{grid-template-columns:1fr}.achievement-toast{top:205px;right:15px}}
+@media(max-width:580px){.achievement-body{grid-template-columns:1fr}}

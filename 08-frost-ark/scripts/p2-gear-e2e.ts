@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium,type Browser } from 'playwright';
 import { createInitialWorld,stepWorld } from '../src/sim/world';
-import { initializeHeat } from '../src/sim/heatField';
+import { HEAT_HZ,initializeHeat } from '../src/sim/heatField';
+import { TICK_RATE } from '../src/sim/types';
 import { serializeWorld } from '../src/sim/save';
 import { equipment,equipmentCost } from '../src/sim/equipment';
 import { exportWorld } from './p2-hook-e2e';
@@ -60,10 +61,14 @@ export async function runP2Gear(browser:Browser,url:string,dir:string,errors:str
     const after=await exportWorld(p);
     assert.ok(after.tick-before.tick>=20&&after.player.hp>0&&before.player.warmth>after.player.warmth);
     await p.screenshot({path:resolve(dir,coat?'P2-06-04-coat-in-blizzard.png':'P2-06-03-unprotected-blizzard.png')});
-    return (before.player.warmth-after.player.warmth)/(after.tick-before.tick);
+    // Heat changes in 4 Hz pulses, not once per sim tick. Comparing two
+    // wall-clock windows per tick can include unequal partial pulses.
+    const heatSteps=Math.floor(after.tick*HEAT_HZ/TICK_RATE)-Math.floor(before.tick*HEAT_HZ/TICK_RATE);
+    assert.ok(heatSteps>=2);
+    return (before.player.warmth-after.player.warmth)/heatSteps;
    };
    const without=await cooling(false), withCoat=await cooling(true);
-   assert.ok(withCoat<without*.84,`measured live cold loss per tick: ${without} vs ${withCoat}`);
+   assert.ok(withCoat<without*.84,`measured live cold loss per heat update: ${without} vs ${withCoat}`);
    console.log('[e2e:P2-06] OK: craft and equip 4 clothing tiers and 2 accessories, reload, and measured blizzard protection',without,withCoat);
  }finally{await p.close();}
 }

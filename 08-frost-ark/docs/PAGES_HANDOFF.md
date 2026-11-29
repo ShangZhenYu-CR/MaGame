@@ -5,7 +5,7 @@
 - 开发分支：`game/08-frost-ark`。在该分支固定候选 SHA，验证 Gate、干净 ZIP HTTP 与 file://、构建预览、截图和全量终验。
 - `08-frost-ark/index.html` 可作项目子目录的 Pages 入口；`08-frost-ark/cover/index.html` 是带跳转的封面入口。子目录发布时仍保留只读的同级 `assets/character/head-0.png` 至 `head-3.png`。
 - `main` 与现有正式 Pages 不代表未合入候选。没有用户授权，不变更生产部署来源，不修改首页，不新建公开发布仓库。
-- 可先在本机运行 `npm run preview -- --host 127.0.0.1 --port 4173` 体验构建，或者在仓库父目录临时起静态 HTTP 服务检查与 Pages 等价的子目录入口。此预览不是发布。
+- 可先在 `08-frost-ark/` 运行 `npm run build`，再运行 `npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort` 体验构建，或者在仓库父目录临时起静态 HTTP 服务检查与 Pages 等价的子目录入口。此预览不是发布。
 
 ## 用户确认后
 

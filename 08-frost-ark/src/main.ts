@@ -727,15 +727,31 @@ el('export').onclick=()=>{
   window.setTimeout(()=>URL.revokeObjectURL(url),1500);
 };
 el('import').onclick=()=>input.click();
+let importRequest=0;
 input.onchange=async()=>{
   const file=input.files?.[0];
   input.value='';
-  if(!file||recovering)return;
+  if(!file||!active||recovering||switching)return;
+  const request=++importRequest,sourceSlot=currentSlot,sourceWorld=w;
+  const canceled=()=>{
+    if(request!==importRequest)return true;
+    if(switching||recovering||currentSlot!==sourceSlot||w!==sourceWorld){
+      tell('航程已切换，导入已取消，未覆盖存档。');
+      return true;
+    }
+    return false;
+  };
+  let next:WorldState;
   try{
     if(file.size>2_000_000)throw new Error('文件大于 2 MB');
-    const next=deserializeWorld(await file.text());
-    provisional=false;safeWorld(next);tell('已载入 JSON 存档。');await saveNow();
-  }catch(e){tell('导入失败：'+(e instanceof Error?e.message:'文件无法读取'));}
+    const raw=await file.text();
+    if(canceled())return;
+    next=deserializeWorld(raw);
+  }catch(e){
+    if(!canceled())tell('导入失败：'+(e instanceof Error?e.message:'文件无法读取'));
+    return;
+  }
+  provisional=false;safeWorld(next);tell('已载入 JSON 存档。');await saveNow();
 };
 addEventListener('resize',()=>view.resize(w));
 addEventListener('blur',()=>{keys.clear();cancelFishing(w);cancelCharge(w);expedition.cancel();});

@@ -6,6 +6,8 @@ import { chromium,type Browser } from 'playwright';
 import { countItem } from '../src/sim/ark';
 import { daySpeed,difficultyOf,type Difficulty } from '../src/sim/challenge';
 import { exportWorld } from './p2-hook-e2e';
+import { createInitialWorld } from '../src/sim/world';
+import { serializeWorld } from '../src/sim/save';
 
 export async function runP2Slots(browser:Browser,url:string,dir:string,errors:string[]){
  const p=await browser.newPage({viewport:{width:1280,height:720}}),title=p.locator('#voyage-title');
@@ -117,6 +119,78 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   assert.equal((await exportWorld(p)).seed,19004);
   assert.notEqual(await rawSlot('world-M0'),damaged);
   console.log('[e2e:P2-38 recovery] OK: malformed startup slot stays intact, healthy save and settings resume, explicit overwrite only');
+  // Hold only the named reads, not the import handler, saving, or browser UI.
+  await p.evaluate(()=>{
+   const reads=new Map<string,()=>void>(),finished=new Set<string>(),native=File.prototype.text;
+   File.prototype.text=function(){
+    if(!this.name.startsWith('held-'))return native.call(this);
+    return new Promise<void>(done=>reads.set(this.name,done)).then(()=>native.call(this)).then(raw=>{
+     queueMicrotask(()=>queueMicrotask(()=>finished.add(this.name)));
+     return raw;
+    });
+   };
+   Object.assign(window,{heldImportReads:reads,finishedImportReads:finished});
+  });
+  const isSaved=(n:number)=>p.locator(`#save-label[data-slot="${n}"][data-saved="true"]`).waitFor({state:'attached'});
+  const resume=async(n:number)=>{
+   await manage();await choose(n);await p.locator('#voyage-resume').click();await title.waitFor({state:'hidden'});
+   await isSaved(n);
+  };
+  const importFile=async(name:string,seed:number)=>{
+   if(await p.locator('#inventory').isHidden())await p.keyboard.press('i');
+   const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#import').click()]);
+   await picker.setFiles({name,mimeType:'application/json',buffer:Buffer.from(serializeWorld(createInitialWorld(seed)))});
+   if(name.startsWith('held-'))await p.waitForFunction(name=>Reflect.get(window,'heldImportReads').has(name),name);
+  };
+  const release=async(name:string)=>{
+   await p.evaluate(name=>{
+    const reads=Reflect.get(window,'heldImportReads');
+    reads.get(name)();reads.delete(name);
+   },name);
+   await p.waitForFunction(name=>Reflect.get(window,'finishedImportReads').has(name),name);
+  };
+  const savedSeed=async(key:string)=>JSON.parse(String(await rawSlot(key))).seed;
+  const result=p.locator('#action');
+  const expectImport=async()=>result.filter({hasText:'已载入 JSON 存档。'}).waitFor();
+  const expectCancel=async()=>result.filter({hasText:/导入已取消|已载入 JSON 存档/}).waitFor({timeout:5000});
+
+  await importFile('held-slot-switch.json',19099);
+  await p.keyboard.press('Escape');
+  await resume(2);
+  assert.equal((await exportWorld(p)).seed,19002);
+  await release('held-slot-switch.json');await expectCancel();await isSaved(2);
+  await shot('05-import-slot-switch');
+  assert.equal(await savedSeed('world-M0'),19004);
+  assert.equal(await savedSeed('world-P2-S2'),19002,'a pending import must not overwrite a different slot');
+  assert.match(await result.innerText(),/导入已取消/);
+  await resume(1);assert.equal((await exportWorld(p)).seed,19004);
+  await importFile('held-same-slot-restart.json',19096);
+  await p.keyboard.press('Escape');await manage();await choose(1);
+  await p.locator('#voyage-seed').fill('19005');await p.locator('#voyage-start').click();
+  await p.locator('#voyage-start').click();await title.waitFor({state:'hidden'});await isSaved(1);
+  await release('held-same-slot-restart.json');await expectCancel();await isSaved(1);
+  assert.equal(await savedSeed('world-M0'),19005,'a pending import must not overwrite a new voyage in the same slot');
+  assert.match(await result.innerText(),/导入已取消/);
+
+  await importFile('held-older-import.json',19097);
+  await importFile('newer-import.json',19098);await expectImport();await isSaved(1);
+  assert.equal((await exportWorld(p)).seed,19098);
+  await release('held-older-import.json');
+  assert.equal((await exportWorld(p)).seed,19098,'a slower earlier import must lose to the newer selection');
+  assert.equal(await savedSeed('world-M0'),19098);
+
+  // Selecting a second file also supersedes the first before either changes the world.
+  await importFile('held-first-selection.json',19095);
+  await importFile('held-second-selection.json',19094);
+  await release('held-first-selection.json');
+  assert.equal((await exportWorld(p)).seed,19098);
+  assert.equal(await savedSeed('world-M0'),19098);
+  await release('held-second-selection.json');await expectImport();await isSaved(1);
+  assert.equal(await savedSeed('world-M0'),19094);
+  await p.reload({waitUntil:'networkidle'});await isSaved(1);assert.equal((await exportWorld(p)).seed,19094);
+  await resume(2);assert.equal((await exportWorld(p)).seed,19002);
+  await p.reload({waitUntil:'networkidle'});await isSaved(2);assert.equal((await exportWorld(p)).seed,19002);
+  console.log('[e2e:P2-38 import isolation] OK: delayed import canceled across slot switch and same-slot restart; newer import wins; reload preserves both');
   console.log('[e2e:P2-38] OK: 3 isolated seeds and independent worlds, custom difficulty & pace, persisted mix/shake, safe invalid import');
  }finally{await p.close();}
 }

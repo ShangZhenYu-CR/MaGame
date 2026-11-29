@@ -28,7 +28,7 @@ import { TICK_RATE, type WorldState } from './sim/types';
 import { incapacitated, RESCUE_TICKS, rescueShield } from './sim/rescue';
 import { eatMeal, isMeal, mealRemaining, quickMeal, type MealId } from './sim/food';
 import { createInitialWorld, stepWorld } from './sim/world';
-import { openArchive, previousSlot, rememberSlot, savedWorld, slotOverview, slots, storeWorld,type Slot,type SlotInfo } from './ui/storage';
+import { openArchive, previousSlot, rememberSlot, savedWorld, slotOverview, slots, storeWorld, UnreadableSave,type Slot,type SlotInfo } from './ui/storage';
 import { createIndustryUi, itemList } from './ui/industry';
 import { dismantle, dismantleIssue, industryDistance, industryPanel, nearestIndustry } from './sim/industry';
 import { audio } from './audio/synth';
@@ -175,22 +175,26 @@ let db: IDBDatabase|null=null, active=false, switching=false, provisional=false,
 let currentSlot=previousSlot(),selectedSlot=currentSlot,slotsInfo:(SlotInfo|null)[]=[null,null,null],confirmSlot:Slot|null=null;
 const titlePanel=el('voyage-title'),optionsShake=el<HTMLInputElement>('settings-shake'),pace=el<HTMLSelectElement>('day-pace');
 const titleDifficulty=el<HTMLSelectElement>('voyage-difficulty'),titleSeed=el<HTMLInputElement>('voyage-seed');
-let titleReturn=false,titleEpoch=0,saveRevision=0;
+let titleReturn=false,titleEpoch=0,saveRevision=0,recovering=false;
+const unreadableSlots=new Set<Slot>();
 const regionNames:Record<string,string>={cloud_shallows:'碎云浅海',frostpine_isles:'霜松群岛',sulfur_rift:'硫磺裂谷',aurora_zenith:'极光天穹'};
 function redrawSlots(){
  const menu=el('voyage-slots');menu.replaceChildren(...slots.map(id=>{
    const item=slotsInfo[id-1],b=document.createElement('button'),name=document.createElement('strong'),sub=document.createElement('small');
-   b.type='button';b.dataset.saveSlot=String(id);b.dataset.filled=String(!!item&&!item.provisional);
+   const damaged=unreadableSlots.has(id);
+   b.type='button';b.disabled=switching;b.dataset.saveSlot=String(id);b.dataset.filled=String(damaged||!!item&&!item.provisional);
    b.setAttribute('aria-pressed',String(selectedSlot===id));name.textContent='存档 '+id;
-   sub.textContent=item&&!item.provisional?`Day ${item.day} · ${regionNames[item.region]??item.region} · 火种 ${item.cores}/4 · ${difficultyNames[item.difficulty]}`:'空槽';
-   if(item&&!item.provisional&&item.modified>0)sub.append(document.createElement('br'),new Date(item.modified).toLocaleString());
+   sub.textContent=damaged?'存档无法读取':item&&!item.provisional?`Day ${item.day} · ${regionNames[item.region]??item.region} · 火种 ${item.cores}/4 · ${difficultyNames[item.difficulty]}`:'空槽';
+   if(!damaged&&item&&!item.provisional&&item.modified>0)sub.append(document.createElement('br'),new Date(item.modified).toLocaleString());
    b.append(name,sub);b.onclick=()=>{selectedSlot=id;confirmSlot=null;redrawSlots();};return b;
  }));
- const occupied=slotsInfo[selectedSlot-1],exists=!!occupied&&!occupied.provisional;
- el<HTMLButtonElement>('voyage-resume').disabled=!exists||switching;
+ const occupied=slotsInfo[selectedSlot-1],damaged=unreadableSlots.has(selectedSlot);
+ el<HTMLButtonElement>('voyage-close').disabled=recovering;
+ el<HTMLButtonElement>('voyage-resume').disabled=damaged||!occupied||!!occupied.provisional||switching;
  el<HTMLButtonElement>('voyage-start').disabled=switching;
  el('voyage-start').textContent=confirmSlot===selectedSlot?'确认覆盖槽 '+selectedSlot:'开始新航程';
  el('voyage-prompt').textContent=confirmSlot===selectedSlot?'这个槽已有存档。再按一次才覆盖，选择别槽可取消。':
+  damaged?'这个存档无法读取，原数据已保留。可载入其他存档，或选择一个槽开始新航程。':
   '未填种子时随机生成。每个槽独立保存，JSON 可在背包导入与导出。';
 }
 async function openTitle(returnToSettings=false){
@@ -213,7 +217,7 @@ function closeTitle(returnToSettings=false){
  titleReturn=false;
 }
 function defaultVoyage(){
- if(titlePanel.hidden||!provisional||switching)return;
+ if(titlePanel.hidden||!provisional||switching||recovering)return;
  provisional=false;closeTitle();void saveNow();
 }
 async function selectVoyage(create:boolean){
@@ -221,7 +225,7 @@ async function selectVoyage(create:boolean){
  if(!db){el('voyage-prompt').textContent='本地存档不可用。可回到游戏并从背包导出 JSON。';return;}
  const slot=selectedSlot;
  const occupied=slotsInfo[slot-1];
- if(create&&occupied&&!occupied.provisional&&confirmSlot!==slot){confirmSlot=slot;redrawSlots();return;}
+ if(create&&(unreadableSlots.has(slot)||occupied&&!occupied.provisional)&&confirmSlot!==slot){confirmSlot=slot;redrawSlots();return;}
  const source=titleSeed.value.trim(),seed=source?Number(source):crypto.getRandomValues(new Uint32Array(1))[0]>>>1;
  if(create&&(!Number.isInteger(seed)||seed<-2147483648||seed>2147483647)){
   el('voyage-prompt').textContent='请填 32 位整数世界种子，或留空。';return;
@@ -229,21 +233,30 @@ async function selectVoyage(create:boolean){
  const detail=titleDifficulty.value as Difficulty;
  if(create&&!difficultyIds.includes(detail))return;
  switching=true;redrawSlots();keys.clear();
+ let issue='';
  try{
   await saveQueue;
-  // Flush the latest old-slot state before selecting a different one.
-  if(!provisional&&slot!==currentSlot)await storeWorld(db,w,currentSlot);
-  const next=create?createInitialWorld(seed):await savedWorld(db,slot);
-  if(!next){el('voyage-prompt').textContent='这个槽还没有航程。';return;}
+  // Validate unconfirmed targets even when metadata is missing or provisional.
+  const stored=!create||confirmSlot!==slot?await savedWorld(db,slot):null;
+  if(create&&stored&&!occupied?.provisional&&confirmSlot!==slot){confirmSlot=slot;return;}
+  const next=create?createInitialWorld(seed):stored;
+  // The fallback world must never be flushed into the damaged slot.
+  if(next&&!recovering&&!provisional&&!unreadableSlots.has(currentSlot)&&slot!==currentSlot)await storeWorld(db,w,currentSlot);
+  if(!next){issue='这个槽还没有航程。';return;}
   if(create)configureVoyage(next,detail);
-  currentSlot=slot;rememberSlot(slot);provisional=false;
+  currentSlot=slot;rememberSlot(slot);provisional=false;recovering=false;unreadableSlots.delete(slot);
   safeWorld(next);closeTitle();await saveNow();
   tell(create?'已开新航程：'+difficultyNames[detail]+'。':'已载入存档 '+slot+'。');
- }catch{el('voyage-prompt').textContent='本地读取失败，未替换正在玩的航程。';}
- finally{switching=false;if(!titlePanel.hidden){el<HTMLButtonElement>('voyage-start').disabled=false;el<HTMLButtonElement>('voyage-resume').disabled=!occupied||!!occupied.provisional;}}
+ }catch(e){
+  if(e instanceof UnreadableSave)unreadableSlots.add(slot);
+  else issue='本地读取失败，未替换正在玩的航程。';
+ }finally{
+  switching=false;
+  if(!titlePanel.hidden){redrawSlots();if(issue)el('voyage-prompt').textContent=issue;}
+ }
 }
 el('voyage-slot-toggle').onclick=()=>{void openTitle(true);};
-el('voyage-close').onclick=()=>{if(provisional)defaultVoyage();else closeTitle(true);};
+el('voyage-close').onclick=()=>{if(recovering)return;if(provisional)defaultVoyage();else closeTitle(true);};
 el('voyage-start').onclick=()=>{void selectVoyage(true);};
 el('voyage-resume').onclick=()=>{void selectVoyage(false);};
 optionsShake.onchange=()=>{shakeOption.checked=optionsShake.checked;shakeOption.dispatchEvent(new Event('change'));};
@@ -645,7 +658,7 @@ function updateFoodHud():void{
   }
 }
 function saveNow():Promise<void> {
-  if(benchmarkMode||!db||!active)return Promise.resolve();
+  if(benchmarkMode||!db||!active||recovering||unreadableSlots.has(currentSlot))return Promise.resolve();
   const archive=db,snapshot=structuredClone(w),slot=currentSlot,untouched=provisional,revision=++saveRevision;
   if(save.dataset.saved==='true')save.dataset.saved='false';
   saveQueue=saveQueue.then(()=>storeWorld(archive,snapshot,slot,untouched)).then(()=>{
@@ -717,7 +730,7 @@ el('import').onclick=()=>input.click();
 input.onchange=async()=>{
   const file=input.files?.[0];
   input.value='';
-  if(!file)return;
+  if(!file||recovering)return;
   try{
     if(file.size>2_000_000)throw new Error('文件大于 2 MB');
     const next=deserializeWorld(await file.text());
@@ -739,12 +752,16 @@ addEventListener('wheel',e=>{
  // background enters the default voyage and retains that same zoom input.
  if(target!==canvas){e.preventDefault();view.zoom(e.deltaY);}
 },{capture:true,passive:false});
-document.addEventListener('click',e=>{if(incapacitated(w)){e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('click',e=>{
+  if(incapacitated(w)||recovering&&(!(e.target instanceof Node)||!titlePanel.contains(e.target))){
+    e.preventDefault();e.stopImmediatePropagation();
+  }
+},true);
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(switching)return;
   if(!titlePanel.hidden){
-    if(e.key==='Escape'){e.preventDefault();if(provisional)defaultVoyage();else closeTitle(true);return;}
+    if(e.key==='Escape'){e.preventDefault();if(recovering)return;if(provisional)defaultVoyage();else closeTitle(true);return;}
     if(e.target instanceof Node&&titlePanel.contains(e.target))return;
     if(provisional)defaultVoyage();else return;
   }
@@ -931,7 +948,7 @@ function frame(now:number):void {
   collectJuice(now);
   elapsed+=Math.min(100,Math.max(0,now-Math.max(last,view.juice.freezeUntil)));last=now;
   while(now>=view.juice.freezeUntil&&elapsed>=1000/TICK_RATE){
-    if(active&&!switching&&!provisional)simulation();
+    if(active&&!switching&&!provisional&&!recovering)simulation();
     elapsed-=1000/TICK_RATE;
     collectJuice(now);
   }
@@ -1062,7 +1079,15 @@ async function restore():Promise<void> {
   }
   try {
     db=await openArchive();
-    const previous=await savedWorld(db,currentSlot);slotsInfo=await slotOverview(db);
+    let previous:WorldState|null;
+    try{previous=await savedWorld(db,currentSlot);}
+    catch(e){
+     if(!(e instanceof UnreadableSave))throw e;
+     unreadableSlots.add(currentSlot);recovering=true;active=true;
+     save.textContent='槽 '+currentSlot+' 无法读取 · 原数据保留';save.dataset.error='true';
+     await openTitle();return;
+    }
+    slotsInfo=await slotOverview(db);
     if(previous)safeWorld(previous);
     provisional=!previous||slotsInfo[currentSlot-1]?.provisional===true;
     active=true;await saveNow();

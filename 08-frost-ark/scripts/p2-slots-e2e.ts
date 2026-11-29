@@ -22,6 +22,17 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   await p.locator(`#save-label[data-slot="${n}"]`).waitFor({state:'attached'});
   const world=await exportWorld(p);assert.equal(world.seed,seed);assert.equal(difficultyOf(world),diff);return world;
  };
+ // Corrupt only disposable test records, after creating real saves in the UI.
+ const rawSlot=async(key:string,replacement?:string)=>p.evaluate(({key,replacement})=>new Promise<unknown>((done,fail)=>{
+  const request=indexedDB.open('manan-frost-ark',1);
+  request.onerror=()=>fail(request.error);
+  request.onsuccess=()=>{
+   const db=request.result,tx=db.transaction('saves',replacement===undefined?'readonly':'readwrite'),store=tx.objectStore('saves');
+   const result=replacement===undefined?store.get(key):store.put(replacement,key);
+   tx.oncomplete=()=>{db.close();done(result.result);};
+   tx.onabort=()=>{db.close();fail(tx.error);};
+  };
+ }),{key,replacement});
  try{
   await p.goto(url,{waitUntil:'networkidle'});await title.waitFor();
   assert.equal(await title.locator('[data-filled=false]').count(),3);
@@ -60,10 +71,56 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   assert.equal((await exportWorld(p)).seed,19001);
   await p.reload({waitUntil:'networkidle'});await p.locator('#save-label[data-slot="1"]').waitFor({state:'attached'});
   assert.equal((await exportWorld(p)).seed,19001);
+  await p.locator('#save-label[data-saved="true"]').waitFor({state:'attached'});
+  const damaged='{"interrupted":';
+  const firstMeta=await rawSlot('world-M0:info');
+  await rawSlot('world-M0',damaged);
+  await p.reload({waitUntil:'networkidle'});
+  await title.waitFor({timeout:5000});
+  await p.getByText('存档无法读取',{exact:true}).waitFor();
+  assert.equal(await p.locator('#voyage-resume').isDisabled(),true);
+  assert.equal(await p.locator('#voyage-close').isDisabled(),true);
+  await p.keyboard.press('Escape');
+  await p.locator('#fuel-hearth').click();
+  assert.equal(await title.isVisible(),true);
+  // Exercise the real visibility-save listener and wait past one autosave interval.
+  await p.evaluate(()=>{
+   Object.defineProperty(document,'hidden',{configurable:true,value:true});
+   try{document.dispatchEvent(new Event('visibilitychange'));}
+   finally{Reflect.deleteProperty(document,'hidden');}
+  });
+  await p.waitForTimeout(3200);
+  await shot('04-unreadable-slot-recovery');
+  assert.equal(await rawSlot('world-M0'),damaged);
+  assert.deepEqual(await rawSlot('world-M0:info'),firstMeta);
+  await choose(2);await p.locator('#voyage-resume').click();await title.waitFor({state:'hidden'});
+  await p.locator('#save-label[data-slot="2"][data-saved="true"]').waitFor({state:'attached'});
+  const recovered=await exportWorld(p);
+  assert.equal(recovered.seed,19002);assert.equal(difficultyOf(recovered),'hardcore');
+  assert.equal(countItem(recovered,'driftwood'),wood);assert.equal(daySpeed(recovered),2);
+  assert.equal(await rawSlot('world-M0'),damaged);
+  assert.deepEqual(await rawSlot('world-M0:info'),firstMeta);
+  await p.reload({waitUntil:'networkidle'});
+  await p.locator('#save-label[data-slot="2"][data-saved="true"]').waitFor({state:'attached'});
+  assert.equal((await exportWorld(p)).seed,19002);
+  await manage();await choose(1);await p.locator('#voyage-resume').click();
+  await p.getByText('存档无法读取',{exact:true}).waitFor();
+  await p.locator('#voyage-start').click();
+  assert.match(await p.locator('#voyage-start').innerText(),/确认覆盖槽 1/);
+  assert.equal(await rawSlot('world-M0'),damaged);
+  // Choosing a different slot cancels confirmation, without touching the bytes.
+  await choose(2);await choose(1);await p.locator('#voyage-seed').fill('19004');
+  await p.locator('#voyage-start').click();
+  assert.equal(await rawSlot('world-M0'),damaged);
+  await p.locator('#voyage-start').click();await title.waitFor({state:'hidden'});
+  await p.locator('#save-label[data-slot="1"][data-saved="true"]').waitFor({state:'attached'});
+  assert.equal((await exportWorld(p)).seed,19004);
+  assert.notEqual(await rawSlot('world-M0'),damaged);
+  console.log('[e2e:P2-38 recovery] OK: malformed startup slot stays intact, healthy save and settings resume, explicit overwrite only');
   console.log('[e2e:P2-38] OK: 3 isolated seeds and independent worlds, custom difficulty & pace, persisted mix/shake, safe invalid import');
  }finally{await p.close();}
 }
 if(process.argv[1]?.endsWith('/p2-slots-e2e.ts')||process.argv[1]==='scripts/p2-slots-e2e.ts'){
  const dir=resolve('artifacts/p2-s7');mkdirSync(dir,{recursive:true});const b=await chromium.launch(),errors:string[]=[];
- try{await runP2Slots(b,pathToFileURL(resolve('index.html')).href,dir,errors);assert.deepEqual(errors,[]);}finally{await b.close();}
+ try{await runP2Slots(b,process.env.FROST_SLOT_URL??pathToFileURL(resolve('index.html')).href,dir,errors);assert.deepEqual(errors,[]);}finally{await b.close();}
 }

@@ -29,8 +29,13 @@ function read(db:IDBDatabase,id:string):Promise<unknown>{
   r.onerror=()=>no(r.error);r.onsuccess=()=>yes(r.result);
  });
 }
+export class UnreadableSave extends Error {}
 export async function savedWorld(db:IDBDatabase,slot:Slot=1):Promise<WorldState|null>{
- const raw=await read(db,key(slot));return typeof raw==='string'?deserializeWorld(raw):null;
+ const raw=await read(db,key(slot));
+ if(raw===undefined)return null;
+ if(typeof raw!=='string')throw new UnreadableSave('存档内容格式不正确');
+ try{return deserializeWorld(raw);}
+ catch(cause){throw new UnreadableSave('存档无法读取',{cause});}
 }
 function stamp(w:WorldState,slot:Slot,modified:number):SlotInfo{
  return {slot,day:w.day,region:voyageBiome(w),cores:w.skyheartCores,seed:w.seed,difficulty:difficultyOf(w),modified};

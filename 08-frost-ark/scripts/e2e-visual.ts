@@ -55,6 +55,7 @@ import { build, countItem, inventoryChange } from '../src/sim/ark';
 import { areaAt,dockedIsland,gangwayGeometry,islandNodes,islandNodeRemaining,nearestIslandNode } from '../src/sim/island';
 import { helmPoint, setDestination, toggleCruise } from '../src/sim/sky-map';
 import { deserializeWorld } from '../src/sim/save';
+import { heatAt } from '../src/sim/heatField';
 import { runGrappleRange } from './grapple-range-e2e';
 import { runM4 } from './m4-e2e';
 import { runM6 } from './m6-e2e';
@@ -470,13 +471,20 @@ try {
 
     const warmed=supply();warmed.timeOfDay=.82;warmed.unlockedTech.push('tier2_automation');
     warmed.player.x=21.4;warmed.player.y=27.4;
-    const local=async()=>Number((await m2.locator('#local-temp').textContent())?.match(/-?\d+(?=°C)/)?.[0]);
+    const local=async(world:typeof warmed)=>{
+      // The import toast can appear before the next HUD paint. Wait for the
+      // current fixture's exact, stable reading, not the previous world's DOM.
+      const expected=Math.round(heatAt(world,world.player.x,world.player.y));
+      const reading=m2.locator('#local-temp').filter({hasText:new RegExp('^脚下 '+expected+'°C$')});
+      await reading.waitFor();
+      return Number((await reading.textContent())?.match(/-?\d+(?=°C)/)?.[0]);
+    };
     const cool=structuredClone(warmed);stepWorld(cool,420);
     await loadM2(cool,'m2-relay-before');
-    const before=await local();assert.ok(Number.isFinite(before));
+    const before=await local(cool);assert.ok(Number.isFinite(before));
     assert.ok(build(warmed,'heat_relay',21,26));stepWorld(warmed,420);
     await loadM2(warmed,'m2-relay-after');
-    const after=await local();
+    const after=await local(warmed);
     assert.ok(after>=before+3,'relay same-position comparison: '+before+'°C → '+after+'°C');
     await toastGone();await shot('02-relay-warmth');
 

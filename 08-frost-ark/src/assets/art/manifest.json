@@ -6400,6 +6400,262 @@
         153
       ],
       "bytes": 11464
+    },
+    "manan-south-roll-brace": {
+      "file": "manan-south-roll-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        33,
+        51,
+        97,
+        121
+      ],
+      "bytes": 10872
+    },
+    "manan-south-roll-tuck": {
+      "file": "manan-south-roll-tuck.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        32,
+        37,
+        95,
+        121
+      ],
+      "bytes": 11398
+    },
+    "manan-south-roll-land": {
+      "file": "manan-south-roll-land.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        29,
+        48,
+        102,
+        121
+      ],
+      "bytes": 12049
+    },
+    "manan-south-roll-rise": {
+      "file": "manan-south-roll-rise.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        28,
+        21,
+        96,
+        121
+      ],
+      "bytes": 13927
+    },
+    "manan-north-roll-brace": {
+      "file": "manan-north-roll-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        29,
+        47,
+        105,
+        121
+      ],
+      "bytes": 11536
+    },
+    "manan-north-roll-tuck": {
+      "file": "manan-north-roll-tuck.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        32,
+        43,
+        93,
+        121
+      ],
+      "bytes": 10173
+    },
+    "manan-north-roll-land": {
+      "file": "manan-north-roll-land.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        27,
+        39,
+        103,
+        121
+      ],
+      "bytes": 11982
+    },
+    "manan-north-roll-rise": {
+      "file": "manan-north-roll-rise.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        31,
+        21,
+        98,
+        121
+      ],
+      "bytes": 12928
+    },
+    "manan-east-roll-brace": {
+      "file": "manan-east-roll-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        33,
+        46,
+        103,
+        121
+      ],
+      "bytes": 11642
+    },
+    "manan-east-roll-tuck": {
+      "file": "manan-east-roll-tuck.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        30,
+        48,
+        95,
+        121
+      ],
+      "bytes": 10047
+    },
+    "manan-east-roll-land": {
+      "file": "manan-east-roll-land.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        20,
+        42,
+        106,
+        121
+      ],
+      "bytes": 12260
+    },
+    "manan-east-roll-rise": {
+      "file": "manan-east-roll-rise.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        15,
+        21,
+        89,
+        121
+      ],
+      "bytes": 12768
+    },
+    "manan-west-roll-brace": {
+      "file": "manan-west-roll-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        26,
+        44,
+        99,
+        121
+      ],
+      "bytes": 12284
+    },
+    "manan-west-roll-tuck": {
+      "file": "manan-west-roll-tuck.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        22,
+        33,
+        106,
+        121
+      ],
+      "bytes": 12794
+    },
+    "manan-west-roll-land": {
+      "file": "manan-west-roll-land.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        18,
+        41,
+        112,
+        121
+      ],
+      "bytes": 14280
+    },
+    "manan-west-roll-rise": {
+      "file": "manan-west-roll-rise.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        15,
+        21,
+        101,
+        121
+      ],
+      "bytes": 13861
     }
   }
 }

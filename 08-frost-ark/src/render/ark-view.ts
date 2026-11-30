@@ -34,6 +34,7 @@ import { clamp, cloudscape, ovalGlow, WeatherFinish } from './atmosphere';
 import { primaryHearth } from '../sim/heatField';
 import { finaleStatus } from '../sim/finale';
 import { rollTrail } from '../sim/roll';
+import { mananRollPose } from './manan-roll';
 import { incapacitated, RESCUE_TICKS, rescuePoint } from '../sim/rescue';
 import { isDeckDrop } from '../sim/latte';
 import { buildingDefs,isDeck } from '../sim/ark';
@@ -452,13 +453,15 @@ export class ArkView {
     const actorX=pl.x+(target.x-pl.x)*pull,actorY=pl.y+(target.y-pl.y)*pull;
     const player:Actor={id:'player',x:actorX,y:actorY,art:pose.art,width:pose.width,height:pose.height,shadow:.34,scale:pose.scale,rotation:pose.rotation};
     actors.push(player);
-    // Reuse the checked player sprites for short, translucent silhouettes.
-    // Only actual swept/grounded poses appear in the trail.
-    for(const mark of rollTrail(w)){
-      if(Math.hypot(mark.x-pl.x,mark.y-pl.y)<.15)continue;
+    // Give the readable body pose priority. A short afterimage follows only
+    // actual swept positions and reuses the pose from the sampled roll tick.
+    if(pl.roll.startedAt!==null&&!down)for(const mark of rollTrail(w)){
+      const since=w.tick-mark.tick;
+      if(since>6||Math.hypot(mark.x-pl.x,mark.y-pl.y)<.29)continue;
+      const trail=mananRollPose(pl.roll.dx,pl.roll.dy,mark.tick-pl.roll.startedAt);
       const path=project(mark.x,mark.y);
-      c.save();c.globalAlpha=.23*Math.max(0,1-(w.tick-mark.tick)/13);
-      this.art.paint(c,player.art,path.x,path.y,s,{width:1.28,height:1.28,rotation:player.rotation,scale:.88});
+      c.save();c.globalAlpha=.16*(1-since/7);
+      this.art.paint(c,trail.art,path.x,path.y,s,{width:1.39,height:1.39,rotation:trail.rotation});
       c.restore();
     }
 

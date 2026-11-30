@@ -1,0 +1,523 @@
+{
+  "budgetBytes": 280000,
+  "prompts": {
+    "south": "ImageGen, referenced the original manan-south.png. Fixed original camera and costume. Four transparent painted poses: low brace, curled shoulder roll, kneeling floor contact, recovering crouch.",
+    "north": "ImageGen, referenced the original manan-north.png. Fixed original camera and costume. Four transparent painted poses: low brace, curled shoulder roll, kneeling floor contact, recovering crouch.",
+    "east": "ImageGen, referenced the original manan-east.png. Fixed original camera and costume. Four transparent painted poses: low brace, curled shoulder roll, kneeling floor contact, recovering crouch.",
+    "west": "ImageGen, referenced the original manan-west.png. Fixed original camera and costume. Four transparent painted poses: low brace, curled shoulder roll, kneeling floor contact, recovering crouch."
+  },
+  "assets": [
+    {
+      "id": "manan-south-roll-brace",
+      "source": "south.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.49158,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 70,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        39,
+        105
+      ]
+    },
+    {
+      "id": "manan-south-roll-tuck",
+      "source": "south.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.5102,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 84,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        49,
+        94
+      ]
+    },
+    {
+      "id": "manan-south-roll-land",
+      "source": "south.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.47917,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 73,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        36,
+        99
+      ]
+    },
+    {
+      "id": "manan-south-roll-rise",
+      "source": "south.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53651,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 100,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        34,
+        89
+      ]
+    },
+    {
+      "id": "manan-north-roll-brace",
+      "source": "north.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.46286,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 74,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        99,
+        103
+      ]
+    },
+    {
+      "id": "manan-north-roll-tuck",
+      "source": "north.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.52797,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 78,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        86,
+        85
+      ]
+    },
+    {
+      "id": "manan-north-roll-land",
+      "source": "north.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.48725,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 82,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        97,
+        93
+      ]
+    },
+    {
+      "id": "manan-north-roll-rise",
+      "source": "north.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.49191,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 100,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        93,
+        89
+      ]
+    },
+    {
+      "id": "manan-east-roll-brace",
+      "source": "east.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.44051,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 75,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        41,
+        104
+      ]
+    },
+    {
+      "id": "manan-east-roll-tuck",
+      "source": "east.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.52921,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 73,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        56,
+        88
+      ]
+    },
+    {
+      "id": "manan-east-roll-land",
+      "source": "east.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.51562,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 79,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        52,
+        106
+      ]
+    },
+    {
+      "id": "manan-east-roll-rise",
+      "source": "east.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.66159,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 100,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        51,
+        92
+      ]
+    },
+    {
+      "id": "manan-west-roll-brace",
+      "source": "west.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.51923,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 77,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        55,
+        92
+      ]
+    },
+    {
+      "id": "manan-west-roll-tuck",
+      "source": "west.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.49444,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 88,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        64,
+        86
+      ]
+    },
+    {
+      "id": "manan-west-roll-land",
+      "source": "west.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.48642,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 80,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        66,
+        94
+      ]
+    },
+    {
+      "id": "manan-west-roll-rise",
+      "source": "west.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.57453,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxHeight": 100,
+      "maxBytes": 18500,
+      "postDefringe": "magenta",
+      "lamp": [
+        56,
+        81
+      ]
+    }
+  ]
+}

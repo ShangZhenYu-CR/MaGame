@@ -1726,7 +1726,7 @@ import { spinSpeed } from '../src/render/grapple-aim-view';
 {
  const motion=new MananMotion(),w=createInitialWorld(202608),p=w.player;
  const first=motion.sample(w,'surface');
- assert.equal(MANAN_ART.length,36);
+ assert.equal(MANAN_ART.length,52);
  assert.equal(first.art,'manan-south');
  const seen=new Set<string>();
  p.facing={x:1,y:0};
@@ -1762,4 +1762,22 @@ import { spinSpeed } from '../src/render/grapple-aim-view';
  assert.equal(motion.sample(w,'surface').art,'manan-west-hook-reel');
  g.active=false;w.tick++;
  assert.equal(motion.sample(w,'surface').art,'manan-east','no orphan grapple pose after a return');
+}
+
+{
+ const rollPoses=['brace','tuck','land','rise'];
+ for(const [side,dx,dy] of [['east',1,0],['west',-1,0],['south',0,1],['north',0,-1]] as const){
+  const w=createInitialWorld(22018),motion=new MananMotion();
+  assert.equal(startRoll(w,{x:dx,y:dy}),null);
+  const frames=new Set<string>();
+  for(let i=0;i<ROLL_TICKS;i++){
+   frames.add(motion.sample(w,'surface').art);
+   assert.equal(motion.sample(w,'cave').art,'manan-'+side+'-roll-'+rollPoses[i<2?0:i<6?1:i<9?2:3]);
+   assert.equal(rollGuard(w),i<ROLL_IFRAME_TICKS);
+   stepWorld(w,1);
+  }
+  assert.deepEqual([...frames],rollPoses.map(p=>'manan-'+side+'-roll-'+p));
+  assert.ok(!motion.sample(w,'surface').art.includes('-roll-'),'no new input lock after the last roll tick');
+  assert.equal(w.player.roll.stamina,100-ROLL_COST);
+ }
 }

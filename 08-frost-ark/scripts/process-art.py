@@ -133,6 +133,9 @@ def sprite_canvas(image, asset, size):
     constraints = [(x-padding, sw*ax), (tw-x-padding, sw*(1-ax)),
                    (y-padding, sh*ay), (th-y-padding, sh*(1-ay))]
     scale = min(span / segment for span, segment in constraints if segment > 0)
+    if "maxHeight" in asset:
+        max_height, = integers([asset["maxHeight"]], 1, "maxHeight", lo=1, hi=th)
+        scale = min(scale, max_height / sh)
     if scale <= 0:
         raise ValueError("targetAnchor does not leave room to fit the sprite with its padding")
     scaled = max(1, round(sw*scale)), max(1, round(sh*scale))

@@ -4,7 +4,7 @@ export type LifeMetric=typeof metrics[number];
 export const suitIds=['warm_wind_coat','frost_scale_armor','magma_insulated_coat','aurora_mithril_cloak'] as const;
 export const weaponIds=['frost_iron_spear','ember_hammer','ice_repeater','fire_oil_flask','magma_sprayer'] as const;
 type Life={count:Partial<Record<LifeMetric,number>>;suits:number;arms:number;regions:number;
- cave:boolean;stormDay:number;stormDamage:boolean;cleanStorms:number;shown:string[]};
+ cave:boolean;stormDay:number;stormStartDay?:number;stormDamage:boolean;cleanStorms:number;shown:string[]};
 type Archive=WorldState&{lifeP2?:Life};
 export const readLife=(w:WorldState)=>(w as Archive).lifeP2;
 export function liveLife(w:WorldState):Life{

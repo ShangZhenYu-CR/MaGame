@@ -17,8 +17,8 @@ export function stepAchievements(w:WorldState){
  const s=liveLife(w);
  if(w.weather==='whiteout'&&s.stormDay!==w.day){s.stormDay=w.day;s.stormDamage=false;}
  if(s.stormDay>0&&w.day>s.stormDay&&w.weather!=='whiteout'){
-  if(!s.stormDamage&&w.player.hp>0)s.cleanStorms++;
-  s.stormDay=0;s.stormDamage=false;
+  if(s.stormStartDay===s.stormDay&&!s.stormDamage&&w.player.hp>0)s.cleanStorms++;
+  s.stormDay=0;s.stormDamage=false;delete s.stormStartDay;
  }
  const node=w.activeIsland&&w.sky.islands.find(n=>n.id===w.activeIsland?.nodeId);
  const zone=node?regions.indexOf(node.biomeId):-1;
@@ -55,7 +55,7 @@ export function validAchievements(w:WorldState):boolean{
  const a=readLife(w);if(a===undefined)return true;
  const int=(x:unknown,max:number)=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0&&x<=max;
  return !!a&&typeof a==='object'&&!Array.isArray(a)&&typeof a.cave==='boolean'&&typeof a.stormDamage==='boolean'&&
-  int(a.suits,15)&&int(a.arms,31)&&int(a.regions,15)&&int(a.stormDay,w.day)&&int(a.cleanStorms,w.day)&&Array.isArray(a.shown)&&
+  int(a.suits,15)&&int(a.arms,31)&&int(a.regions,15)&&int(a.stormDay,w.day)&&(a.stormStartDay===undefined||(a.stormStartDay===a.stormDay&&int(a.stormStartDay,w.day)&&a.stormStartDay>0))&&int(a.cleanStorms,w.day)&&Array.isArray(a.shown)&&
   a.shown.every(id=>known.has(id))&&new Set(a.shown).size===a.shown.length&&!!a.count&&typeof a.count==='object'&&!Array.isArray(a.count)&&
   Object.entries(a.count).every(([id,v])=>metrics.includes(id as LifeMetric)&&int(v,1e9));
 }

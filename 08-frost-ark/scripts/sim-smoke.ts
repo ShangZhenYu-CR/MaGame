@@ -1682,11 +1682,35 @@ assert.equal(achievementView(deserializeWorld(serializeWorld(merits))).unlocked,
 merits.day=5;merits.weather='whiteout';stormDamage(merits);
 merits.day=6;merits.weather='clear';stepAchievements(merits);
 assert.equal(liveLife(merits).cleanStorms,0);
-merits.day=10;merits.weather='whiteout';stepAchievements(merits);
+merits.day=10;merits.timeOfDay=.74-.00003;advanceClimate(merits);stepAchievements(merits);
 merits.day=11;merits.weather='clear';stepAchievements(merits);
 assert.equal(liveLife(merits).cleanStorms,1);
 assert.ok(achievementView(merits).rows.find(v=>v.id==='storm')?.unlocked);
 console.log('[sim-smoke:P2-40] OK: 24 registered medals, real refuel/build/dodge, one-time queue, historical stats and damage-sensitive cold wave');
+
+// P2-40 migration: old late-night saves have no evidence of the beginning.
+const lateLegacyStorm=createInitialWorld();
+lateLegacyStorm.day=5;lateLegacyStorm.weather='whiteout';lateLegacyStorm.timeOfDay=.998;lateLegacyStorm.tick=90029;
+const migratedStorm=deserializeWorld(serializeWorld(lateLegacyStorm));
+while(migratedStorm.day===5) { advanceClimate(migratedStorm); stepAchievements(migratedStorm); }
+assert.equal(liveLife(migratedStorm).cleanStorms,0);
+assert.equal(achievementView(migratedStorm).rows.find(v=>v.id==='storm')?.unlocked,false);
+for(const damaged of [false,true]) {
+ const beforeStorm=createInitialWorld();
+ beforeStorm.day=10;beforeStorm.timeOfDay=.73997;
+ advanceClimate(beforeStorm);
+ assert.equal(liveLife(beforeStorm).stormStartDay,10);
+ while(beforeStorm.timeOfDay<.85)advanceClimate(beforeStorm);
+ if(damaged)stormDamage(beforeStorm);
+ const reopenedStorm=deserializeWorld(serializeWorld(beforeStorm));
+ while(reopenedStorm.day===10) { advanceClimate(reopenedStorm); stepAchievements(reopenedStorm); }
+ assert.equal(liveLife(reopenedStorm).cleanStorms,damaged?0:1);
+ assert.equal(achievementView(reopenedStorm).rows.find(v=>v.id==='storm')?.unlocked,!damaged);
+}
+const alreadyAwarded=createInitialWorld();
+liveLife(alreadyAwarded).shown.push('storm');
+assert.equal(achievementView(deserializeWorld(serializeWorld(alreadyAwarded))).rows.find(v=>v.id==='storm')?.unlocked,true);
+
 
 // P2-41: the test vessel carries the same load through each simulated cold wave.
 import { giantFixture } from './p2-giant-fixture';

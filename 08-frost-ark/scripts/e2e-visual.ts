@@ -5,6 +5,7 @@ import { checkBenchmark } from "./p2-benchmark-entry-e2e";
 import { runP2Achievements } from "./p2-achievements-e2e";
 import { runP2Journal } from "./p2-journal-e2e";
 import { runP2Slots } from "./p2-slots-e2e";
+import { runP2SlotTabs } from "./p2-slot-tabs-e2e";
 import { runP2Motion } from "./p2-motion-e2e";
 import { runP2Audio } from "./p2-audio-e2e";
 import { runP2Codex } from "./p2-codex-e2e";
@@ -720,6 +721,7 @@ try {
   await runP2Audio(browser,baseUrl,outDir,errors);
   await runP2Motion(browser,baseUrl,outDir,errors);
   await runP2Slots(browser,baseUrl,outDir,errors);
+  await runP2SlotTabs(browser,baseUrl,errors);
   await runP2Journal(browser,baseUrl,outDir,errors);
   await runP2Achievements(browser,baseUrl,outDir,errors);
   await checkBenchmark(browser,baseUrl,outDir,errors);

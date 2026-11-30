@@ -28,7 +28,7 @@ import { TICK_RATE, type WorldState } from './sim/types';
 import { incapacitated, RESCUE_TICKS, rescueShield } from './sim/rescue';
 import { eatMeal, isMeal, mealRemaining, quickMeal, type MealId } from './sim/food';
 import { createInitialWorld, stepWorld } from './sim/world';
-import { openArchive, previousSlot, rememberSlot, savedWorld, slotOverview, slots, storeWorld, UnreadableSave,type Slot,type SlotInfo } from './ui/storage';
+import { openArchive, previousSlot, rememberSlot, readSlot, decodeSlot, slotOverview, slots, storeWorld, SaveConflict, UnreadableSave,type Slot,type SlotInfo } from './ui/storage';
 import { createIndustryUi, itemList } from './ui/industry';
 import { dismantle, dismantleIssue, industryDistance, industryPanel, nearestIndustry } from './sim/industry';
 import { audio } from './audio/synth';
@@ -177,6 +177,19 @@ const titlePanel=el('voyage-title'),optionsShake=el<HTMLInputElement>('settings-
 const titleDifficulty=el<HTMLSelectElement>('voyage-difficulty'),titleSeed=el<HTMLInputElement>('voyage-seed');
 let titleReturn=false,titleEpoch=0,saveRevision=0,recovering=false;
 const unreadableSlots=new Set<Slot>();
+let saveVersion:string|null=null,confirmVersion:string|null=null,saveConflict=false;
+const conflictLabel='另一页面已更新此槽 · 本页请先导出 JSON';
+function showSaveError(error:unknown):void{
+ saveConflict=error instanceof SaveConflict;
+ save.textContent=saveConflict?conflictLabel:'存档写入失败 · 可导出 JSON';
+ save.dataset.error='true';delete save.dataset.saved;
+ if(saveConflict)tell('另一页面已更新此存档。本页停止自动覆盖，刷新或切换前请先从背包导出 JSON。');
+}
+function showSaved():void{
+ delete save.dataset.error;
+ save.textContent='槽 '+currentSlot+' · 本地自动存档 · 已保存';
+ save.dataset.saved='true';save.dataset.slot=String(currentSlot);
+}
 const regionNames:Record<string,string>={cloud_shallows:'碎云浅海',frostpine_isles:'霜松群岛',sulfur_rift:'硫磺裂谷',aurora_zenith:'极光天穹'};
 function redrawSlots(){
  const menu=el('voyage-slots');menu.replaceChildren(...slots.map(id=>{
@@ -195,6 +208,7 @@ function redrawSlots(){
  el('voyage-start').textContent=confirmSlot===selectedSlot?'确认覆盖槽 '+selectedSlot:'开始新航程';
  el('voyage-prompt').textContent=confirmSlot===selectedSlot?'这个槽已有存档。再按一次才覆盖，选择别槽可取消。':
   damaged?'这个存档无法读取，原数据已保留。可载入其他存档，或选择一个槽开始新航程。':
+  saveConflict?'另一页面已更新存档。如要保留本页进度，请先关闭此菜单，在背包中导出 JSON。':
   '未填种子时随机生成。每个槽独立保存，JSON 可在背包导入与导出。';
 }
 async function openTitle(returnToSettings=false){
@@ -224,8 +238,6 @@ async function selectVoyage(create:boolean){
  if(switching||!active)return;
  if(!db){el('voyage-prompt').textContent='本地存档不可用。可回到游戏并从背包导出 JSON。';return;}
  const slot=selectedSlot;
- const occupied=slotsInfo[slot-1];
- if(create&&(unreadableSlots.has(slot)||occupied&&!occupied.provisional)&&confirmSlot!==slot){confirmSlot=slot;redrawSlots();return;}
  const source=titleSeed.value.trim(),seed=source?Number(source):crypto.getRandomValues(new Uint32Array(1))[0]>>>1;
  if(create&&(!Number.isInteger(seed)||seed<-2147483648||seed>2147483647)){
   el('voyage-prompt').textContent='请填 32 位整数世界种子，或留空。';return;
@@ -236,20 +248,34 @@ async function selectVoyage(create:boolean){
  let issue='';
  try{
   await saveQueue;
-  // Validate unconfirmed targets even when metadata is missing or provisional.
-  const stored=!create||confirmSlot!==slot?await savedWorld(db,slot):null;
-  if(create&&stored&&!occupied?.provisional&&confirmSlot!==slot){confirmSlot=slot;return;}
+  // Flush the outgoing slot through the same freshness check as autosave.
+  if(!recovering&&!provisional&&slot!==currentSlot&&!saveConflict)await saveNow(true);
+  const record=await readSlot(db,slot);
+  const replacing=create&&confirmSlot===slot;
+  if(create&&!replacing&&record.raw!==undefined&&(!record.info?.provisional||unreadableSlots.has(slot))){
+   confirmSlot=slot;confirmVersion=record.version;return;
+  }
+  // Validate provisional and metadata-less records rather than mixing data and metadata.
+  const stored=!create||!replacing?decodeSlot(record.raw):null;
   const next=create?createInitialWorld(seed):stored;
-  // The fallback world must never be flushed into the damaged slot.
-  if(next&&!recovering&&!provisional&&!unreadableSlots.has(currentSlot)&&slot!==currentSlot)await storeWorld(db,w,currentSlot);
   if(!next){issue='这个槽还没有航程。';return;}
-  if(create)configureVoyage(next,detail);
+  let nextVersion=record.version;
+  if(create){
+   configureVoyage(next,detail);
+   nextVersion=await storeWorld(db,next,slot,false,replacing?confirmVersion:record.version);
+  }
   currentSlot=slot;rememberSlot(slot);provisional=false;recovering=false;unreadableSlots.delete(slot);
-  safeWorld(next);closeTitle();await saveNow();
+  saveVersion=nextVersion;saveConflict=false;
+  safeWorld(next);closeTitle();showSaved();
   tell(create?'已开新航程：'+difficultyNames[detail]+'。':'已载入存档 '+slot+'。');
  }catch(e){
   if(e instanceof UnreadableSave)unreadableSlots.add(slot);
-  else issue='本地读取失败，未替换正在玩的航程。';
+  else if(e instanceof SaveConflict){
+   if(slot===currentSlot)showSaveError(e);
+   confirmSlot=null;
+   try{slotsInfo=await slotOverview(db);}catch{}
+   issue='另一页面刚更新了这个槽，未覆盖。请检查最新存档后重新选择。';
+  }else issue='本地存档操作失败，未替换正在玩的航程。';
  }finally{
   switching=false;
   if(!titlePanel.hidden){redrawSlots();if(issue)el('voyage-prompt').textContent=issue;}
@@ -657,17 +683,20 @@ function updateFoodHud():void{
     if(output.textContent!==value)output.textContent=value;
   }
 }
-function saveNow():Promise<void> {
-  if(benchmarkMode||!db||!active||recovering||unreadableSlots.has(currentSlot))return Promise.resolve();
+function saveNow(duringSwitch=false):Promise<void> {
+  if(benchmarkMode||!db||!active||recovering||saveConflict||switching&&!duringSwitch||unreadableSlots.has(currentSlot))return Promise.resolve();
   const archive=db,snapshot=structuredClone(w),slot=currentSlot,untouched=provisional,revision=++saveRevision;
   if(save.dataset.saved==='true')save.dataset.saved='false';
-  saveQueue=saveQueue.then(()=>storeWorld(archive,snapshot,slot,untouched)).then(()=>{
-    if(revision!==saveRevision)return;
-    if(save.dataset.error==='true') delete save.dataset.error;
-    save.textContent='槽 '+currentSlot+' · 本地自动存档 · 已保存';save.dataset.saved='true';save.dataset.slot=String(currentSlot);
-  },()=>{
-    if(revision!==saveRevision)return;
-    save.textContent='存档写入失败 · 可导出 JSON';save.dataset.error='true';delete save.dataset.saved;
+  saveQueue=saveQueue.then(async()=>{
+   if(saveConflict)return;
+   try{
+    const before=saveVersion;
+    saveVersion=await storeWorld(archive,snapshot,slot,untouched,before);
+    if(confirmSlot===slot&&confirmVersion===before)confirmVersion=saveVersion;
+    if(revision===saveRevision)showSaved();
+   }catch(error){
+    if(error instanceof SaveConflict||revision===saveRevision)showSaveError(error);
+   }
   });
   return saveQueue;
 }
@@ -751,12 +780,21 @@ input.onchange=async()=>{
     if(!canceled())tell('导入失败：'+(e instanceof Error?e.message:'文件无法读取'));
     return;
   }
-  provisional=false;safeWorld(next);tell('已载入 JSON 存档。');await saveNow();
+  if(!db){provisional=false;safeWorld(next);tell('已载入 JSON 存档，但本地存档不可用。');return;}
+  if(saveConflict){tell('此槽已被另一页面更新，请先导出本页进度或切换存档。');return;}
+  switching=true;keys.clear();
+  try{
+   await saveQueue;
+   if(saveConflict)return;
+   saveVersion=await storeWorld(db,next,sourceSlot,false,saveVersion);
+   provisional=false;safeWorld(next);showSaved();tell('已载入 JSON 存档。');
+  }catch(error){showSaveError(error);}
+  finally{switching=false;}
 };
 addEventListener('resize',()=>view.resize(w));
 addEventListener('blur',()=>{keys.clear();cancelFishing(w);cancelCharge(w);expedition.cancel();});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ keys.clear();cancelCharge(w);void saveNow(); }
+  if(document.hidden){ keys.clear();cancelCharge(w);if(!provisional)void saveNow(); }
 });
 addEventListener('pointerdown',e=>{audio.unlock();if(!(e.target instanceof Node)||!titlePanel.contains(e.target))defaultVoyage();});
 addEventListener('wheel',e=>{
@@ -1096,7 +1134,8 @@ async function restore():Promise<void> {
   try {
     db=await openArchive();
     let previous:WorldState|null;
-    try{previous=await savedWorld(db,currentSlot);}
+    const record=await readSlot(db,currentSlot);saveVersion=record.version;
+    try{previous=decodeSlot(record.raw);}
     catch(e){
      if(!(e instanceof UnreadableSave))throw e;
      unreadableSlots.add(currentSlot);recovering=true;active=true;
@@ -1105,8 +1144,9 @@ async function restore():Promise<void> {
     }
     slotsInfo=await slotOverview(db);
     if(previous)safeWorld(previous);
-    provisional=!previous||slotsInfo[currentSlot-1]?.provisional===true;
-    active=true;await saveNow();
+    provisional=!previous||record.info?.provisional===true;
+    active=true;
+    if(previous)showSaved();else await saveNow();
     if(provisional)await openTitle();
   } catch {
     db?.close();db=null;active=true;

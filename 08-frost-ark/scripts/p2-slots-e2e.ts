@@ -108,6 +108,7 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   await manage();await choose(1);await p.locator('#voyage-resume').click();
   await p.getByText('存档无法读取',{exact:true}).waitFor();
   await p.locator('#voyage-start').click();
+  await p.locator('#voyage-start').filter({hasText:'确认覆盖槽 1'}).waitFor();
   assert.match(await p.locator('#voyage-start').innerText(),/确认覆盖槽 1/);
   assert.equal(await rawSlot('world-M0'),damaged);
   // Choosing a different slot cancels confirmation, without touching the bytes.

@@ -146,6 +146,16 @@ const journalEdges=new ResizeObserver(journalRail);
 journalEdges.observe(hudCard);journalEdges.observe(toolRail);
 addEventListener('resize',journalRail);
 
+const controlLegend=el('control-legend'),quickDock=document.querySelector<HTMLElement>('.quickdock')!;
+const fitLegend=()=>{
+  if(innerWidth<1100)return;
+  const available=quickDock.getBoundingClientRect().left-controlLegend.getBoundingClientRect().left-8;
+  const width=`${Math.max(0,Math.floor(available))}px`;
+  if(controlLegend.style.getPropertyValue('--legend-width')!==width)controlLegend.style.setProperty('--legend-width',width);
+};
+new ResizeObserver(fitLegend).observe(quickDock);
+addEventListener('resize',fitLegend);
+
 let mood=0;
 const thermal=el('thermal-stats'), briefing=el('weather-status'), catStatus=el('latte-status');
 const stats=el('hud-stats'), hint=el('hint'), action=el('action'), save=el('save-label'), note=el('build-note');

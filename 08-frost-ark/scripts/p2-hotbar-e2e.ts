@@ -18,10 +18,39 @@ async function load(p:Page,w:WorldState){
  await p.getByText('已载入 JSON 存档。',{exact:true}).waitFor();
  await p.keyboard.press('Escape');
 }
+async function checkControlLegend(p:Page){
+ const layout=await p.evaluate(async()=>{
+  await document.fonts.ready;
+  await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+  const note=document.querySelector<HTMLElement>('.key-note')!,hint=document.querySelector('#hint')!;
+  const targets=[...document.querySelectorAll('.quickdock,.m2-tools button')].map(el=>({el,box:el.getBoundingClientRect()})).filter(({box,el})=>box.width>0&&box.height>0&&getComputedStyle(el).visibility==='visible');
+  const walker=document.createTreeWalker(note,NodeFilter.SHOW_TEXT);
+  const range=document.createRange(), issues:string[]=[];
+  let legendFragments=0,hintFragments=0;
+  for(let node=walker.nextNode();node;node=walker.nextNode()){
+   const text=node.textContent?.trim();if(!text)continue;
+   range.selectNodeContents(node);
+   for(const r of range.getClientRects()){
+    if(r.width<=0||r.height<=0)continue;
+    if(hint.contains(node))hintFragments++;else legendFragments++;
+    if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)issues.push('outside viewport: '+text);
+    for(const {box,el} of targets){
+     const width=Math.min(r.right,box.right)-Math.max(r.left,box.left);
+     const height=Math.min(r.bottom,box.bottom)-Math.max(r.top,box.top);
+     if(width>1&&height>1)issues.push(text+' × '+(el.id||el.className)+' '+width+'×'+height);
+    }
+   }
+  }
+  return {issues,legendFragments,hintFragments};
+ });
+ assert.deepEqual(layout.issues,[],'painted legend and live hint cannot overlap the hotbar or utility buttons');
+ assert.ok(layout.legendFragments>=5&&layout.hintFragments>0,'legend and live hint must stay visible');
+}
 export async function runP2Hotbar(browser:Browser,url:string,dir:string,errors:string[]){
  const p=await browser.newPage({viewport:{width:1280,height:720}});
  p.on('pageerror',e=>errors.push('p2 hotbar page: '+e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push('p2 hotbar console: '+m.text());});
+ p.on('response',r=>{if(r.status()===404)errors.push('p2 hotbar 404: '+r.url());});
  try{
   const w=createInitialWorld();Object.assign(w.player,{hp:80,warmth:58,hunger:68});
   w.player.inventory[4]={itemId:'frost_iron_spear',count:1};
@@ -51,6 +80,7 @@ export async function runP2Hotbar(browser:Browser,url:string,dir:string,errors:s
   await p.keyboard.press('8');assert.equal(heldTool(await exportWorld(p)),'mining_pick');
   await p.keyboard.press('9');assert.equal(await canvas.getAttribute('data-mode'),'tool');
   await p.locator('[data-buff=cold]').waitFor();
+  await checkControlLegend(p);
   await p.screenshot({path:resolve(dir,'P2-11-01-nine-slot-hud-1280.png')});
   await p.keyboard.press('i');
   await p.getByText('编排 1–9 快捷栏',{exact:true}).click();
@@ -71,6 +101,7 @@ export async function runP2Hotbar(browser:Browser,url:string,dir:string,errors:s
   await p.screenshot({path:resolve(dir,'P2-11-02-reordered-1080p.png')});
   for(const viewport of [{width:1280,height:720},{width:1920,height:1080}]){
    await p.setViewportSize(viewport);
+   await checkControlLegend(p);
    const boxes=await p.locator('[data-quick-slot]').evaluateAll(nodes=>nodes.map(n=>{
     const b=n.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom};
    }));

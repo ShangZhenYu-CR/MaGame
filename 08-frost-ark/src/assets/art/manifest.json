@@ -5824,6 +5824,262 @@
         70
       ],
       "bytes": 3368
+    },
+    "manan-south-walk-1": {
+      "file": "manan-south-walk-1.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        35,
+        2,
+        88,
+        121
+      ],
+      "bytes": 12271
+    },
+    "manan-south-walk-2": {
+      "file": "manan-south-walk-2.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        37,
+        2,
+        88,
+        121
+      ],
+      "bytes": 12147
+    },
+    "manan-south-walk-3": {
+      "file": "manan-south-walk-3.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        36,
+        2,
+        88,
+        121
+      ],
+      "bytes": 11989
+    },
+    "manan-south-walk-4": {
+      "file": "manan-south-walk-4.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        38,
+        2,
+        88,
+        121
+      ],
+      "bytes": 12812
+    },
+    "manan-north-walk-1": {
+      "file": "manan-north-walk-1.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        36,
+        2,
+        99,
+        121
+      ],
+      "bytes": 13029
+    },
+    "manan-north-walk-2": {
+      "file": "manan-north-walk-2.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        40,
+        2,
+        92,
+        121
+      ],
+      "bytes": 12804
+    },
+    "manan-north-walk-3": {
+      "file": "manan-north-walk-3.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        38,
+        2,
+        95,
+        121
+      ],
+      "bytes": 12625
+    },
+    "manan-north-walk-4": {
+      "file": "manan-north-walk-4.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        38,
+        2,
+        93,
+        121
+      ],
+      "bytes": 12087
+    },
+    "manan-east-walk-1": {
+      "file": "manan-east-walk-1.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        34,
+        2,
+        95,
+        121
+      ],
+      "bytes": 11238
+    },
+    "manan-east-walk-2": {
+      "file": "manan-east-walk-2.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        46,
+        2,
+        89,
+        121
+      ],
+      "bytes": 10798
+    },
+    "manan-east-walk-3": {
+      "file": "manan-east-walk-3.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        31,
+        2,
+        97,
+        121
+      ],
+      "bytes": 11530
+    },
+    "manan-east-walk-4": {
+      "file": "manan-east-walk-4.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        43,
+        2,
+        87,
+        121
+      ],
+      "bytes": 10862
+    },
+    "manan-west-walk-1": {
+      "file": "manan-west-walk-1.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        32,
+        2,
+        92,
+        121
+      ],
+      "bytes": 10825
+    },
+    "manan-west-walk-2": {
+      "file": "manan-west-walk-2.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        37,
+        2,
+        82,
+        121
+      ],
+      "bytes": 9839
+    },
+    "manan-west-walk-3": {
+      "file": "manan-west-walk-3.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        31,
+        2,
+        92,
+        121
+      ],
+      "bytes": 10784
+    },
+    "manan-west-walk-4": {
+      "file": "manan-west-walk-4.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        38,
+        2,
+        78,
+        121
+      ],
+      "bytes": 9285
     }
   }
 }

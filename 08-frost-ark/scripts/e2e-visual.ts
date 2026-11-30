@@ -22,6 +22,7 @@ import { runP2Traits } from "./p2-traits-e2e";
 import { runP2Survey } from "./p2-survey-e2e";
 import { runP2SkyEvents } from "./p2-sky-event-e2e";
 import { runP2Caves } from './p2-cave-e2e';
+import { runMananMotion } from './manan-motion-e2e';
 import { runP2Forage } from './p2-forage-e2e';
 import { runP2Landmarks } from './p2-landmark-e2e';
 import { runP2Coasts } from './p2-coast-e2e';
@@ -696,6 +697,7 @@ try {
   await runP2Landmarks(browser,baseUrl,outDir,errors);
   await runP2Forage(browser,baseUrl,outDir,errors);
   await runP2Caves(browser,baseUrl,outDir,errors);
+  await runMananMotion(browser,baseUrl,outDir,errors);
   await runP2SkyEvents(browser,baseUrl,outDir,errors);
   await runP2Survey(browser,baseUrl,outDir,errors);
   await runP2Traits(browser,baseUrl,outDir,errors);

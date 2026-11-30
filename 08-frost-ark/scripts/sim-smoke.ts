@@ -1720,3 +1720,25 @@ for(let i=0;i<4;i++)assert.equal(releaseRead('../assets/character/head-'+i+'.png
 console.log('[sim-smoke:P2-42] OK: compact cover, scoped links, benchmark fixture and four unchanged relative portrait paths');
 
 import './p2-enclosed-helm-smoke';
+
+import { MANAN_ART,MananMotion } from '../src/render/manan-motion';
+{
+ const motion=new MananMotion(),w=createInitialWorld(202608),p=w.player;
+ const first=motion.sample(w,'surface');
+ assert.equal(MANAN_ART.length,20);
+ assert.equal(first.art,'manan-south');
+ const seen=new Set<string>();
+ p.facing={x:1,y:0};
+ for(let i=0;i<12;i++){
+  p.vx=.095;p.vy=0;p.x+=p.vx;w.tick++;
+  seen.add(motion.sample(w,'surface').art);
+ }
+ assert.deepEqual([...seen],[1,2,3,4].map(n=>'manan-east-walk-'+n));
+ p.vx=p.vy=0;w.tick++;
+ assert.equal(motion.sample(w,'surface').art,'manan-east');
+ w.tick+=39;
+ const breath=motion.sample(w,'surface');
+ assert.ok(breath.height>first.height&&breath.width===first.width,'breathing does not widen the foot stance');
+ p.vx=.095;p.x+=.095;w.tick++;
+ assert.equal(motion.sample(w,'cave').art,'manan-east-walk-1','cave entry restarts step phase');
+}

@@ -1,0 +1,443 @@
+{
+  "budgetBytes": 300000,
+  "prompts": {
+    "south": "ImageGen, referenced the original manan-south.png. Exact fixed south view, matte cold painted charcoal hooded expedition jacket, cargo trousers, gray shoes, same bronze-orange lantern and hand. 2×2 transparent silhouette frames for alternating walking contacts and passes, adult proportions, stable head and torso, no scenery or shadows.",
+    "north": "ImageGen, referenced the original manan-north.png. Exact fixed north view, matte cold painted charcoal hooded expedition jacket, cargo trousers, gray shoes, same bronze-orange lantern and hand. 2×2 transparent silhouette frames for alternating walking contacts and passes, adult proportions, stable head and torso, no scenery or shadows.",
+    "east": "ImageGen, referenced the original manan-east.png. Exact fixed east view, matte cold painted charcoal hooded expedition jacket, cargo trousers, gray shoes, same bronze-orange lantern and hand. 2×2 transparent silhouette frames for alternating walking contacts and passes, adult proportions, stable head and torso, no scenery or shadows.",
+    "west": "ImageGen, referenced the original manan-west.png. Exact fixed west view, matte cold painted charcoal hooded expedition jacket, cargo trousers, gray shoes, same bronze-orange lantern and hand. 2×2 transparent silhouette frames for alternating walking contacts and passes, adult proportions, stable head and torso, no scenery or shadows."
+  },
+  "assets": [
+    {
+      "id": "manan-south-walk-1",
+      "source": "south.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.55533,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-south-walk-2",
+      "source": "south.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53247,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-south-walk-3",
+      "source": "south.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53992,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-south-walk-4",
+      "source": "south.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.52212,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-north-walk-1",
+      "source": "north.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.44086,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-north-walk-2",
+      "source": "north.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.46368,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-north-walk-3",
+      "source": "north.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.4593,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-north-walk-4",
+      "source": "north.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.47976,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-east-walk-1",
+      "source": "east.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.48654,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-east-walk-2",
+      "source": "east.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.42033,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-east-walk-3",
+      "source": "east.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.49821,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-east-walk-4",
+      "source": "east.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.48138,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-west-walk-1",
+      "source": "west.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53137,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-west-walk-2",
+      "source": "west.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.59804,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-west-walk-3",
+      "source": "west.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53405,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    },
+    {
+      "id": "manan-west-walk-4",
+      "source": "west.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.64481,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 17000,
+      "postDefringe": "magenta"
+    }
+  ]
+}

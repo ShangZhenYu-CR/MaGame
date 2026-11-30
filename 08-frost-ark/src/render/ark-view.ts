@@ -13,6 +13,7 @@ import { paintWindZone } from './wind-zones';
 import { EVENT_ART,paintSkyEvent } from './sky-events-view';
 import { activeCave,caveEntrance,caveEntranceArt,caveGuard,CAVE_OFFSET,CAVE_SIZE } from '../sim/cave';
 import { CAVE_ART,paintCave } from './cave-view';
+import { MANAN_ART,MananMotion } from './manan-motion';
 import { fishingPanel,islandForage,patchReady,quarryDrops } from '../sim/forage';
 import { LANDMARK_ART,landmarkScene } from './landmark-view';
 import { docks,downDock } from '../sim/dock-direction';
@@ -32,7 +33,7 @@ import { ArtLibrary } from './art-library';
 import { clamp, cloudscape, ovalGlow, WeatherFinish } from './atmosphere';
 import { primaryHearth } from '../sim/heatField';
 import { finaleStatus } from '../sim/finale';
-import { rollAge,rollTrail,rolling,ROLL_TICKS } from '../sim/roll';
+import { rollTrail } from '../sim/roll';
 import { incapacitated, RESCUE_TICKS, rescuePoint } from '../sim/rescue';
 import { isDeckDrop } from '../sim/latte';
 import { buildingDefs,isDeck } from '../sim/ark';
@@ -89,7 +90,7 @@ const buildingVisuals:Readonly<Record<string,BuildingVisual>>={
 };
 const ironDeck='building-iron-deck';
 const required=[...LIVING_ART,
-  ...deckIds,'boss-frost-whale-1','boss-frost-whale-2','boss-frost-whale-3','solar-hearth','aurora-crystal','manan-south','manan-north','manan-west','manan-east','latte-sleep','latte-alert','latte-walk','latte-walk-alt',
+  ...deckIds,'boss-frost-whale-1','boss-frost-whale-2','boss-frost-whale-3','solar-hearth','aurora-crystal',...MANAN_ART,'latte-sleep','latte-alert','latte-walk','latte-walk-alt',
   'hearth-1','hearth-2','hearth-3','rail','corner','rock','icicles',ironDeck,...Object.values(buildingVisuals).map(v=>v.art),
   ...outfits.filter(o=>o!=='classic').flatMap(o=>['sleep','alert','walk','walk-alt'].map(p=>'latte-'+o+'-'+p)),
   'icon-frostmane-blueprint','icon-riftcarapace-blueprint',
@@ -117,6 +118,7 @@ export class ArkView {
   private art=new ArtLibrary(required);
   private lightmap=new Lightmap();
   private beastScene=new BeastScene();
+  private mananMotion=new MananMotion();
   private living=new LivingView();
   private weather=new WeatherFinish();
   readonly juice=new JuiceView();
@@ -234,11 +236,13 @@ export class ArkView {
     const project=this.screen.bind(this);
     const {width,height}=c.canvas;
     const cavern=activeCave(w);
+    const pose=this.mananMotion.sample(w,cavern?'cave':'surface');
+    if(this.canvas.dataset.mananPose!==pose.art)this.canvas.dataset.mananPose=pose.art;
     if(cavern){
       this.canvas.dataset.scene='cave';
       this.canvas.dataset.caveGuardHp=String(Math.ceil(caveGuard(w)?.hp??0));
       this.canvas.dataset.indoorTiles='0';
-      paintCave(c,this.art,w,cavern,project,s,now);
+      paintCave(c,this.art,w,cavern,project,s,now,pose);
       return;
     }
     if(this.canvas.dataset.scene!=='surface')this.canvas.dataset.scene='surface';
@@ -436,15 +440,12 @@ export class ArkView {
     if(this.canvas.dataset.latteFind!==findCount)this.canvas.dataset.latteFind=findCount;
     actors.push({x:latte.x,y:latte.y,art:catArt,
       width:.94*.65,height:.94*.65,shadow:.32*.65,scale:1+(.5+.5*Math.sin(w.tick*.12))*.03,rotation:catWalking?Math.sin(w.tick*.45)*.026:0,float:perched?s*.39:0});
-    const dir=Math.abs(pl.facing.x)>Math.abs(pl.facing.y)?(pl.facing.x<0?'west':'east'):(pl.facing.y<0?'north':'south');
-    const down=incapacitated(w), walking=!!(pl.vx||pl.vy), age=w.tick-(pl.rescue.startedAt??w.tick);
+    const down=incapacitated(w),age=w.tick-(pl.rescue.startedAt??w.tick);
     const land=w.activeIsland||!deck(Math.floor(pl.x),Math.floor(pl.y));
     const pull=down&&!land?clamp((age-RESCUE_TICKS*.55)/(RESCUE_TICKS*.45)):0;
     const target=pull?rescuePoint(w):pl;
     const actorX=pl.x+(target.x-pl.x)*pull,actorY=pl.y+(target.y-pl.y)*pull;
-    const tumble=rolling(w),ease=tumble?Math.sin(rollAge(w)/ROLL_TICKS*Math.PI):0;
-    const player:Actor={id:'player',x:actorX,y:actorY,art:`manan-${dir}`,width:1.43,height:1.43,shadow:.34,scale:tumble?1-.19*ease:walking?1:1+(.5+.5*Math.sin(w.tick*.115))*.03,
-      rotation:down?clamp(age/14)*1.49:tumble?(pl.roll.dx<0?-1:1)*ease*1.43:walking?Math.sin(w.tick*.42)*Math.PI/72:0,float:walking?Math.abs(Math.sin(w.tick*.31))*s*.04:0};
+    const player:Actor={id:'player',x:actorX,y:actorY,art:pose.art,width:pose.width,height:pose.height,shadow:.34,scale:pose.scale,rotation:pose.rotation};
     actors.push(player);
     // Reuse the checked player sprites for short, translucent silhouettes.
     // Only actual swept/grounded poses appear in the trail.
@@ -526,9 +527,8 @@ export class ArkView {
     if(g.active)this.paintHook(c,w,held);
     paintWeaponCombat(c,w,project,s);
     // L4 and L5: Night/fire composite, then screen particles and hypothermia.
-    const lens=this.art.offset(player.art,dir==='south'?.135:dir==='north'?.865:dir==='east'?.46:.54,.73,s*1.43,s*1.43);
-    const feet=project(pl.x,pl.y);
-    this.lightmap.paint(c,w,project,s,{x:feet.x+lens.x,y:feet.y+lens.y-(player.float??0)});
+    const feet=project(actorX,actorY);
+    this.lightmap.paint(c,w,project,s,{x:feet.x+pose.lantern.x*s,y:feet.y+pose.lantern.y*s-this.juice.bounce('player',now)*s});
     if(b && w.weather!=='clear')this.lowClouds(c,b,w.tick,true);
     const snowMask=rooms.spans.length?new Path2D():undefined;
     if(snowMask){

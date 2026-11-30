@@ -1,6 +1,5 @@
 import { activeCave,caveChestTaken,caveGuard,caveGuardMax,CAVE_OFFSET,CAVE_SIZE,iceTrap } from '../sim/cave';
-import { incapacitated } from '../sim/rescue';
-import { rolling,rollAge,ROLL_TICKS } from '../sim/roll';
+import type { MananPose } from './manan-motion';
 import type { Vec2,WorldState } from '../sim/types';
 import type { ArtLibrary } from './art-library';
 import { ovalGlow } from './atmosphere';
@@ -67,7 +66,7 @@ function staticLayer(cave:Cave,art:ArtLibrary):HTMLCanvasElement{
  layers.set(cave,field);return field;
 }
 
-export function paintCave(c:CanvasRenderingContext2D,art:ArtLibrary,w:WorldState,cave:Cave,project:Project,tile:number,time:number){
+export function paintCave(c:CanvasRenderingContext2D,art:ArtLibrary,w:WorldState,cave:Cave,project:Project,tile:number,time:number,pose:MananPose){
  const {width,height}=c.canvas;
  const rockbase=c.createLinearGradient(0,0,width,height);
  rockbase.addColorStop(0,'#141f2c');rockbase.addColorStop(.58,'#1c2d3e');rockbase.addColorStop(1,'#142333');
@@ -87,10 +86,8 @@ export function paintCave(c:CanvasRenderingContext2D,art:ArtLibrary,w:WorldState
  ovalGlow(c,exit.x,exit.y,tile*1.38,tile*.94,'rgba(231,162,88,.32)','rgba(229,137,65,0)');
  art.paint(c,'cave-stairs',exit.x,exit.y+tile*.27,tile,{width:1.53,height:1.14});
  const p=w.player,g=caveGuard(w);
- const d=Math.abs(p.facing.x)>Math.abs(p.facing.y)?p.facing.x>0?'east':'west':p.facing.y>0?'south':'north';
- const bodies=[{...cave.chest,art:caveChestTaken(w)?'cave-chest-open':'cave-chest-closed',w:1.19,h:1.04,shadow:.43,rotate:0,float:0},
-   {x:p.x,y:p.y,art:'manan-'+d,w:1.43,h:1.43,shadow:.30,rotate:incapacitated(w)?1.27:rolling(w)?Math.min(1,rollAge(w)/ROLL_TICKS)*6.28:0,
-    float:Math.hypot(p.vx,p.vy)>.002&&!incapacitated(w)?Math.sin(time*.021)*tile*.035:0}];
+ const bodies=[{...cave.chest,art:caveChestTaken(w)?'cave-chest-open':'cave-chest-closed',w:1.19,h:1.04,shadow:.43,rotate:0},
+   {x:p.x,y:p.y,art:pose.art,w:pose.width,h:pose.height,shadow:.30,rotate:pose.rotation}];
  if(g&&g.hp>0){
    if(g.warning>w.tick){
      const aim=project(g.aim.x,g.aim.y);
@@ -98,12 +95,12 @@ export function paintCave(c:CanvasRenderingContext2D,art:ArtLibrary,w:WorldState
      c.save();c.strokeStyle='rgba(249,178,105,.88)';c.lineWidth=2.2;c.setLineDash([6,4]);
      c.beginPath();c.arc(aim.x,aim.y,tile*1.02,0,Math.PI*2);c.stroke();c.restore();
    }
-   bodies.push({x:g.x,y:g.y,art:'cave-guardian',w:1.64,h:1.55,shadow:.59,rotate:.014*Math.sin(time*.007),float:0});
+   bodies.push({x:g.x,y:g.y,art:'cave-guardian',w:1.64,h:1.55,shadow:.59,rotate:.014*Math.sin(time*.007)});
  }
  for(const a of bodies.sort((a,b)=>a.y-b.y)){
    const p=project(a.x,a.y);
    ovalGlow(c,p.x,p.y,tile*a.shadow,tile*a.shadow*.43,'rgba(8,18,30,.55)');
-   art.paint(c,a.art,p.x,p.y-a.float,tile,{width:a.w,height:a.h,rotation:a.rotate});
+   art.paint(c,a.art,p.x,p.y,tile,{width:a.w,height:a.h,rotation:a.rotate});
  }
  if(g&&g.hp>0){
    const at=project(g.x,g.y),bar=tile*1.06,x=at.x-bar*.5,y=at.y-tile*1.63;
@@ -116,7 +113,7 @@ export function paintCave(c:CanvasRenderingContext2D,art:ArtLibrary,w:WorldState
  const feet=project(p.x,p.y);
  c.save();c.globalCompositeOperation='screen';
  ovalGlow(c,chest.x,chest.y,tile*1.36,tile*1.13,'rgba(107,183,204,.15)','rgba(80,148,179,0)');
- ovalGlow(c,feet.x,feet.y-tile*.36,tile*1.62,tile*1.43,'rgba(227,145,72,.27)','rgba(211,112,48,0)');
+ ovalGlow(c,feet.x+tile*pose.lantern.x,feet.y+tile*pose.lantern.y,tile*1.62,tile*1.43,'rgba(227,145,72,.27)','rgba(211,112,48,0)');
  c.restore();
  const vignette=c.createRadialGradient(width*.5,height*.49,height*.30,width*.5,height*.5,height*.78);
  vignette.addColorStop(0,'rgba(11,22,35,0)');vignette.addColorStop(1,'rgba(11,22,35,.50)');

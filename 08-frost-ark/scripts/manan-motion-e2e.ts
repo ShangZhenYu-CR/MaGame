@@ -21,6 +21,26 @@ async function load(page:Page,w:WorldState){
  await page.locator('#save-file').setInputFiles({name:'acting-check.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(w))});
  await page.getByText('已载入 JSON 存档。',{exact:true}).waitFor({state:'attached'});
  await page.keyboard.press('Escape');
+ await page.locator('#inventory').waitFor({state:'hidden'});
+}
+
+async function watchPoses(page:Page){
+ await page.evaluate(()=>{
+  const canvas=document.querySelector<HTMLCanvasElement>('#game-canvas')!;
+  const windowWithTrace=window as Window&{mananWalkTrace?:Set<string>;stopMananWatch?:()=>void};
+  windowWithTrace.stopMananWatch?.();
+  const trace=windowWithTrace.mananWalkTrace=new Set<string>();
+  const watcher=new MutationObserver(()=>{if(canvas.dataset.mananPose)trace.add(canvas.dataset.mananPose);});
+  watcher.observe(canvas,{attributes:true,attributeFilter:['data-manan-pose']});
+  windowWithTrace.stopMananWatch=()=>watcher.disconnect();
+ });
+}
+async function endWatch(page:Page){
+ return page.evaluate(()=>{
+  const w=window as Window&{mananWalkTrace?:Set<string>;stopMananWatch?:()=>void};
+  w.stopMananWatch?.();
+  return [...w.mananWalkTrace??[]];
+ });
 }
 
 export async function runMananMotion(browser:Browser,url:string,dir:string,errors:string[]){
@@ -41,19 +61,16 @@ export async function runMananMotion(browser:Browser,url:string,dir:string,error
    if(side==='north'){w.player.x=25.6;w.player.y=25.2;}
    if(side==='south'){w.player.x=25.6;w.player.y=24;}
    await load(page,w);
-   await page.evaluate(()=>{
-    const canvas=document.querySelector<HTMLCanvasElement>('#game-canvas')!;
-    const trace=new Set<string>();
-    const watcher=new MutationObserver(()=>{if(canvas.dataset.mananPose)trace.add(canvas.dataset.mananPose);});
-    watcher.observe(canvas,{attributes:true,attributeFilter:['data-manan-pose']});
-    (window as Window&{mananWalkProof?:()=>string[]}).mananWalkProof=()=>{watcher.disconnect();return [...trace];};
-   });
+   await watchPoses(page);
    await page.keyboard.down(key);
-   let poses:string[];
    try{
-    await page.locator('#game-canvas[data-manan-pose="manan-'+side+'-walk-4"]').waitFor({timeout:4000,state:'attached'});
-    poses=await page.evaluate(()=>(window as Window&{mananWalkProof?:()=>string[]}).mananWalkProof!());
-    assert.deepEqual(poses.filter(x=>x.startsWith('manan-'+side+'-walk-')).slice(0,4),[1,2,3,4].map(n=>'manan-'+side+'-walk-'+n));
+    const prefix='manan-'+side+'-walk-';
+    await page.waitForFunction(prefix=>{
+     const trace=(window as Window&{mananWalkTrace?:Set<string>}).mananWalkTrace;
+     return !!trace?.has(prefix+'4');
+    },prefix,{timeout:5000});
+    const poses=await endWatch(page);
+    assert.deepEqual(poses.filter(x=>x.startsWith(prefix)).slice(0,4),[1,2,3,4].map(n=>prefix+n));
    }finally{await page.keyboard.up(key);}
    await idle(side);
   }

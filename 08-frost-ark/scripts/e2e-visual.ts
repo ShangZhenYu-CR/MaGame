@@ -52,6 +52,7 @@ import { extname, join, resolve } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { createInitialWorld, stepWorld } from '../src/sim/world';
 import { build, countItem, inventoryChange } from '../src/sim/ark';
+import { toolStatus } from '../src/sim/tools';
 import { areaAt,dockedIsland,gangwayGeometry,islandNodes,islandNodeRemaining,nearestIslandNode } from '../src/sim/island';
 import { helmPoint, setDestination, toggleCruise } from '../src/sim/sky-map';
 import { deserializeWorld } from '../src/sim/save';
@@ -614,15 +615,19 @@ try {
     await m3.keyboard.press('i');
     await m3.locator('[data-tool-action=craft][data-tool-kind=mining_pick]').click();
     await m3.keyboard.press('Escape');
-    const meter=m3.locator('#pickaxe-durability');
+    // The island meter is already visible before crafting; wait for the HUD
+    // to display the new tool rather than reading the previous empty frame.
+    const meter=m3.locator('#pickaxe-durability[data-tool-id=mining_pick]');
     await meter.waitFor();
     const remaining=await meter.evaluate(el=>(el as HTMLMeterElement).value);
     assert.ok(remaining>0,'a crafted pick has real durability');
     const beforeMining=await exportM3();
+    assert.equal(toolStatus(beforeMining,'mining_pick')?.durability,remaining,'the HUD durability matches the actual crafted pick');
     await m3.keyboard.press('e');
     await m3.waitForFunction(n=>document.querySelector<HTMLMeterElement>('#pickaxe-durability')!.value===n-1,remaining);
     await frame('03-island-mining');
     const after=await exportM3();
+    assert.equal(toolStatus(after,'mining_pick')?.durability,remaining-1,'mining spends exactly one durability in the save');
     assert.equal(countItem(after,mine.itemId),countItem(beforeMining,mine.itemId)+mine.count,'E mines the deposit into inventory');
     assert.ok(Object.keys(after.sky.islands.find(n=>n.id===first.id)?.deltas??{}).length>0,'only a resource change is stored for a visited island');
     // Save an actual mined depletion after walking back over the same bridge.

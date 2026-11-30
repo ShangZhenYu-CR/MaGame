@@ -32,14 +32,18 @@ export function paintGrappleHoop(c:CanvasRenderingContext2D,hook:HTMLImageElemen
 export function paintGrappleAim(c:CanvasRenderingContext2D,start:Vec2,tip:Vec2,charge:number,tick:number,tile:number){
  const dx=tip.x-start.x,dy=tip.y-start.y,len=Math.hypot(dx,dy);
  const ux=len>.01?dx/len:1,uy=len>.01?dy/len:0;
- const gap=Math.min(tile*.31,len*.18),ax=start.x+ux*gap,ay=start.y+uy*gap;
+ const gap=Math.min(tile*.31,len*.18);
  const r=6.3+charge*4.0,stop=Math.min(r,len*.2);
  c.save();c.lineJoin='round';c.lineCap='round';
- c.beginPath();c.moveTo(ax,ay);c.lineTo(tip.x-ux*stop,tip.y-uy*stop);
+ c.beginPath();c.moveTo(start.x,start.y);c.lineTo(tip.x-ux*stop,tip.y-uy*stop);
  c.strokeStyle='rgba(8,18,30,.95)';c.lineWidth=5.8;c.stroke();
  c.setLineDash([12,5]);c.lineDashOffset=-tick*(1.25+charge*.9);
  c.lineWidth=2.6;c.strokeStyle='#ffedb9';c.stroke();
  c.setLineDash([]);c.lineDashOffset=0;
+ // Keep the contact with the fist visible even when a moving dash is between
+ // segments. Only the lead is solid; the rest still flows toward the reticle.
+ const lead=Math.min(7,len-stop);
+ c.beginPath();c.moveTo(start.x,start.y);c.lineTo(start.x+ux*lead,start.y+uy*lead);c.stroke();
  // Direction chevrons run toward the collision endpoint, not toward the cursor.
  if(len>tile*1.8){
   const step=Math.max(31,tile*.66),startDistance=gap+((tick*2.15)%step);

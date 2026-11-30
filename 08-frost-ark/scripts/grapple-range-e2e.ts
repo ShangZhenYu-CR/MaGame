@@ -3,12 +3,39 @@ import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { createInitialWorld } from '../src/sim/world';
 import { aimEnd } from '../src/sim/cloud';
+import type { Vec2 } from '../src/sim/types';
+
+type LineProof={start:Vec2;rope?:Vec2;phase:string};
+type ProbeWindow=Window&{grappleLines?:LineProof[]};
 
 export async function runGrappleRange(browser:Browser,baseUrl:string,outDir:string,errors:string[]){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   try{
     page.on('pageerror',e=>errors.push('Grapple range: '+e.message));
     page.on('console',e=>{if(e.type()==='error')errors.push('Grapple range: '+e.text());});
+    // Observe actual Canvas paths, not a second copy of the socket math.
+    await page.addInitScript(()=>{
+      const probe=window as ProbeWindow,seen:LineProof[]=probe.grappleLines=[];
+      const ctx=CanvasRenderingContext2D.prototype;
+      const begin=ctx.beginPath,move=ctx.moveTo,stroke=ctx.stroke;
+      const points=new WeakMap<CanvasRenderingContext2D,Vec2>();
+      let rope:Vec2|undefined;
+      ctx.beginPath=function(){points.delete(this);return begin.call(this);};
+      ctx.moveTo=function(x,y){if(!points.has(this))points.set(this,{x,y});return move.call(this,x,y);};
+      ctx.stroke=function(path?:Path2D){
+        if(this.canvas.id==='game-canvas'){
+          const start=points.get(this);
+          if(this.strokeStyle==='#cda67a')rope=start;
+          if(this.strokeStyle==='#ffedb9'&&start){
+            const phase=this.canvas.dataset.grappleSpin??'';
+            if(!seen.length||seen.at(-1)?.phase!==phase){
+              seen.push({start,rope,phase});if(seen.length>32)seen.shift();
+            }
+          }
+        }
+        return Reflect.apply(stroke,this,path?[path]:[]);
+      };
+    });
     await page.goto(baseUrl,{waitUntil:'networkidle'});
     await page.locator('#game-canvas[data-art-ready=true]').waitFor();
     const w=createInitialWorld(202608);
@@ -27,12 +54,16 @@ export async function runGrappleRange(browser:Browser,baseUrl:string,outDir:stri
     await page.getByText('抓钩蓄力 100%',{exact:true}).waitFor({timeout:4000});
     const cursor={x:w.player.x-9.5,y:w.player.y};
     Object.assign(w.player.grapple,{targetX:cursor.x,targetY:cursor.y,charging:true,charge:1});
-    const origin={x:w.player.x-.21,y:w.player.y-.43};
     const end=aimEnd(w,cursor);
-    const colored=()=>view.evaluate((el,p)=>{
+    await page.waitForFunction(()=>((window as ProbeWindow).grappleLines??[]).filter(f=>f.phase&&f.rope).length>=4);
+    const traces=await page.evaluate(()=>((window as ProbeWindow).grappleLines??[]).filter(f=>f.phase&&f.rope).slice(-4));
+    assert.equal(traces.length,4);
+    for(const frame of traces)assert.deepEqual(frame.start,frame.rope,'preview and rope start on the same moving fist');
+    assert.ok(new Set(traces.map(f=>JSON.stringify(f.start))).size>1,'the common origin tracks the spinning pose');
+    const colored=(active:boolean)=>view.evaluate((el,p)=>{
       const cv=el as HTMLCanvasElement;
       const s=Number(cv.dataset.tileScale),ox=Number(cv.dataset.originX),oy=Number(cv.dataset.originY);
-      const a={x:ox+s*p.origin.x,y:oy+s*p.origin.y}, b={x:ox+s*p.end.x,y:oy+s*p.end.y};
+      const a=p.active?(window as ProbeWindow).grappleLines!.at(-1)!.start:p.last, b={x:ox+s*p.end.x,y:oy+s*p.end.y};
       const c=cv.getContext('2d')!;let hits=0;
       for(let i=30;i<a.x-b.x-15;i++){
         const y=a.y+(b.y-a.y)*i/(a.x-b.x);
@@ -42,16 +73,16 @@ export async function runGrappleRange(browser:Browser,baseUrl:string,outDir:stri
         }
       }
       return hits;
-    },{origin,end});
-    const before=await colored();
+    },{active,end,last:traces.at(-1)!.start});
+    const before=await colored(true);
     assert.ok(before>150,`range line should be visible above whiteout, only ${before} bright pixels`);
     await page.screenshot({path:join(outDir,'grapple-range-whiteout.png')});
     await page.keyboard.press('Escape');
     await page.locator('#meter').waitFor({state:'hidden'});
     await view.and(page.locator('[data-manan-grapple=""]')).waitFor({state:'attached'});
-    const after=await colored();
+    const after=await colored(false);
     assert.ok(after<before/5,'cancel removes painted charge range');
     await page.mouse.up();
-    console.log('[e2e-visual:grapple-range] OK: whiteout visible trajectory and cancel');
+    console.log('[e2e-visual:grapple-range] OK: moving fist shares exact rope and preview origin, whiteout visibility and cancel');
   }finally{await page.close();}
 }

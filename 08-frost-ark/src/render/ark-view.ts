@@ -599,9 +599,9 @@ export class ArkView {
     // snow and frost so a reachable endpoint stays visible in all weather.
     if(g.charging&&fist){
       const tip=aimEnd(w,{x:g.targetX,y:g.targetY});
-      // HUD guidance is separate from the diegetic rotating tether. Start at
-      // throwing height below the overhead loop so both can be read in snow.
-      paintGrappleAim(c,{x:feet.x+(tip.x<pl.x?-.21:.21)*s,y:feet.y-.43*s},project(tip.x,tip.y),g.charge,w.tick,s);
+      // Share the socket already used by the rotating tether, but keep the
+      // preview above weather and leave the collision endpoint unchanged.
+      paintGrappleAim(c,fist,project(tip.x,tip.y),g.charge,w.tick,s);
     }
     const aim=weaponAim?project(weaponAim.x,weaponAim.y):null;
     if(aim){

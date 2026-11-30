@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium,type Browser,type Page } from 'playwright';
 import { createInitialWorld } from '../src/sim/world';
 import { countItem } from '../src/sim/ark';
+import { FROST_GRAPPLE } from '../src/sim/grapple-tools';
 import { serializeWorld } from '../src/sim/save';
 import { exportWorld } from './p2-hook-e2e';
 
@@ -94,6 +95,62 @@ async function checkMovingCast(page:Page,dir:string){
  await page.screenshot({path:resolve(dir,'Manan-Grapple-moving-complete.png')});
 }
 
+type MovingReelSample={art:string;stage:string;ropeX:number;ropeY:number};
+async function checkMovingReel(page:Page,dir:string){
+ const w=mananGrappleFixture(),p=w.player;
+ Object.assign(p,{x:26.25,y:26.60});
+ p.inventory[0]={itemId:FROST_GRAPPLE,count:1};
+ w.sky.debris=[{id:'reel-heavy-test',x:p.x-10.4,y:p.y,vx:0,vy:0,heavy:true,
+  loot:[{itemId:'frost_iron_scrap',count:5}]}];
+ const ore=countItem(w,'frost_iron_scrap');
+ for(let x=24;x<=35;x++)for(let y=26;y<=28;y++)w.ark.decks[y*w.ark.size+x]=1;
+ await page.locator('#action').waitFor({state:'hidden',timeout:6500});
+ await page.keyboard.press('i');
+ await page.locator('#save-file').setInputFiles({name:'moving-reel.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(w))});
+ await page.getByText('已载入 JSON 存档。',{exact:true}).waitFor();
+ await page.keyboard.press('Escape');
+ const samples=()=>page.evaluate(()=>(window as Window&{movingReel?:MovingReelSample[]}).movingReel??[]);
+ await page.evaluate(()=>{
+  const canvas=document.querySelector<HTMLCanvasElement>('#game-canvas')!,seen:MovingReelSample[]=[];
+  (window as Window&{movingReel?:MovingReelSample[]}).movingReel=seen;
+  const c=canvas.getContext('2d')!,begin=c.beginPath,move=c.moveTo,stroke=c.stroke;
+  let ropeX:number|undefined,ropeY=0;
+  c.beginPath=function(){ropeX=undefined;return begin.call(c);};
+  c.moveTo=function(x,y){if(ropeX===undefined){ropeX=x;ropeY=y;}return move.call(c,x,y);};
+  c.stroke=function(path?:Path2D){
+   if(c.strokeStyle==='#e4bb83'&&ropeX!==undefined)
+    seen.push({art:canvas.dataset.mananPose??'',stage:canvas.dataset.mananGrapple??'',ropeX,ropeY});
+   return Reflect.apply(stroke,c,path?[path]:[]);
+  };
+ });
+ await aimMananGrapple(page,p.x-12.6,p.y);
+ await page.mouse.down();
+ try{await page.getByText('抓钩蓄力 100%',{exact:true}).waitFor();}
+ finally{await page.mouse.up();}
+ await page.getByText('正在拉回：冻铁废件',{exact:true}).waitFor({timeout:5000});
+ const first=(await samples()).at(-1)!;
+ assert.equal(first.art,'manan-west-hook-reel');
+ const offset=(await samples()).length;
+ await page.keyboard.down('d');
+ try{
+  await page.waitForFunction(x=>((window as Window&{movingReel?:MovingReelSample[]}).movingReel??[]).some(f=>f.ropeX>x+16),first.ropeX,{timeout:1700});
+  const travelling=(await samples()).slice(offset);
+  assert.ok(travelling.length>=3&&travelling.every(f=>f.stage==='reel'));
+  assert.ok(travelling.every(f=>f.art==='manan-west-hook-reel'),
+   'walking east with western cargo must keep the authored western reel: '+JSON.stringify(travelling.slice(0,6)));
+  assert.ok(travelling.every(f=>Math.abs(f.ropeY-first.ropeY)<6),'actual rope stroke stays at the raised hand');
+  assert.ok((await exportWorld(page)).player.x>p.x+.25,'movement carries on during the reel');
+  await page.screenshot({path:resolve(dir,'Manan-Grapple-moving-reel.png')});
+ }finally{await page.keyboard.up('d');}
+ await page.getByText('已回收入包：冻铁废件 ×5',{exact:true}).waitFor();
+ const recovered=await exportWorld(page);
+ assert.equal(countItem(recovered,'frost_iron_scrap'),ore+5);
+ await page.keyboard.down('d');
+ try{await page.locator('#game-canvas[data-manan-pose^="manan-east-walk-"][data-manan-grapple=""]').waitFor({state:'attached'});}
+ finally{await page.keyboard.up('d');}
+ console.log('[e2e:manan grapple] western grip while walking east, normal displacement, all five ore and locomotion restored');
+}
+
 export async function runMananGrapple(browser:Browser,url:string,dir:string,errors:string[]){
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  page.on('pageerror',e=>errors.push('Manan grapple page: '+e.message));
@@ -140,6 +197,7 @@ export async function runMananGrapple(browser:Browser,url:string,dir:string,erro
   observed=await page.evaluate(()=>(window as Window&{mananGrappleProof?:string[]}).mananGrappleProof!);
   assert.equal(observed.filter(p=>p.endsWith('hook-cast')).length,1,'canceled charges never cast');
   await checkMovingCast(page,dir);
+  await checkMovingReel(page,dir);
   console.log('[e2e:manan grapple] four aim directions, overhead spin/cast/reel, real loot, canceled charges, no orphan pose');
  }finally{await page.close();}
 }

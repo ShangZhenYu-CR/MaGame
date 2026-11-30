@@ -48,7 +48,10 @@ export class MananMotion {
     // Keep the authored throwing hand for the brief launch, even when the
     // movement command points in the opposite direction. No sim input changes.
     const releasing=hook?.stage==='cast'&&p.grapple.charge<GRAPPLE_RELEASE_BLEND;
-    const acting=hook&&(!moving||hook.overhead||releasing)?hook:undefined;
+    // A loaded line keeps the actor braced towards the cargo while the
+    // feet travel. The empty return still lets ordinary steps take over.
+    const pulling=hook?.stage==='reel'&&!!p.grapple.caughtDebrisId;
+    const acting=hook&&(!moving||hook.overhead||releasing||pulling)?hook:undefined;
     const distance=Math.hypot(p.x-this.x,p.y-this.y);
     const continuous=this.world===w&&scene===this.scene&&w.tick>=this.tick&&distance<=.6;
     if(acting?.overhead){
@@ -64,8 +67,10 @@ export class MananMotion {
     const breath=moving||down||tumble||acting?0:.5-.5*Math.cos((w.tick-this.idleSince)*Math.PI/39);
     const height=MANAN_SIZE*(1+.015*breath);
     const spinLean=this.spinning?.026*Math.sin(this.spin):0;
+    // Shift the brace with ground travel, pivoting pose, fist and lamp together.
+    const pullingSway=pulling&&moving?.022*Math.sin(this.travel*Math.PI/(stride*2)):0;
     const age=w.tick-(p.rescue.startedAt??w.tick);
-    const rotation=down?(scene==='cave'?1.27:Math.max(0,Math.min(1,age/14))*1.49):roll?.rotation??((acting?.rotation??0)+spinLean);
+    const rotation=down?(scene==='cave'?1.27:Math.max(0,Math.min(1,age/14))*1.49):roll?.rotation??((acting?.rotation??0)+spinLean+pullingSway);
     const scale=1;
     const [lx,ly]=lamps[side][frame];
     const walkFist=hook?(side==='south'?{x:81,y:63}:side==='north'?{x:47,y:67}:side==='east'?{x:68,y:63}:{x:59,y:63}):undefined;

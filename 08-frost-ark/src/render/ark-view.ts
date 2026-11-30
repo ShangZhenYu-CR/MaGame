@@ -45,6 +45,7 @@ import { BEAST_ART, BeastScene, paintBeastCues } from './beast-view';
 import { HOSTILE_ART, m5Actors, paintAttackTell, paintHostileBar, paintM5CombatEffects } from './combat-view';
 import { aimEnd, hookTip } from '../sim/cloud';
 import { hasFrostGrapple } from '../sim/grapple-tools';
+import { paintGrappleAim,paintGrappleHoop } from './grapple-aim-view';
 import type { Vec2, WorldState } from '../sim/types';
 import { PALETTE as P } from './palette';
 
@@ -240,6 +241,8 @@ export class ArkView {
     const pose=this.mananMotion.sample(w,cavern?'cave':'surface');
     if(this.canvas.dataset.mananPose!==pose.art)this.canvas.dataset.mananPose=pose.art;
     if(this.canvas.dataset.mananGrapple!==pose.grappling)this.canvas.dataset.mananGrapple=pose.grappling;
+    const phase=pose.spin===undefined?'':pose.spin.toFixed(3);
+    if(this.canvas.dataset.grappleSpin!==phase)this.canvas.dataset.grappleSpin=phase;
     if(cavern){
       this.canvas.dataset.scene='cave';
       this.canvas.dataset.caveGuardHp=String(Math.ceil(caveGuard(w)?.hp??0));
@@ -528,7 +531,10 @@ export class ArkView {
     }
     const feet=project(actorX,actorY),bounce=this.juice.bounce('player',now)*s;
     const fist=g.active||g.charging?{x:feet.x+(pose.fist?.x??0)*s,y:feet.y+(pose.fist?.y??-.45)*s-bounce}:null;
-    if(g.active&&fist)this.paintHook(c,w,held,fist);
+    const release=pose.spinExit?{x:feet.x+pose.spinExit.x*s,y:feet.y+pose.spinExit.y*s-bounce}:undefined;
+    if(g.active&&fist)this.paintHook(c,w,held,fist,release);
+    if(g.charging&&fist&&pose.spin!==undefined)
+      paintGrappleHoop(c,this.art.image(hasFrostGrapple(w)?'icon-frost-grapple-hook':'icon-hook'),fist,s,pose.spin,g.charge);
     paintWeaponCombat(c,w,project,s);
     // L4 and L5: Night/fire composite, then screen particles and hypothermia.
     this.lightmap.paint(c,w,project,s,{x:feet.x+pose.lantern.x*s,y:feet.y+pose.lantern.y*s-bounce});
@@ -591,7 +597,12 @@ export class ArkView {
     this.juice.paint(c,project,s,now);
     // Aiming is a control cue, not world geometry. Keep it above night tint,
     // snow and frost so a reachable endpoint stays visible in all weather.
-    if(g.charging&&fist)this.paintGrapplePreview(c,w,fist);
+    if(g.charging&&fist){
+      const tip=aimEnd(w,{x:g.targetX,y:g.targetY});
+      // HUD guidance is separate from the diegetic rotating tether. Start at
+      // throwing height below the overhead loop so both can be read in snow.
+      paintGrappleAim(c,{x:feet.x+(tip.x<pl.x?-.21:.21)*s,y:feet.y-.43*s},project(tip.x,tip.y),g.charge,w.tick,s);
+    }
     const aim=weaponAim?project(weaponAim.x,weaponAim.y):null;
     if(aim){
       c.save();c.lineWidth=2;c.strokeStyle='#ffe0a7';
@@ -842,29 +853,14 @@ export class ArkView {
     c.restore();
   }
 
-  private paintGrapplePreview(c:CanvasRenderingContext2D,w:WorldState,fist:Vec2):void{
-    const g=w.player.grapple;
-    const tip=aimEnd(w,{x:g.targetX,y:g.targetY});
-    const q=this.screen(tip.x,tip.y);
-    const {x,y}=fist;
-    c.save();
-    c.lineCap='round';
-    c.beginPath();c.moveTo(x,y);c.lineTo(q.x,q.y);
-    c.strokeStyle='rgba(9,24,36,.92)';c.lineWidth=5;c.stroke();
-    c.setLineDash([8,5]);c.strokeStyle='#ffe8b3';c.lineWidth=2.6;c.stroke();
-    c.setLineDash([]);
-    const r=7+g.charge*3;
-    c.beginPath();c.arc(q.x,q.y,r,0,tau);
-    c.strokeStyle='rgba(9,24,36,.92)';c.lineWidth=4.4;c.stroke();
-    c.strokeStyle='#ffe8b3';c.lineWidth=2;c.stroke();
-    c.beginPath();c.arc(q.x,q.y,2.1,0,tau);c.fillStyle='#fff3d1';c.fill();
-    c.restore();
-  }
-
-  private paintHook(c:CanvasRenderingContext2D,w:WorldState,held:Vec2|undefined,fist:Vec2):void{
+  private paintHook(c:CanvasRenderingContext2D,w:WorldState,held:Vec2|undefined,fist:Vec2,release?:Vec2):void{
     const s=this.scale,{x,y}=fist;
     const worldTip=hookTip(w),q=this.screen(worldTip.x,worldTip.y);
     if(held)q.y-=s*.19;
+    else if(release){
+      const blend=clamp(1-w.player.grapple.charge/.23)**2;
+      q.x+=(release.x-q.x)*blend;q.y+=(release.y-q.y)*blend;
+    }
     const dx=q.x-x,dy=q.y-y,len=Math.hypot(dx,dy);
     const theta=Math.atan2(dy,dx),ux=Math.cos(theta),uy=Math.sin(theta);
     // The hook graphic sits behind the actual collision tip. Keep the tether's

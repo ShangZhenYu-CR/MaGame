@@ -6336,6 +6336,70 @@
         121
       ],
       "bytes": 13071
+    },
+    "manan-south-hook-spin": {
+      "file": "manan-south-hook-spin.png",
+      "width": 128,
+      "height": 160,
+      "anchorX": 64,
+      "anchorY": 153,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        33,
+        19,
+        92,
+        153
+      ],
+      "bytes": 14832
+    },
+    "manan-north-hook-spin": {
+      "file": "manan-north-hook-spin.png",
+      "width": 128,
+      "height": 160,
+      "anchorX": 64,
+      "anchorY": 153,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        38,
+        24,
+        96,
+        153
+      ],
+      "bytes": 14088
+    },
+    "manan-east-hook-spin": {
+      "file": "manan-east-hook-spin.png",
+      "width": 128,
+      "height": 160,
+      "anchorX": 64,
+      "anchorY": 153,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        46,
+        23,
+        82,
+        153
+      ],
+      "bytes": 11237
+    },
+    "manan-west-hook-spin": {
+      "file": "manan-west-hook-spin.png",
+      "width": 128,
+      "height": 160,
+      "anchorX": 64,
+      "anchorY": 153,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        47,
+        20,
+        87,
+        153
+      ],
+      "bytes": 11464
     }
   }
 }

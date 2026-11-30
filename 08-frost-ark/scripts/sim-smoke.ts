@@ -1722,6 +1722,7 @@ console.log('[sim-smoke:P2-42] OK: compact cover, scoped links, benchmark fixtur
 import './p2-enclosed-helm-smoke';
 
 import { MANAN_ART,MananMotion } from '../src/render/manan-motion';
+import { spinSpeed } from '../src/render/grapple-aim-view';
 {
  const motion=new MananMotion(),w=createInitialWorld(202608),p=w.player;
  const first=motion.sample(w,'surface');
@@ -1743,11 +1744,16 @@ import { MANAN_ART,MananMotion } from '../src/render/manan-motion';
  assert.equal(motion.sample(w,'cave').art,'manan-east-walk-1','cave entry restarts step phase');
  p.vx=0;p.vy=0;w.tick++;
  const g=p.grapple;
- Object.assign(g,{charging:true,charge:.1,targetX:p.x-5,targetY:p.y});
+ Object.assign(g,{charging:true,charge:.03,targetX:p.x-5,targetY:p.y});
  const windup=motion.sample(w,'surface');
  assert.equal(windup.art,'manan-west-hook-windup');
  g.charge=.8;w.tick++;
- assert.equal(motion.sample(w,'surface').art,'manan-west-hook-brace');
+ const spin=motion.sample(w,'surface');
+ assert.equal(spin.art,'manan-west-hook-spin');
+ assert.ok(spin.fist!.y<-1.28,'the swinging hand is above the original crown');
+ w.tick++;g.charge=1;
+ assert.ok(Math.abs(motion.sample(w,'surface').spin!-spin.spin!-spinSpeed(1))<1e-9);
+ assert.ok(spinSpeed(1)>spinSpeed(.2));
  Object.assign(g,{charging:false,active:true,charge:.4});w.tick++;
  const cast=motion.sample(w,'surface');
  assert.equal(cast.art,'manan-west-hook-cast');

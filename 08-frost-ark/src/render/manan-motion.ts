@@ -2,6 +2,7 @@ import { incapacitated } from '../sim/rescue';
 import { rolling,rollAge,ROLL_TICKS } from '../sim/roll';
 import type { Vec2,WorldState } from '../sim/types';
 import { MANAN_GRAPPLE_ART,mananGrapplePose,mananPoint,sideFor,type MananSide } from './manan-grapple';
+import { hoopTip,spinSpeed } from './grapple-aim-view';
 
 export const MANAN_SIZE=1.43;
 const stride=.24; // World tiles between two consecutive painted poses.
@@ -22,7 +23,7 @@ const lamps:Record<Side,readonly (readonly [number,number])[]>={
 
 export interface MananPose {
   art:string; width:number; height:number; scale:number; rotation:number; lantern:Vec2;
-  fist?:Vec2; grappling:string;
+  fist?:Vec2; grappling:string; spin?:number; spinExit?:Vec2;
 }
 
 /** Presentation only. Use travelled ground distance, not key presses or wall-clock time. */
@@ -32,6 +33,9 @@ export class MananMotion {
   private x=0;private y=0;private tick=-1;
   private travel=0;
   private idleSince=0;
+  private spin=0;
+  private spinning=false;
+  private release?:Vec2;
 
   sample(w:WorldState,scene:'surface'|'cave'):MananPose {
     const p=w.player;
@@ -39,9 +43,14 @@ export class MananMotion {
     const down=incapacitated(w),tumble=rolling(w);
     const moving=!down&&!tumble&&(p.vx!==0||p.vy!==0);
     const hook=scene==='surface'&&!down&&!tumble?mananGrapplePose(w):undefined;
-    const acting=hook&&!moving?hook:undefined;
+    const acting=hook&&(!moving||hook.overhead)?hook:undefined;
     const distance=Math.hypot(p.x-this.x,p.y-this.y);
     const continuous=this.world===w&&scene===this.scene&&w.tick>=this.tick&&distance<=.6;
+    if(acting?.overhead){
+      const delta=continuous&&this.spinning?Math.min(7,w.tick-this.tick):0;
+      this.spin=(delta?this.spin+delta*spinSpeed(p.grapple.charge):continuous&&this.spinning?this.spin:0)%(2*Math.PI);
+    }
+    this.spinning=!!acting?.overhead;
     if(!continuous||moving||down||tumble||acting)this.idleSince=w.tick;
     if(!continuous||!moving)this.travel=0;
     else if(w.tick>this.tick)this.travel=(this.travel+distance)%(stride*4);
@@ -49,15 +58,19 @@ export class MananMotion {
     const frame=moving?1+Math.min(3,Math.floor(this.travel/stride)):0;
     const breath=moving||down||tumble||acting?0:.5-.5*Math.cos((w.tick-this.idleSince)*Math.PI/39);
     const height=MANAN_SIZE*(1+.015*breath);
+    const spinLean=this.spinning?.026*Math.sin(this.spin):0;
     const ease=tumble?Math.sin(Math.PI*rollAge(w)/ROLL_TICKS):0;
     const age=w.tick-(p.rescue.startedAt??w.tick);
     const rotation=down?(scene==='cave'?1.27:Math.max(0,Math.min(1,age/14))*1.49):
-      tumble?(scene==='cave'?Math.min(1,rollAge(w)/ROLL_TICKS)*6.28:(p.roll.dx<0?-1:1)*ease*1.43):acting?.rotation??0;
+      tumble?(scene==='cave'?Math.min(1,rollAge(w)/ROLL_TICKS)*6.28:(p.roll.dx<0?-1:1)*ease*1.43):(acting?.rotation??0)+spinLean;
     const scale=scene==='surface'?1-.19*ease:1;
     const [lx,ly]=lamps[side][frame];
     const walkFist=hook?(side==='south'?{x:81,y:63}:side==='north'?{x:47,y:67}:side==='east'?{x:68,y:63}:{x:59,y:63}):undefined;
-    return {art:acting?.art??poses[side][frame],width:MANAN_SIZE,height,scale,rotation,
+    const fist=walkFist?mananPoint(acting?.fist??walkFist,MANAN_SIZE,height,scale,rotation):undefined;
+    if(this.spinning&&fist)this.release=hoopTip(fist,1,this.spin,p.grapple.charge);
+    else if(!continuous||hook?.stage!=='cast'||p.grapple.charge>=.23)this.release=undefined;
+    return {art:acting?.art??poses[side][frame],width:MANAN_SIZE,height:acting?.overhead?height*1.25:height,scale,rotation,
       lantern:mananPoint(acting?.lamp??{x:lx,y:ly},MANAN_SIZE,height,scale,rotation),
-      fist:walkFist?mananPoint(acting?.fist??walkFist,MANAN_SIZE,height,scale,rotation):undefined,grappling:hook?.stage??''};
+      fist,grappling:hook?.stage??'',spin:this.spinning?this.spin:undefined,spinExit:hook?.stage==='cast'?this.release:undefined};
   }
 }

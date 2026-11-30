@@ -60,21 +60,28 @@ export async function runMananGrapple(browser:Browser,url:string,dir:string,erro
   await aimMananGrapple(page,31.8,26.65);
   await page.mouse.down();
   try{
-   await pose('east','brace').waitFor({state:'attached'});
+   await pose('east','spin').waitFor({state:'attached'});
    await page.getByText('抓钩蓄力 100%',{exact:true}).waitFor();
-   await shot('01-brace');
+   const phase=await canvas.getAttribute('data-grapple-spin');
+   assert.ok(phase&&Number.isFinite(+phase));
+   await page.waitForFunction(v=>{
+    const n=document.getElementById('game-canvas')?.dataset.grappleSpin;return !!n&&n!==v;
+   },phase);
+   await shot('01-spin');
   }finally{await page.mouse.up();}
   await pose('east','reel').waitFor({state:'attached'});
   await shot('02-reel');
   await page.getByText('已回收入包：浮木板 ×3',{exact:true}).waitFor();
   assert.equal(countItem(await exportWorld(page),'driftwood'),before+3);
+  assert.equal(await canvas.getAttribute('data-grapple-spin'),'');
   let observed=await page.evaluate(()=>(window as Window&{mananGrappleProof?:string[]}).mananGrappleProof!);
-  assert.deepEqual(observed.filter(p=>p.includes('east-hook-')).slice(0,4),['windup','brace','cast','reel'].map(p=>'manan-east-hook-'+p));
+  const mainStages=observed.filter(p=>p.includes('east-hook-')&&!p.endsWith('-windup'));
+  assert.deepEqual(mainStages.slice(0,3),['spin','cast','reel'].map(p=>'manan-east-hook-'+p));
   for(const [side,x,y] of [['south',26.45,33],['north',26.45,20],['west',19,26.65]] as const){
    await aimMananGrapple(page,x,y);
    await page.mouse.down();
    try{
-    await pose(side,'brace').waitFor({state:'attached'});
+    await pose(side,'spin').waitFor({state:'attached'});
     await page.keyboard.press('Escape');
     await canvas.and(page.locator('[data-manan-grapple=""]')).waitFor({state:'attached'});
     await page.waitForTimeout(125);
@@ -83,7 +90,7 @@ export async function runMananGrapple(browser:Browser,url:string,dir:string,erro
   }
   observed=await page.evaluate(()=>(window as Window&{mananGrappleProof?:string[]}).mananGrappleProof!);
   assert.equal(observed.filter(p=>p.endsWith('hook-cast')).length,1,'canceled charges never cast');
-  console.log('[e2e:manan grapple] four aim directions, windup/brace/cast/reel, real loot, canceled charges, no orphan pose');
+  console.log('[e2e:manan grapple] four aim directions, overhead spin/cast/reel, real loot, canceled charges, no orphan pose');
  }finally{await page.close();}
 }
 

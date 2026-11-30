@@ -1,0 +1,119 @@
+{
+  "budgetBytes": 100000,
+  "prompts": {
+    "south": "ImageGen referencing shipped south portrait sprite. Actual adult character in the same outfit and view, lantern in same hand, other closed fist raised visibly above the crown, grounded boots, no added rope/fx, transparent alpha.",
+    "north": "ImageGen referencing shipped north portrait sprite. Actual adult character in the same outfit and view, lantern in same hand, other closed fist raised visibly above the crown, grounded boots, no added rope/fx, transparent alpha.",
+    "east": "ImageGen referencing shipped east portrait sprite. Actual adult character in the same outfit and view, lantern in same hand, other closed fist raised visibly above the crown, grounded boots, no added rope/fx, transparent alpha.",
+    "west": "ImageGen referencing shipped west portrait sprite. Actual adult character in the same outfit and view, lantern in same hand, other closed fist raised visibly above the crown, grounded boots, no added rope/fx, transparent alpha."
+  },
+  "assets": [
+    {
+      "id": "manan-south-hook-spin",
+      "source": "south.png",
+      "size": [
+        128,
+        160
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53097,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.95625
+      ],
+      "padding": 19,
+      "maxBytes": 22000,
+      "postDefringe": "magenta",
+      "sockets": [
+        80,
+        -9,
+        39,
+        85
+      ]
+    },
+    {
+      "id": "manan-north-hook-spin",
+      "source": "north.png",
+      "size": [
+        128,
+        160
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.45029,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.95625
+      ],
+      "padding": 24,
+      "maxBytes": 22000,
+      "postDefringe": "magenta",
+      "sockets": [
+        52,
+        -4,
+        89,
+        81
+      ]
+    },
+    {
+      "id": "manan-east-hook-spin",
+      "source": "east.png",
+      "size": [
+        128,
+        160
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.4956,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.95625
+      ],
+      "padding": 23,
+      "maxBytes": 22000,
+      "postDefringe": "magenta",
+      "sockets": [
+        70,
+        -5,
+        56,
+        87
+      ]
+    },
+    {
+      "id": "manan-west-hook-spin",
+      "source": "west.png",
+      "size": [
+        128,
+        160
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.41918,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.95625
+      ],
+      "padding": 20,
+      "maxBytes": 22000,
+      "postDefringe": "magenta",
+      "sockets": [
+        71,
+        -8,
+        55,
+        80
+      ]
+    }
+  ]
+}

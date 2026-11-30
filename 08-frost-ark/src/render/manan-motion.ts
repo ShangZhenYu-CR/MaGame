@@ -2,7 +2,7 @@ import { incapacitated } from '../sim/rescue';
 import { rolling,rollAge } from '../sim/roll';
 import type { Vec2,WorldState } from '../sim/types';
 import { MANAN_GRAPPLE_ART,mananGrapplePose,mananPoint,sideFor,type MananSide } from './manan-grapple';
-import { hoopTip,spinSpeed } from './grapple-aim-view';
+import { GRAPPLE_RELEASE_BLEND,hoopTip,spinSpeed } from './grapple-aim-view';
 import { MANAN_ROLL_ART,mananRollPose } from './manan-roll';
 
 export const MANAN_SIZE=1.43;
@@ -45,7 +45,10 @@ export class MananMotion {
     const roll=!down&&tumble?mananRollPose(p.roll.dx,p.roll.dy,rollAge(w)):undefined;
     const moving=!down&&!tumble&&(p.vx!==0||p.vy!==0);
     const hook=scene==='surface'&&!down&&!tumble?mananGrapplePose(w):undefined;
-    const acting=hook&&(!moving||hook.overhead)?hook:undefined;
+    // Keep the authored throwing hand for the brief launch, even when the
+    // movement command points in the opposite direction. No sim input changes.
+    const releasing=hook?.stage==='cast'&&p.grapple.charge<GRAPPLE_RELEASE_BLEND;
+    const acting=hook&&(!moving||hook.overhead||releasing)?hook:undefined;
     const distance=Math.hypot(p.x-this.x,p.y-this.y);
     const continuous=this.world===w&&scene===this.scene&&w.tick>=this.tick&&distance<=.6;
     if(acting?.overhead){
@@ -68,7 +71,7 @@ export class MananMotion {
     const walkFist=hook?(side==='south'?{x:81,y:63}:side==='north'?{x:47,y:67}:side==='east'?{x:68,y:63}:{x:59,y:63}):undefined;
     const fist=walkFist?mananPoint(acting?.fist??walkFist,MANAN_SIZE,height,scale,rotation):undefined;
     if(this.spinning&&fist)this.release=hoopTip(fist,1,this.spin,p.grapple.charge);
-    else if(!continuous||hook?.stage!=='cast'||p.grapple.charge>=.23)this.release=undefined;
+    else if(!continuous||hook?.stage!=='cast'||p.grapple.charge>=GRAPPLE_RELEASE_BLEND)this.release=undefined;
     return {art:roll?.art??acting?.art??poses[side][frame],width:MANAN_SIZE,height:acting?.overhead?height*1.25:height,scale,rotation,
       lantern:mananPoint(roll?.lantern??acting?.lamp??{x:lx,y:ly},MANAN_SIZE,height,scale,rotation),
       fist,grappling:hook?.stage??'',spin:this.spinning?this.spin:undefined,spinExit:hook?.stage==='cast'?this.release:undefined};

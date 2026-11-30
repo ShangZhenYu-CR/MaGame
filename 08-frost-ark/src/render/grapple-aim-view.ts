@@ -1,6 +1,7 @@
 import type { Vec2 } from '../sim/types';
 
 const tau=Math.PI*2;
+export const GRAPPLE_RELEASE_BLEND=.23;
 export function spinSpeed(charge:number){return .23+.51*Math.max(0,Math.min(charge,1));}
 
 export function hoopTip(grip:Vec2,tile:number,phase:number,charge:number):Vec2 {

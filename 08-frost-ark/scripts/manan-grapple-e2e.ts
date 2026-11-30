@@ -45,6 +45,55 @@ async function startWatch(page:Page){
  });
 }
 
+type MovingCastSample={art:string;stage:string;ropeX:number};
+async function checkMovingCast(page:Page,dir:string){
+ const w=mananGrappleFixture(),p=w.player;
+ Object.assign(p,{x:24.5,y:26.65});
+ w.sky.debris=[];
+ for(let x=20;x<=34;x++)for(let y=26;y<=28;y++)w.ark.decks[y*w.ark.size+x]=1;
+ await page.locator('#action').waitFor({state:'hidden',timeout:6500});
+ await page.keyboard.press('i');
+ await page.locator('#save-file').setInputFiles({name:'moving-cast.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(w))});
+ await page.getByText('已载入 JSON 存档。',{exact:true}).waitFor({state:'attached'});
+ await page.keyboard.press('Escape');
+ await page.locator('#inventory').waitFor({state:'hidden'});
+ await page.evaluate(()=>{
+  const canvas=document.querySelector<HTMLCanvasElement>('#game-canvas')!;
+  const seen:MovingCastSample[]=[];
+  (window as Window&{movingCast?:MovingCastSample[]}).movingCast=seen;
+  const ctx=canvas.getContext('2d')!,begin=ctx.beginPath,move=ctx.moveTo,stroke=ctx.stroke;
+  let ropeX:number|undefined;
+  ctx.beginPath=function(){ropeX=undefined;return begin.call(ctx);};
+  ctx.moveTo=function(x,y){ropeX??=x;return move.call(ctx,x,y);};
+  ctx.stroke=function(path?:Path2D){
+   if(ctx.strokeStyle==='#bba082'&&ropeX!==undefined)
+    seen.push({art:canvas.dataset.mananPose??'',stage:canvas.dataset.mananGrapple??'',ropeX});
+   return Reflect.apply(stroke,ctx,path?[path]:[]);
+  };
+ });
+ await aimMananGrapple(page,16.8,p.y);
+ await page.mouse.down();
+ let released=false;
+ try{
+  await page.getByText('抓钩蓄力 100%',{exact:true}).waitFor();
+  await page.keyboard.down('d');
+  try{
+   await page.waitForTimeout(120);
+   await page.mouse.up();released=true;
+   await page.waitForFunction(()=>((window as Window&{movingCast?:MovingCastSample[]}).movingCast??[]).some(f=>f.stage==='cast'&&f.art.startsWith('manan-east-walk')));
+  }finally{await page.keyboard.up('d');}
+ }finally{if(!released)await page.mouse.up();}
+ const proof=await page.evaluate(()=>(window as Window&{movingCast?:MovingCastSample[]}).movingCast??[]);
+ const launch=proof.filter(f=>f.stage==='cast');
+ assert.ok(launch.length>=2);
+ assert.equal(launch[0].art,'manan-west-hook-cast','west throw stays visible despite east movement');
+ assert.equal(launch[1].art,'manan-west-hook-cast','the rope origin follows the cast during the release blend');
+ assert.ok(launch[1].ropeX>launch[0].ropeX+1,'the actual cast grip travels east while the player keeps moving');
+ assert.ok(launch.some(f=>f.art.startsWith('manan-east-walk')),'resume east steps after the visible throw');
+ assert.ok((await exportWorld(page)).player.x>p.x+.5,'movement was not stopped by the presentation');
+ await page.screenshot({path:resolve(dir,'Manan-Grapple-moving-complete.png')});
+}
+
 export async function runMananGrapple(browser:Browser,url:string,dir:string,errors:string[]){
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  page.on('pageerror',e=>errors.push('Manan grapple page: '+e.message));
@@ -90,6 +139,7 @@ export async function runMananGrapple(browser:Browser,url:string,dir:string,erro
   }
   observed=await page.evaluate(()=>(window as Window&{mananGrappleProof?:string[]}).mananGrappleProof!);
   assert.equal(observed.filter(p=>p.endsWith('hook-cast')).length,1,'canceled charges never cast');
+  await checkMovingCast(page,dir);
   console.log('[e2e:manan grapple] four aim directions, overhead spin/cast/reel, real loot, canceled charges, no orphan pose');
  }finally{await page.close();}
 }

@@ -46,7 +46,7 @@ import { BEAST_ART, BeastScene, paintBeastCues } from './beast-view';
 import { HOSTILE_ART, m5Actors, paintAttackTell, paintHostileBar, paintM5CombatEffects } from './combat-view';
 import { aimEnd, hookTip } from '../sim/cloud';
 import { hasFrostGrapple } from '../sim/grapple-tools';
-import { paintGrappleAim,paintGrappleHoop } from './grapple-aim-view';
+import { GRAPPLE_RELEASE_BLEND,paintGrappleAim,paintGrappleHoop } from './grapple-aim-view';
 import type { Vec2, WorldState } from '../sim/types';
 import { PALETTE as P } from './palette';
 
@@ -861,7 +861,7 @@ export class ArkView {
     const worldTip=hookTip(w),q=this.screen(worldTip.x,worldTip.y);
     if(held)q.y-=s*.19;
     else if(release){
-      const blend=clamp(1-w.player.grapple.charge/.23)**2;
+      const blend=clamp(1-w.player.grapple.charge/GRAPPLE_RELEASE_BLEND)**2;
       q.x+=(release.x-q.x)*blend;q.y+=(release.y-q.y)*blend;
     }
     const dx=q.x-x,dy=q.y-y,len=Math.hypot(dx,dy);

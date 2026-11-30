@@ -1,0 +1,539 @@
+{
+  "budgetBytes": 330000,
+  "prompts": {
+    "south": "ImageGen based on the original manan-south.png. Same fixed perspective and lantern hand, transparent 2×2 sprite sheet: early windup, braced windup, snap release, pull back with free hand; character only, no rope or rendered prop FX.",
+    "north": "ImageGen based on the original manan-north.png. Same fixed perspective and lantern hand, transparent 2×2 sprite sheet: early windup, braced windup, snap release, pull back with free hand; character only, no rope or rendered prop FX.",
+    "east": "ImageGen based on the original manan-east.png. Same fixed perspective and lantern hand, transparent 2×2 sprite sheet: early windup, braced windup, snap release, pull back with free hand; character only, no rope or rendered prop FX.",
+    "west": "ImageGen based on the original manan-west.png. Same fixed perspective and lantern hand, transparent 2×2 sprite sheet: early windup, braced windup, snap release, pull back with free hand; character only, no rope or rendered prop FX."
+  },
+  "assets": [
+    {
+      "id": "manan-south-hook-windup",
+      "source": "south.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.54138,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        81,
+        32,
+        37,
+        81
+      ]
+    },
+    {
+      "id": "manan-south-hook-brace",
+      "source": "south.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.55449,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        88,
+        12,
+        34,
+        77
+      ]
+    },
+    {
+      "id": "manan-south-hook-cast",
+      "source": "south.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.56213,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        80,
+        44,
+        33,
+        72
+      ]
+    },
+    {
+      "id": "manan-south-hook-reel",
+      "source": "south.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.54918,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        80,
+        37,
+        30,
+        73
+      ]
+    },
+    {
+      "id": "manan-north-hook-windup",
+      "source": "north.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.49821,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        44,
+        26,
+        88,
+        80
+      ]
+    },
+    {
+      "id": "manan-north-hook-brace",
+      "source": "north.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.48571,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        46,
+        17,
+        96,
+        77
+      ]
+    },
+    {
+      "id": "manan-north-hook-cast",
+      "source": "north.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.41967,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        41,
+        6,
+        95,
+        80
+      ]
+    },
+    {
+      "id": "manan-north-hook-reel",
+      "source": "north.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.41617,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        42,
+        30,
+        101,
+        72
+      ]
+    },
+    {
+      "id": "manan-east-hook-windup",
+      "source": "east.png",
+      "crop": [
+        0,
+        0,
+        632,
+        621
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.53942,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        56,
+        34,
+        82,
+        76
+      ]
+    },
+    {
+      "id": "manan-east-hook-brace",
+      "source": "east.png",
+      "crop": [
+        632,
+        0,
+        1265,
+        621
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.48171,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        42,
+        18,
+        96,
+        76
+      ]
+    },
+    {
+      "id": "manan-east-hook-cast",
+      "source": "east.png",
+      "crop": [
+        0,
+        621,
+        632,
+        1243
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.40686,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        112,
+        25,
+        86,
+        77
+      ]
+    },
+    {
+      "id": "manan-east-hook-reel",
+      "source": "east.png",
+      "crop": [
+        632,
+        621,
+        1265,
+        1243
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.47697,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        52,
+        40,
+        93,
+        70
+      ]
+    },
+    {
+      "id": "manan-west-hook-windup",
+      "source": "west.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.45291,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        82,
+        29,
+        48,
+        77
+      ]
+    },
+    {
+      "id": "manan-west-hook-brace",
+      "source": "west.png",
+      "crop": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.46479,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        87,
+        15,
+        41,
+        76
+      ]
+    },
+    {
+      "id": "manan-west-hook-cast",
+      "source": "west.png",
+      "crop": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.55138,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        20,
+        29,
+        56,
+        76
+      ]
+    },
+    {
+      "id": "manan-west-hook-reel",
+      "source": "west.png",
+      "crop": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "size": [
+        128,
+        128
+      ],
+      "key": "none",
+      "fit": "contain",
+      "anchor": [
+        0.52318,
+        1
+      ],
+      "targetAnchor": [
+        0.5,
+        0.945
+      ],
+      "padding": 2,
+      "maxBytes": 18000,
+      "postDefringe": "magenta",
+      "sockets": [
+        72,
+        40,
+        40,
+        70
+      ]
+    }
+  ]
+}

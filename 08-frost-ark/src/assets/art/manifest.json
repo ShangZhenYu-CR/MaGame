@@ -6080,6 +6080,262 @@
         121
       ],
       "bytes": 9285
+    },
+    "manan-south-hook-windup": {
+      "file": "manan-south-hook-windup.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        29,
+        2,
+        94,
+        121
+      ],
+      "bytes": 13543
+    },
+    "manan-south-hook-brace": {
+      "file": "manan-south-hook-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        26,
+        2,
+        94,
+        121
+      ],
+      "bytes": 13769
+    },
+    "manan-south-hook-cast": {
+      "file": "manan-south-hook-cast.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        24,
+        2,
+        96,
+        121
+      ],
+      "bytes": 13495
+    },
+    "manan-south-hook-reel": {
+      "file": "manan-south-hook-reel.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        21,
+        2,
+        99,
+        121
+      ],
+      "bytes": 14265
+    },
+    "manan-north-hook-windup": {
+      "file": "manan-north-hook-windup.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        34,
+        2,
+        95,
+        121
+      ],
+      "bytes": 12878
+    },
+    "manan-north-hook-brace": {
+      "file": "manan-north-hook-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        27,
+        2,
+        103,
+        121
+      ],
+      "bytes": 13603
+    },
+    "manan-north-hook-cast": {
+      "file": "manan-north-hook-cast.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        37,
+        2,
+        102,
+        121
+      ],
+      "bytes": 12825
+    },
+    "manan-north-hook-reel": {
+      "file": "manan-north-hook-reel.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        33,
+        2,
+        108,
+        121
+      ],
+      "bytes": 14143
+    },
+    "manan-east-hook-windup": {
+      "file": "manan-east-hook-windup.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        34,
+        2,
+        89,
+        121
+      ],
+      "bytes": 12413
+    },
+    "manan-east-hook-brace": {
+      "file": "manan-east-hook-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        28,
+        2,
+        103,
+        121
+      ],
+      "bytes": 14198
+    },
+    "manan-east-hook-cast": {
+      "file": "manan-east-hook-cast.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        27,
+        2,
+        118,
+        121
+      ],
+      "bytes": 13545
+    },
+    "manan-east-hook-reel": {
+      "file": "manan-east-hook-reel.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        31,
+        2,
+        100,
+        121
+      ],
+      "bytes": 13511
+    },
+    "manan-west-hook-windup": {
+      "file": "manan-west-hook-windup.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        42,
+        2,
+        91,
+        121
+      ],
+      "bytes": 11245
+    },
+    "manan-west-hook-brace": {
+      "file": "manan-west-hook-brace.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        35,
+        2,
+        98,
+        121
+      ],
+      "bytes": 12661
+    },
+    "manan-west-hook-cast": {
+      "file": "manan-west-hook-cast.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        15,
+        2,
+        103,
+        121
+      ],
+      "bytes": 13217
+    },
+    "manan-west-hook-reel": {
+      "file": "manan-west-hook-reel.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 64,
+      "anchorY": 121,
+      "tileW": 1,
+      "tileH": 1,
+      "contentBox": [
+        28,
+        2,
+        96,
+        121
+      ],
+      "bytes": 13071
     }
   }
 }

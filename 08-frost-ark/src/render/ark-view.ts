@@ -44,6 +44,7 @@ import { ISLAND_ART, islandActor, islandCameraExtent, paintGangway, paintIsland 
 import { BEAST_ART, BeastScene, paintBeastCues } from './beast-view';
 import { HOSTILE_ART, m5Actors, paintAttackTell, paintHostileBar, paintM5CombatEffects } from './combat-view';
 import { aimEnd, hookTip } from '../sim/cloud';
+import { hasFrostGrapple } from '../sim/grapple-tools';
 import type { Vec2, WorldState } from '../sim/types';
 import { PALETTE as P } from './palette';
 
@@ -93,7 +94,7 @@ const required=[...LIVING_ART,
   ...deckIds,'boss-frost-whale-1','boss-frost-whale-2','boss-frost-whale-3','solar-hearth','aurora-crystal',...MANAN_ART,'latte-sleep','latte-alert','latte-walk','latte-walk-alt',
   'hearth-1','hearth-2','hearth-3','rail','corner','rock','icicles',ironDeck,...Object.values(buildingVisuals).map(v=>v.art),
   ...outfits.filter(o=>o!=='classic').flatMap(o=>['sleep','alert','walk','walk-alt'].map(p=>'latte-'+o+'-'+p)),
-  'icon-frostmane-blueprint','icon-riftcarapace-blueprint',
+  'icon-frostmane-blueprint','icon-riftcarapace-blueprint','icon-hook','icon-frost-grapple-hook',
   'debris-wood','debris-iron','debris-rope','debris-heavy','clouds','rail-side','rock-side','frost-frame','floor-insulated','icon-driftwood','icon-coal-chunk','icon-iron','icon-raw-root','icon-cloud-fish','icon-raw-meat','icon-beast-feed','building-wind-door-open','building-airlock-open','forage-berries','forage-grass','forage-tubers','forage-crystal','icon-fishing-bobber','icon-cloud-egg','variant-aurora-wisp','variant-ember-wisp','icon-mood-heart','icon-mood-drive','icon-mood-hungry','icon-mood-cold','icon-mood-salvage',...ISLAND_ART,...LANDMARK_ART,...CAVE_ART,...EVENT_ART,...BEAST_ART,...HOSTILE_ART,...ELEMENT_ART,
 ] as const;
 interface Cell { x:number; y:number; hash:number; iron:boolean; insulated:boolean; temperature:number; left:boolean; right:boolean; front:boolean; back:boolean }
@@ -238,6 +239,7 @@ export class ArkView {
     const cavern=activeCave(w);
     const pose=this.mananMotion.sample(w,cavern?'cave':'surface');
     if(this.canvas.dataset.mananPose!==pose.art)this.canvas.dataset.mananPose=pose.art;
+    if(this.canvas.dataset.mananGrapple!==pose.grappling)this.canvas.dataset.mananGrapple=pose.grappling;
     if(cavern){
       this.canvas.dataset.scene='cave';
       this.canvas.dataset.caveGuardHp=String(Math.ceil(caveGuard(w)?.hp??0));
@@ -524,11 +526,12 @@ export class ArkView {
         this.art.paint(c,'icon-fishing-bobber',end.x,end.y+bob,s,{width:.34,height:.38});c.restore();
       }
     }
-    if(g.active)this.paintHook(c,w,held);
+    const feet=project(actorX,actorY),bounce=this.juice.bounce('player',now)*s;
+    const fist=g.active||g.charging?{x:feet.x+(pose.fist?.x??0)*s,y:feet.y+(pose.fist?.y??-.45)*s-bounce}:null;
+    if(g.active&&fist)this.paintHook(c,w,held,fist);
     paintWeaponCombat(c,w,project,s);
     // L4 and L5: Night/fire composite, then screen particles and hypothermia.
-    const feet=project(actorX,actorY);
-    this.lightmap.paint(c,w,project,s,{x:feet.x+pose.lantern.x*s,y:feet.y+pose.lantern.y*s-this.juice.bounce('player',now)*s});
+    this.lightmap.paint(c,w,project,s,{x:feet.x+pose.lantern.x*s,y:feet.y+pose.lantern.y*s-bounce});
     if(b && w.weather!=='clear')this.lowClouds(c,b,w.tick,true);
     const snowMask=rooms.spans.length?new Path2D():undefined;
     if(snowMask){
@@ -588,7 +591,7 @@ export class ArkView {
     this.juice.paint(c,project,s,now);
     // Aiming is a control cue, not world geometry. Keep it above night tint,
     // snow and frost so a reachable endpoint stays visible in all weather.
-    if(g.charging)this.paintGrapplePreview(c,w);
+    if(g.charging&&fist)this.paintGrapplePreview(c,w,fist);
     const aim=weaponAim?project(weaponAim.x,weaponAim.y):null;
     if(aim){
       c.save();c.lineWidth=2;c.strokeStyle='#ffe0a7';
@@ -839,14 +842,11 @@ export class ArkView {
     c.restore();
   }
 
-  private paintGrapplePreview(c:CanvasRenderingContext2D,w:WorldState):void{
-    const p=w.player,g=p.grapple,s=this.scale;
-    const origin=this.screen(p.x,p.y);
+  private paintGrapplePreview(c:CanvasRenderingContext2D,w:WorldState,fist:Vec2):void{
+    const g=w.player.grapple;
     const tip=aimEnd(w,{x:g.targetX,y:g.targetY});
     const q=this.screen(tip.x,tip.y);
-    const dx=q.x-origin.x,dy=q.y-origin.y,len=Math.hypot(dx,dy);
-    const direction=len>.01?dx/len:0;
-    const x=origin.x+direction*s*.28,y=origin.y-s*.40;
+    const {x,y}=fist;
     c.save();
     c.lineCap='round';
     c.beginPath();c.moveTo(x,y);c.lineTo(q.x,q.y);
@@ -861,22 +861,30 @@ export class ArkView {
     c.restore();
   }
 
-  private paintHook(c:CanvasRenderingContext2D,w:WorldState,held:Vec2|undefined):void{
-    const s=this.scale;
-    const p=this.screen(w.player.x,w.player.y);
-    const worldTip=hookTip(w);
-    const q=this.screen(worldTip.x,worldTip.y);
+  private paintHook(c:CanvasRenderingContext2D,w:WorldState,held:Vec2|undefined,fist:Vec2):void{
+    const s=this.scale,{x,y}=fist;
+    const worldTip=hookTip(w),q=this.screen(worldTip.x,worldTip.y);
     if(held)q.y-=s*.19;
+    const dx=q.x-x,dy=q.y-y,len=Math.hypot(dx,dy);
+    const theta=Math.atan2(dy,dx),ux=Math.cos(theta),uy=Math.sin(theta);
+    // The hook graphic sits behind the actual collision tip. Keep the tether's
+    // end on the metal eye and leave the simulation's world trajectory intact.
+    const back=Math.min(s*.19,len*.48),hx=q.x-ux*back,hy=q.y-uy*back;
+    const sag=Math.min(s*.24,len*.055)*(held?.26:1);
     c.save();
-    const x=p.x+Math.sign(q.x-p.x)*s*.29,y=p.y-s*.40;
-    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+q.x)/2,(y+q.y)/2+6,q.x,q.y);
-    c.strokeStyle='rgba(20,35,43,.74)';c.lineWidth=4;c.stroke();
-    c.strokeStyle=P.uiAccentWarm;
-    c.lineWidth=2;c.stroke();
-    c.beginPath();c.moveTo(q.x-4,q.y-3);c.lineTo(q.x,q.y+3);c.lineTo(q.x+6,q.y-4);
-    c.strokeStyle=P.hearthCore;c.stroke();
-    if(held){c.beginPath();c.ellipse(q.x,q.y,s*.35,s*.25,0,0,tau);c.strokeStyle='rgba(255,208,138,.58)';c.stroke();}
+    c.lineCap='round';
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+hx)/2,(y+hy)/2+sag,hx,hy);
+    c.strokeStyle='rgba(16,25,33,.88)';c.lineWidth=4;c.stroke();
+    c.strokeStyle=held?'#e4bb83':'#bba082';c.lineWidth=1.8;c.stroke();
+    c.translate((hx+q.x)/2,(hy+q.y)/2);c.rotate(theta+Math.PI/4);
+    const img=this.art.image(hasFrostGrapple(w)?'icon-frost-grapple-hook':'icon-hook');
+    const span=s*.38;
+    c.drawImage(img,-span/2,-span/2,span,span);
     c.restore();
+    if(held){
+      c.save();c.beginPath();c.ellipse(q.x,q.y,s*.35,s*.25,0,0,tau);
+      c.lineWidth=1.4;c.strokeStyle='rgba(255,208,138,.58)';c.stroke();c.restore();
+    }
   }
 
   private paintFire(c:CanvasRenderingContext2D,actor:Actor,p:Vec2,tick:number):void {

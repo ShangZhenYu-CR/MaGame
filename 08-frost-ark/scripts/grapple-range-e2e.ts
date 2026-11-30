@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { createInitialWorld } from '../src/sim/world';
+import { aimEnd } from '../src/sim/cloud';
+import { MananMotion } from '../src/render/manan-motion';
 
 export async function runGrappleRange(browser:Browser,baseUrl:string,outDir:string,errors:string[]){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -24,10 +26,14 @@ export async function runGrappleRange(browser:Browser,baseUrl:string,outDir:stri
     await page.mouse.move(coord.x,coord.y);
     await page.mouse.down();
     await page.getByText('抓钩蓄力 100%',{exact:true}).waitFor({timeout:4000});
+    const cursor={x:w.player.x-9.5,y:w.player.y};
+    Object.assign(w.player.grapple,{targetX:cursor.x,targetY:cursor.y,charging:true,charge:1});
+    const hand=new MananMotion().sample(w,'surface').fist!;
+    const end=aimEnd(w,cursor);
     const colored=()=>view.evaluate((el,p)=>{
       const cv=el as HTMLCanvasElement;
       const s=Number(cv.dataset.tileScale),ox=Number(cv.dataset.originX),oy=Number(cv.dataset.originY);
-      const a={x:ox+s*(p.x-.28),y:oy+s*(p.y-.40)}, b={x:ox+s*(p.x-9),y:oy+s*p.y};
+      const a={x:ox+s*(p.x+p.hand.x),y:oy+s*(p.y+p.hand.y)}, b={x:ox+s*p.end.x,y:oy+s*p.end.y};
       const c=cv.getContext('2d')!;let hits=0;
       for(let i=30;i<a.x-b.x-15;i++){
         const y=a.y+(b.y-a.y)*i/(a.x-b.x);
@@ -37,12 +43,13 @@ export async function runGrappleRange(browser:Browser,baseUrl:string,outDir:stri
         }
       }
       return hits;
-    },{x:w.player.x,y:w.player.y});
+    },{x:w.player.x,y:w.player.y,hand,end});
     const before=await colored();
     assert.ok(before>150,`range line should be visible above whiteout, only ${before} bright pixels`);
     await page.screenshot({path:join(outDir,'grapple-range-whiteout.png')});
     await page.keyboard.press('Escape');
     await page.locator('#meter').waitFor({state:'hidden'});
+    await view.and(page.locator('[data-manan-grapple=""]')).waitFor({state:'attached'});
     const after=await colored();
     assert.ok(after<before/5,'cancel removes painted charge range');
     await page.mouse.up();

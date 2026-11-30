@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium,type Browser,type Page } from 'playwright';
+import { createInitialWorld } from '../src/sim/world';
+import { countItem } from '../src/sim/ark';
+import { serializeWorld } from '../src/sim/save';
+import { exportWorld } from './p2-hook-e2e';
+
+export function mananGrappleFixture(){
+ const w=createInitialWorld(72084);
+ Object.assign(w.player,{x:26.45,y:26.65,facing:{x:1,y:0}});
+ w.sky.debris=[{id:'manan-test-crate',x:30.25,y:26.65,vx:0,vy:0,loot:[{itemId:'driftwood',count:3}]}];
+ return w;
+}
+export async function loadMananGrapple(page:Page){
+ const w=mananGrappleFixture();
+ await page.locator('#game-canvas[data-art-ready=true]').waitFor();
+ await page.keyboard.press('i');
+ await page.locator('#save-file').setInputFiles({name:'manan-grapple.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(w))});
+ await page.getByText('已载入 JSON 存档。',{exact:true}).waitFor({state:'attached'});
+ await page.keyboard.press('Escape');
+ await page.locator('#inventory').waitFor({state:'hidden'});
+ return countItem(w,'driftwood');
+}
+export async function aimMananGrapple(page:Page,x:number,y:number){
+ const at=await page.locator('#game-canvas').evaluate((el,{x,y})=>{
+  const c=el as HTMLCanvasElement,r=c.getBoundingClientRect(),s=Number(c.dataset.tileScale);
+  const u=(Number(c.dataset.originX)+x*s)*r.width/c.width,v=(Number(c.dataset.originY)+y*s)*r.height/c.height;
+  return {x:r.left+Math.max(16,Math.min(r.width-16,u)),y:r.top+Math.max(16,Math.min(r.height-22,v))};
+ },{x,y});
+ await page.mouse.move(at.x,at.y);
+}
+
+async function startWatch(page:Page){
+ await page.evaluate(()=>{
+  const el=document.querySelector<HTMLElement>('#game-canvas')!;
+  const w=window as Window&{mananGrappleProof?:string[]};
+  const seen:string[]=w.mananGrappleProof=[];
+  new MutationObserver(()=>{
+   const p=el.dataset.mananPose??'';
+   if(seen[seen.length-1]!==p)seen.push(p);
+  }).observe(el,{attributes:true,attributeFilter:['data-manan-pose']});
+ });
+}
+
+export async function runMananGrapple(browser:Browser,url:string,dir:string,errors:string[]){
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ page.on('pageerror',e=>errors.push('Manan grapple page: '+e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push('Manan grapple console: '+m.text());});
+ page.on('response',r=>{if(r.status()>=400)errors.push('Manan grapple HTTP '+r.status()+': '+r.url());});
+ try{
+  await page.goto(url,{waitUntil:'networkidle'});
+  const before=await loadMananGrapple(page);
+  const canvas=page.locator('#game-canvas');
+  const shot=(n:string)=>page.screenshot({path:resolve(dir,'Manan-Grapple-'+n+'.png')});
+  const pose=(side:string,stage:string)=>canvas.and(page.locator('[data-manan-pose="manan-'+side+'-hook-'+stage+'"]'));
+  await startWatch(page);
+  await aimMananGrapple(page,31.8,26.65);
+  await page.mouse.down();
+  try{
+   await pose('east','brace').waitFor({state:'attached'});
+   await page.getByText('抓钩蓄力 100%',{exact:true}).waitFor();
+   await shot('01-brace');
+  }finally{await page.mouse.up();}
+  await pose('east','reel').waitFor({state:'attached'});
+  await shot('02-reel');
+  await page.getByText('已回收入包：浮木板 ×3',{exact:true}).waitFor();
+  assert.equal(countItem(await exportWorld(page),'driftwood'),before+3);
+  let observed=await page.evaluate(()=>(window as Window&{mananGrappleProof?:string[]}).mananGrappleProof!);
+  assert.deepEqual(observed.filter(p=>p.includes('east-hook-')).slice(0,4),['windup','brace','cast','reel'].map(p=>'manan-east-hook-'+p));
+  for(const [side,x,y] of [['south',26.45,33],['north',26.45,20],['west',19,26.65]] as const){
+   await aimMananGrapple(page,x,y);
+   await page.mouse.down();
+   try{
+    await pose(side,'brace').waitFor({state:'attached'});
+    await page.keyboard.press('Escape');
+    await canvas.and(page.locator('[data-manan-grapple=""]')).waitFor({state:'attached'});
+    await page.waitForTimeout(125);
+    assert.equal(await canvas.getAttribute('data-manan-grapple'),'','cancel leaves the actor in locomotion');
+   }finally{await page.mouse.up();}
+  }
+  observed=await page.evaluate(()=>(window as Window&{mananGrappleProof?:string[]}).mananGrappleProof!);
+  assert.equal(observed.filter(p=>p.endsWith('hook-cast')).length,1,'canceled charges never cast');
+  console.log('[e2e:manan grapple] four aim directions, windup/brace/cast/reel, real loot, canceled charges, no orphan pose');
+ }finally{await page.close();}
+}
+
+if(process.argv[1]?.endsWith('manan-grapple-e2e.ts')){
+ const dir=resolve('artifacts/manan-grapple');mkdirSync(dir,{recursive:true});
+ const browser=await chromium.launch(),errors:string[]=[];
+ try{await runMananGrapple(browser,process.argv[2]??pathToFileURL(resolve('index.html')).href,dir,errors);assert.deepEqual(errors,[]);}
+ finally{await browser.close();}
+}

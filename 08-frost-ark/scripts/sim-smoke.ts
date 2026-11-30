@@ -1725,7 +1725,7 @@ import { MANAN_ART,MananMotion } from '../src/render/manan-motion';
 {
  const motion=new MananMotion(),w=createInitialWorld(202608),p=w.player;
  const first=motion.sample(w,'surface');
- assert.equal(MANAN_ART.length,20);
+ assert.equal(MANAN_ART.length,36);
  assert.equal(first.art,'manan-south');
  const seen=new Set<string>();
  p.facing={x:1,y:0};
@@ -1741,4 +1741,19 @@ import { MANAN_ART,MananMotion } from '../src/render/manan-motion';
  assert.ok(breath.height>first.height&&breath.width===first.width,'breathing does not widen the foot stance');
  p.vx=.095;p.x+=.095;w.tick++;
  assert.equal(motion.sample(w,'cave').art,'manan-east-walk-1','cave entry restarts step phase');
+ p.vx=0;p.vy=0;w.tick++;
+ const g=p.grapple;
+ Object.assign(g,{charging:true,charge:.1,targetX:p.x-5,targetY:p.y});
+ const windup=motion.sample(w,'surface');
+ assert.equal(windup.art,'manan-west-hook-windup');
+ g.charge=.8;w.tick++;
+ assert.equal(motion.sample(w,'surface').art,'manan-west-hook-brace');
+ Object.assign(g,{charging:false,active:true,charge:.4});w.tick++;
+ const cast=motion.sample(w,'surface');
+ assert.equal(cast.art,'manan-west-hook-cast');
+ assert.ok(cast.fist!.x<windup.fist!.x);
+ g.charge=1;w.tick++;
+ assert.equal(motion.sample(w,'surface').art,'manan-west-hook-reel');
+ g.active=false;w.tick++;
+ assert.equal(motion.sample(w,'surface').art,'manan-east','no orphan grapple pose after a return');
 }

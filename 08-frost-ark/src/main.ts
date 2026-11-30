@@ -820,6 +820,15 @@ addEventListener('keydown',e=>{
     if(provisional)defaultVoyage();else return;
   }
   if(e.ctrlKey||e.metaKey||e.altKey||e.target===input)return;
+  // Settings controls keep their native keys; gameplay shortcuts stay behind the panel.
+  if(!mixPanel.hidden){
+    if(!e.repeat&&(k==='escape'||k==='k')){
+      e.preventDefault();expedition.cancel();industry.closeTip();showAudio(false);
+    }else if(!e.repeat&&k==='m')toggleMute();
+    else if((e.code==='Space'||k==='enter')&&e.target!==el('audio-mix-toggle')&&
+      !(e.target instanceof Node&&mixPanel.contains(e.target)))e.preventDefault();
+    return;
+  }
   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&e.target.type==='text')&&k!=='escape')return;
   if(finale.blocking()||incapacitated(w))return;
   if(skyEvents.open()){
@@ -859,7 +868,6 @@ addEventListener('keydown',e=>{
   if(k==='escape'){
     expedition.cancel();industry.closeTip();
     if(medals.open())medals.show(false);
-    else if(!mixPanel.hidden)showAudio(false);
     else if(journal.open())journal.close();
     else if(!latteCare.hidden)showLatte(false);
     else if(beasts.open()){if(!beasts.closeRename())toggleBeastRoster(false);}

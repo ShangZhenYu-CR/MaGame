@@ -6,6 +6,9 @@ import { chromium,type Browser } from 'playwright';
 import { serializeWorld } from '../src/sim/save';
 import { createInitialWorld } from '../src/sim/world';
 import type { WorldState } from '../src/sim/types';
+import { readLife } from '../src/sim/life';
+import { ROLL_COST } from '../src/sim/roll';
+import { exportWorld } from './p2-hook-e2e';
 import { raiderArrival } from './p2-raiders-fixture';
 
 export async function runP2Audio(browser:Browser,url:string,dir:string,errors:string[]){
@@ -33,7 +36,32 @@ export async function runP2Audio(browser:Browser,url:string,dir:string,errors:st
   assert.equal(await p.locator('#effects-mute').isChecked(),false);
   await screen('01-independent-mix');
   await p.locator('#music-mute').uncheck();
-  await p.keyboard.press('Escape');
+  const mute=p.locator('#music-mute'),mix=p.locator('#audio-mix');
+  const beforeKeys=await exportWorld(p);
+  await mute.press('Space');
+  const settingsSpace=await exportWorld(p);
+  assert.deepEqual({
+   checked:await mute.isChecked(),stamina:settingsSpace.player.roll.stamina,rolls:readLife(settingsSpace)?.count.rolls??0,
+  },{
+   checked:true,stamina:beforeKeys.player.roll.stamina,rolls:readLife(beforeKeys)?.count.rolls??0,
+  },'Space on the focused music checkbox toggles only the setting');
+  await mute.press('Space');
+  assert.equal(await mute.isChecked(),false);
+  await p.locator('#music-volume').press('ArrowRight');
+  assert.equal(await p.locator('#music-volume').inputValue(),'36');
+  await p.locator('#music-volume').press('ArrowLeft');
+  await mute.press('w');
+  await mute.press('1');
+  const afterSettingsKeys=await exportWorld(p);
+  assert.equal(afterSettingsKeys.player.x,beforeKeys.player.x);
+  assert.equal(afterSettingsKeys.player.y,beforeKeys.player.y);
+  assert.equal(afterSettingsKeys.player.selectedSlot,beforeKeys.player.selectedSlot);
+  await mute.press('Escape');
+  await mix.waitFor({state:'hidden'});
+  await p.keyboard.press('Space');
+  const gameplaySpace=await exportWorld(p);
+  assert.equal(gameplaySpace.player.roll.stamina,beforeKeys.player.roll.stamina-ROLL_COST);
+  assert.equal(readLife(gameplaySpace)?.count.rolls,(readLife(beforeKeys)?.count.rolls??0)+1);
   const night=createInitialWorld(202608);night.timeOfDay=.81;night.weather='snow';night.ambientTemp=-22;
   await load(night);
   await canvas.and(p.locator('[data-audio-track=blizzard]')).waitFor();

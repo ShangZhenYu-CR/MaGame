@@ -1,3 +1,4 @@
+import { interfaceMonoPrefix } from './interface-font';
 import type { JuiceEvent,JuiceType } from '../sim/juice';
 import type { Vec2 } from '../sim/types';
 import { clamp,ovalGlow } from './atmosphere';
@@ -79,7 +80,7 @@ export class JuiceView{
    const py=y-13*t-23*Math.sqrt(t)-e.offset*26;
    c.globalAlpha=1-clamp((age-510)/300);
    // Numbers use a fixed-width face just like the tabular HUD counters.
-   c.font='800 '+bold+'px ui-monospace, "Noto Sans Mono CJK SC", monospace';
+   c.font='800 '+bold+'px '+interfaceMonoPrefix+'ui-monospace, "Noto Sans Mono CJK SC", monospace';
    c.strokeStyle='#172b35';c.lineWidth=e.critical?4.5:3.2;c.strokeText(label,px,py);
    c.fillStyle=e.critical?'#ffe0a0':colors[e.type];c.fillText(label,px,py);
   }

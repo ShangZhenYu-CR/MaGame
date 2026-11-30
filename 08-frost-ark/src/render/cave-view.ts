@@ -1,3 +1,4 @@
+import { interfaceFontPrefix } from './interface-font';
 import { activeCave,caveChestTaken,caveGuard,caveGuardMax,CAVE_OFFSET,CAVE_SIZE,iceTrap } from '../sim/cave';
 import type { MananPose } from './manan-motion';
 import type { Vec2,WorldState } from '../sim/types';
@@ -106,7 +107,7 @@ export function paintCave(c:CanvasRenderingContext2D,art:ArtLibrary,w:WorldState
    const at=project(g.x,g.y),bar=tile*1.06,x=at.x-bar*.5,y=at.y-tile*1.63;
    c.save();c.fillStyle='rgba(18,30,41,.88)';c.fillRect(x-2,y-2,bar+4,8);
    c.fillStyle='#d39359';c.fillRect(x,y,bar*g.hp/caveGuardMax(cave.tier),4);
-   c.fillStyle='#e4d3b4';c.font='600 11px system-ui, sans-serif';c.textAlign='center';
+   c.fillStyle='#e4d3b4';c.font='600 11px '+interfaceFontPrefix+'system-ui, sans-serif';c.textAlign='center';
    c.fillText('精英守卫',at.x,y-5);c.restore();
  }
  paintWeaponCombat(c,w,project,tile);

@@ -1,3 +1,4 @@
+import { interfaceFontPrefix } from './interface-font';
 import { LivingView,LIVING_ART,paintFlue,rotating,type Rotator } from './living-view';
 import { seaWhale,whaleBounds } from '../sim/whale-sea';
 import { paintSeaCombat,paintSeaWhale } from './whale-view';
@@ -229,7 +230,7 @@ export class ArkView {
     const c=this.ctx,s=this.scale;
     if(!this.loaded){
       c.fillStyle=P.skyDeep;c.fillRect(0,0,c.canvas.width,c.canvas.height);
-      c.textAlign='center';c.font='15px system-ui';c.fillStyle=P.uiMuted;
+      c.textAlign='center';c.font='15px '+interfaceFontPrefix+'system-ui';c.fillStyle=P.uiMuted;
       c.fillText(this.loadError?`美术资产载入失败 · ${this.loadError}`:'正在准备霜云方舟…',c.canvas.width/2,c.canvas.height/2);
       return;
     }
@@ -582,7 +583,7 @@ export class ArkView {
         c.fillStyle='rgba(22,41,55,.91)';c.beginPath();c.roundRect(xx-w/2,yy-21,w,22,4);c.fill();c.stroke();
         c.beginPath();c.moveTo(xx-4,yy+1);c.lineTo(xx,yy+6);c.lineTo(xx+5,yy+1);c.fill();
         this.art.paint(c,'icon-mood-'+mood.kind,xx-w/2+12,yy-10,1,{width:20,height:20});
-        c.fillStyle='#e9e6da';c.font='600 10px system-ui, sans-serif';c.textBaseline='middle';
+        c.fillStyle='#e9e6da';c.font='600 10px '+interfaceFontPrefix+'system-ui, sans-serif';c.textBaseline='middle';
         c.fillText(mood.label,xx-w/2+23,yy-10);c.restore();
       }
 

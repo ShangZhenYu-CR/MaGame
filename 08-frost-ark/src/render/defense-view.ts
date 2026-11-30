@@ -1,3 +1,4 @@
+import { interfaceFontPrefix } from './interface-font';
 import { defenseEvents,defenseLights,mortarFlights } from '../sim/defenses-p2';
 import type { Vec2,WorldState } from '../sim/types';
 import { clamp,ovalGlow } from './atmosphere';
@@ -31,7 +32,7 @@ export function paintDefenseEffects(c:CanvasRenderingContext2D,w:WorldState,proj
   c.save();c.globalAlpha=age;c.strokeStyle=`rgba(${hue},.9)`;c.lineWidth=1.5;c.beginPath();
   c.ellipse(p.x,p.y,rad*(.75+(1-age)*.33),rad*.53,0,0,Math.PI*2);c.stroke();
   if(event.kind==='repair'||event.kind==='reveal'){
-   c.fillStyle='#f4d7a9';c.font='600 12px system-ui, sans-serif';c.textAlign='center';
+   c.fillStyle='#f4d7a9';c.font='600 12px '+interfaceFontPrefix+'system-ui, sans-serif';c.textAlign='center';
    c.fillText(event.kind==='repair'?'抢修':'显形',p.x,p.y-tile*.82);
   }
   c.restore();signals.add(event.kind);

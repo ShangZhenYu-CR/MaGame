@@ -1,3 +1,6 @@
+import './ui/interface-font.js';
+import './ui/interface-font.css';
+import { setInterfaceFonts } from './render/interface-font';
 import { readLife } from './sim/life';
 import { benchmarkMode,setupShipBenchmark } from './ui/ship-benchmark';
 import { perfDraw,perfStep,resetPerf } from './render/performance';
@@ -100,6 +103,10 @@ function paintLatte(){
  }
 }
 const mixPanel=el('audio-mix');
+document.addEventListener('interface-font-change',()=>{
+ const root=document.documentElement;
+ setInterfaceFonts(root.hasAttribute('data-interface-font'),root.hasAttribute('data-interface-mono'));
+});
 const volMusic=el<HTMLInputElement>('music-volume'),volFx=el<HTMLInputElement>('effects-volume');
 const muteMusic=el<HTMLInputElement>('music-mute'),muteFx=el<HTMLInputElement>('effects-mute');
 function paintMix(){
@@ -775,6 +782,7 @@ document.addEventListener('click',e=>{
 },true);
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(e.target instanceof Element&&e.target.closest('.interface-font-settings')&&k!=='escape')return;
   if(switching)return;
   if(!titlePanel.hidden){
     if(e.key==='Escape'){e.preventDefault();if(recovering)return;if(provisional)defaultVoyage();else closeTitle(true);return;}

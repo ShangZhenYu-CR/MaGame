@@ -1,3 +1,4 @@
+import { interfaceFontPrefix } from './interface-font';
 import { isBountyEnemy } from '../sim/endless';
 import { raiderConcealed } from '../sim/defenses-p2';
 import combat from '../data/combat_m5.json';
@@ -53,7 +54,7 @@ export function paintHostileBar(c:CanvasRenderingContext2D,p:Vec2,actor:CombatAc
   c.beginPath();c.roundRect(x-1,y-1,width+2,height+2,3);c.fillStyle='rgba(15,28,37,.92)';c.fill();
   c.beginPath();c.roundRect(x,y,width*actor.hp,height,2);c.fillStyle=actor.telegraph?'#ef9b6b':'#d97364';c.fill();
   if(actor.boss){
-    c.font='bold 12px system-ui,sans-serif';c.textAlign='center';
+    c.font='bold 12px '+interfaceFontPrefix+'system-ui,sans-serif';c.textAlign='center';
     c.strokeStyle='rgba(9,24,36,.90)';c.lineWidth=3;
     c.strokeText(actor.name,p.x,y-6);c.fillStyle='#efe0d2';c.fillText(actor.name,p.x,y-6);
   }

@@ -50,7 +50,199 @@ canvas{display:block;position:fixed;inset:0}
 #bMute{bottom:calc(env(safe-area-inset-bottom) + 50px) !important;right:auto !important;left:calc(env(safe-area-inset-left) + 14px)}
 #err{position:fixed;left:8px;right:8px;bottom:8px;color:#fff;background:#a33;padding:8px;font:12px monospace;white-space:pre-wrap;z-index:99;display:none;max-height:40vh;overflow:auto}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#cfe8ff;color:#3a2e2a;font-weight:800;letter-spacing:3px;z-index:50;transition:opacity .5s}
-</style></head><body>
+</style><meta name="interface-font-project" content="05-weekend-island-3d">
+<style>
+.interface-font-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  line-height: 1.4;
+}
+.interface-font-settings output:not(:empty) { flex-basis: 100%; }
+.interface-font-settings :is(select,button) { font: inherit; }
+[data-interface-font] body { font-family: "Imported Interface Font", system-ui, sans-serif; }
+[data-interface-font] :is(button,input,select,textarea) { font-family: "Imported Interface Font", system-ui, sans-serif; }
+[data-interface-vellum] body { font-synthesis: none; }
+[data-interface-mono] :is(code,pre,kbd,samp) { font-family: "Imported Interface Mono", monospace; }
+.interface-font-popover {
+  position: fixed;
+  z-index: 90;
+  inset: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) auto auto;
+  max-width: calc(100vw - 12px);
+  font: 12px/1.4 system-ui, sans-serif;
+  color: #fff;
+}
+.interface-font-popover summary {
+  width: fit-content;
+  margin-left: auto;
+  cursor: pointer;
+  padding: 4px 7px;
+  border: 1px solid #ffffff66;
+  border-radius: 5px;
+  background: #1b2631;
+}
+.interface-font-popover > div {
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid #ffffff66;
+  border-radius: 5px;
+  background: #1b2631;
+}
+
+
+.interface-font-popover { top: max(94px, env(safe-area-inset-top)); }
+[data-interface-font] :is(.btn,.big){ font-family:"Imported Interface Font",system-ui,sans-serif }
+</style>
+<script>
+const interfaceFontRoot = document.documentElement;
+const importedInterfaceFamily = 'Imported Interface Font';
+const importedMonoFamily = 'Imported Interface Mono';
+let interfaceFontProject, interfaceFontRecord, interfaceFontFaces = [];
+
+function interfaceFontFamily(original) {
+  return interfaceFontRoot.hasAttribute('data-interface-font') ? '"' + importedInterfaceFamily + '",' + original : original;
+}
+
+function interfaceFontDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('interface-fonts', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('projects');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function interfaceFontPreference(record) {
+  const db = await interfaceFontDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('projects', record ? 'readwrite' : 'readonly');
+    const store = transaction.objectStore('projects');
+    const request = record ? store.put(record, interfaceFontProject) : store.get(interfaceFontProject);
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(request.result);
+    };
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+function interfaceFontImport(files) {
+  const weights = { ExtraBold: '800', Bold: '700', SemiBold: '600', Medium: '500' };
+  const names = files.map(file => file.name.replace(/\.\w+$/, ''));
+  const vellum = names.every(name => /^VellumSerif(Mono)?(?:-(?:Regular|Medium|SemiBold|Bold|ExtraBold|Italic|BoldItalic))?$/.test(name));
+  if (!vellum && files.length !== 1) throw new Error('自定义字体一次请选择一个字体文件。');
+
+  const faces = new Map();
+  files.forEach((file, index) => {
+    const [, mono, suffix = 'Regular'] = vellum ? names[index].match(/^VellumSerif(Mono)?(?:-(\w+))?$/) : [];
+    const family = mono ? importedMonoFamily : importedInterfaceFamily;
+    const weight = weights[suffix.replace('Italic', '')] || '400';
+    const style = suffix.includes('Italic') ? 'italic' : 'normal';
+    faces.set([family, weight, style].join(' '), { file, family, weight, style });
+  });
+  if (vellum) {
+    const required = ['400 normal', '500 normal', '600 normal', '700 normal', '800 normal', '400 italic', '700 italic'];
+    if (required.some(style => !faces.has(importedInterfaceFamily + ' ' + style))) {
+      throw new Error('请选择 Vellum Serif 主版的全部七个样式文件。');
+    }
+    const mono = ['400', '600', '700'].filter(weight => faces.has(importedMonoFamily + ' ' + weight + ' normal'));
+    if (mono.length === 1 || mono.length === 2) throw new Error('使用 Mono 时，请同时选中三档字重。');
+  }
+  return { name: vellum ? 'Vellum Serif' : names[0], vellum, mode: 'custom', faces: [...faces.values()] };
+}
+
+async function loadInterfaceFont(record) {
+  return Promise.all(record.faces.map(async ({ file, family, weight, style }) => {
+    const face = new FontFace(family, await file.arrayBuffer(), { weight, style });
+    return face.load();
+  }));
+}
+
+function applyInterfaceFont(record, faces) {
+  interfaceFontFaces.forEach(face => document.fonts.delete(face));
+  interfaceFontFaces = faces;
+  faces.forEach(face => document.fonts.add(face));
+  const active = record?.mode === 'custom';
+  interfaceFontRoot.toggleAttribute('data-interface-font', active);
+  interfaceFontRoot.toggleAttribute('data-original-interface-font', record?.mode === 'original');
+  interfaceFontRoot.toggleAttribute('data-interface-vellum', active && record.vellum);
+  interfaceFontRoot.toggleAttribute('data-interface-mono', faces.some(face => face.family === importedMonoFamily));
+  document.dispatchEvent(new Event('interface-font-change'));
+}
+
+let initializeInterfaceFont;
+const interfaceFontReady = new Promise(resolve => { initializeInterfaceFont = resolve; });
+
+async function restoreInterfaceFont() {
+  interfaceFontProject = document.querySelector('meta[name="interface-font-project"]').content;
+  const record = await interfaceFontPreference();
+  interfaceFontRecord = record;
+  if (record) applyInterfaceFont(record, record.mode === 'custom' ? await loadInterfaceFont(record) : []);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initializeInterfaceFont(restoreInterfaceFont());
+  document.querySelectorAll('[data-interface-font-settings]').forEach(mountInterfaceFontSettings);
+}, { once: true });
+
+function mountInterfaceFontSettings(host) {
+  const select = document.createElement('select');
+  const label = document.createElement('label');
+  label.append('界面字体 ', select);
+  const upload = document.createElement('button');
+  upload.type = 'button';
+  upload.textContent = '导入字体';
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.ttf,.otf,.woff,.woff2';
+  input.multiple = true;
+  input.hidden = true;
+  const status = document.createElement('output');
+  status.setAttribute('role', 'status');
+  host.append(label, upload, input, status);
+  host.classList.add('interface-font-settings');
+
+  const sync = () => {
+    select.replaceChildren(new Option('系统字体', 'system'));
+    const original = document.querySelector('meta[name="interface-font-original"]');
+    if (original) select.add(new Option(original.content, 'original'));
+    if (interfaceFontRecord?.name) select.add(new Option(interfaceFontRecord.name, 'custom'));
+    select.value = interfaceFontRecord?.mode || 'system';
+  };
+  async function choose(record) {
+    const faces = record.mode === 'custom' ? await loadInterfaceFont(record) : [];
+    await interfaceFontPreference(record);
+    interfaceFontRecord = record;
+    applyInterfaceFont(record, faces);
+  }
+  function run(action) {
+    select.disabled = upload.disabled = true;
+    status.textContent = '';
+    Promise.resolve().then(action).then(sync, error => {
+      status.textContent = error.message;
+      sync();
+    }).finally(() => { select.disabled = upload.disabled = false; });
+  }
+  document.addEventListener('interface-font-change', sync);
+  upload.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    if (files.length) run(() => choose(interfaceFontImport(files)));
+  });
+  select.addEventListener('change', () => run(() => choose({ ...interfaceFontRecord, mode: select.value })));
+  select.disabled = upload.disabled = true;
+  interfaceFontReady.then(sync, error => { status.textContent = error.message; }).finally(() => {
+    select.disabled = upload.disabled = false;
+  });
+}
+
+</script>
+</head><body><details class="interface-font-popover" id="gameFontPicker"><summary>字体</summary><div data-interface-font-settings></div></details>
 <div id="load">马楠正在起床…</div>
 <div id="hud"><div class="pill" id="hp"></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="pill"><span id="its"></span></div><div class="pill"><span id="cn">0</span><span id="tm">0:00</span></div></div></div>
 <div id="banner"></div><div id="toast"></div>
@@ -318,9 +510,11 @@ for(let z=-12;z<=2;z+=1)for(const x of[-8.4,8.4])deco(x,.6,z,.12,1.2,.12,0xe0e0e
 const arenaWalls=[addCol(0,0,-12.6,18,6,.4,'arena'),addCol(0,0,2.6,18,6,.4,'arena'),addCol(-8.6,0,-5,.4,6,16,'arena'),addCol(8.6,0,-5,.4,6,16,'arena')];arenaWalls.forEach(w=>w.active=false);
 items.push({zone:'court',kind:'ball',pos:[0,1.2,-5],hidden:true});
 // 中央路牌
-const signTex=(t,c)=>canvasTex(256,64,g=>{g.fillStyle=c;g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 34px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,34)});
+const signTex=(t,c)=>canvasTex(256,64,g=>{g.fillStyle=c;g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 34px '+interfaceFontFamily('system-ui,sans-serif');g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,34)});
 deco(-3,1.6,8,.18,3.2,.18,0x8a6a4a);
-[['早餐街 →',-.35,2.8,'#d8584a'],['← 花市公园',2.6,2.3,'#5a9a5a'],['快递站 ↖',2.05,1.8,'#a87648'],['咖啡屋顶 ↑',.25,3.3,'#6a4a3a']].forEach(([t,a,y,c])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.4),toon(0xffffff,{map:signTex(t,c),side:THREE.DoubleSide}));m.position.set(-3,y,8);m.rotation.y=a;m.translateX(.8);scene.add(m)});
+[['早餐街 →',-.35,2.8,'#d8584a'],['← 花市公园',2.6,2.3,'#5a9a5a'],['快递站 ↖',2.05,1.8,'#a87648'],['咖啡屋顶 ↑',.25,3.3,'#6a4a3a']].forEach(([t,a,y,c])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.4),toon(0xffffff,{map:signTex(t,c),side:THREE.DoubleSide}));m.position.set(-3,y,8);m.rotation.y=a;m.translateX(.8);scene.add(m);
+ document.addEventListener('interface-font-change',()=>{m.material.map.dispose();m.material.map=signTex(t,c);m.material.needsUpdate=true;});
+});
 // 长椅与路灯
 for(const[x,z,r]of[[4,10,1.2],[-4.5,12,-.4],[10,-1,0],[-9,2,.6]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=r;[[0,.45,0,1.6,.1,.5],[0,.75,-.22,1.6,.4,.08],[-.7,.22,0,.1,.45,.4],[.7,.22,0,.1,.45,.4]].forEach(b=>{const m=mesh(new THREE.BoxGeometry(b[3],b[4],b[5]),toon(C.wood));m.position.set(b[0],b[1],b[2]);g.add(m)});scene.add(g)}
 const lampGlow=[];for(const[x,z]of[[3.5,5],[-3.5,14],[8,3],[-7,-1],[2,-14],[-14,4]]){deco(x,1.6,z,.14,3.2,.14,0x3a3a46);const b=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),new THREE.MeshBasicMaterial({color:0xfff2c0}));b.position.set(x,3.3,z);scene.add(b);lampGlow.push(b);addCol(x,0,z,.3,3.2,.3)}
@@ -732,7 +926,7 @@ addEventListener('touchstart',()=>{if(game==='play')$('ctrl').classList.add('sho
 cvs.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.006,3.5,10)},{passive:true});
 function btn(id,down,up){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('on');down();try{b.setPointerCapture(e.pointerId)}catch(_){}});const u=e=>{b.classList.remove('on');up&&up()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u)}
 btn('bJump',()=>{inp.jumpPressed=true;inp.jumpHeld=true},()=>{inp.jumpHeld=false});btn('bDash',()=>{inp.dashPressed=true});
-addEventListener('keydown',e=>{if(e.repeat){if(/Space|Arrow/.test(e.code))e.preventDefault();return}keys.add(e.code);if(/Space|Arrow/.test(e.code))e.preventDefault();
+addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('.interface-font-settings,.interface-font-popover'))return;if(e.repeat){if(/Space|Arrow/.test(e.code))e.preventDefault();return}keys.add(e.code);if(/Space|Arrow/.test(e.code))e.preventDefault();
  if(e.code==='Space'||e.code==='KeyJ'){inp.jumpPressed=true;inp.jumpHeld=true;if(game==='title')startGame()}if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyK')inp.dashPressed=true;if(e.code==='KeyM')toggleMute()});
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'||e.code==='KeyJ')inp.jumpHeld=false});addEventListener('blur',()=>{keys.clear();inp.jumpHeld=false});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());

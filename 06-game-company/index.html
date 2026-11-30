@@ -75,7 +75,199 @@
 .wcard.sel{border-color:#ffd84a;transform:scale(1.06);box-shadow:0 0 1.2em rgba(255,216,74,.45)}.wcard.empty{opacity:.4}.card .tal{font-size:.55em;background:#c87aff;color:#14121a;padding:0 .4em;margin-left:.4em;vertical-align:middle;font-weight:900}.slot .bg{position:absolute;right:-.5em;top:-.6em;font-size:.6em;background:#3a3458;border:.15em solid #ffd84a;padding:0 .35em;font-weight:900}.slot .bg:empty{display:none}.wcard .wc{font-size:.65em;background:#ffd84a;color:#14121a;padding:0 .5em;font-weight:900}
 #whint{margin-top:.7em;font-size:.95em;text-shadow:0 .1em 0 #000}#whint b{background:#ffd84a;color:#14121a;padding:0 .3em;margin:0 .15em}
 #err{position:fixed;left:8px;right:8px;bottom:8px;color:#fff;background:#a33;padding:8px;font:12px monospace;white-space:pre-wrap;z-index:99;display:none;max-height:40vh;overflow:auto}
-</style></head><body>
+</style><meta name="interface-font-project" content="06-game-company"><meta name="interface-font-original" content="游戏原字体（快乐体）">
+<style>
+.interface-font-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  line-height: 1.4;
+}
+.interface-font-settings output:not(:empty) { flex-basis: 100%; }
+.interface-font-settings :is(select,button) { font: inherit; }
+[data-interface-font] body { font-family: "Imported Interface Font", system-ui, sans-serif; }
+[data-interface-font] :is(button,input,select,textarea) { font-family: "Imported Interface Font", system-ui, sans-serif; }
+[data-interface-vellum] body { font-synthesis: none; }
+[data-interface-mono] :is(code,pre,kbd,samp) { font-family: "Imported Interface Mono", monospace; }
+.interface-font-popover {
+  position: fixed;
+  z-index: 90;
+  inset: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) auto auto;
+  max-width: calc(100vw - 12px);
+  font: 12px/1.4 system-ui, sans-serif;
+  color: #fff;
+}
+.interface-font-popover summary {
+  width: fit-content;
+  margin-left: auto;
+  cursor: pointer;
+  padding: 4px 7px;
+  border: 1px solid #ffffff66;
+  border-radius: 5px;
+  background: #1b2631;
+}
+.interface-font-popover > div {
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid #ffffff66;
+  border-radius: 5px;
+  background: #1b2631;
+}
+
+
+:root:not([data-original-interface-font]) :is(.k,.btn,.cn) {font-family:inherit}
+[data-interface-font] :is(.k,.btn,.cn){font-family:"Imported Interface Font",system-ui,sans-serif}
+</style>
+<script>
+const interfaceFontRoot = document.documentElement;
+const importedInterfaceFamily = 'Imported Interface Font';
+const importedMonoFamily = 'Imported Interface Mono';
+let interfaceFontProject, interfaceFontRecord, interfaceFontFaces = [];
+
+function interfaceFontFamily(original) {
+  return interfaceFontRoot.hasAttribute('data-interface-font') ? '"' + importedInterfaceFamily + '",' + original : original;
+}
+
+function interfaceFontDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('interface-fonts', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('projects');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function interfaceFontPreference(record) {
+  const db = await interfaceFontDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('projects', record ? 'readwrite' : 'readonly');
+    const store = transaction.objectStore('projects');
+    const request = record ? store.put(record, interfaceFontProject) : store.get(interfaceFontProject);
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(request.result);
+    };
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+function interfaceFontImport(files) {
+  const weights = { ExtraBold: '800', Bold: '700', SemiBold: '600', Medium: '500' };
+  const names = files.map(file => file.name.replace(/\.\w+$/, ''));
+  const vellum = names.every(name => /^VellumSerif(Mono)?(?:-(?:Regular|Medium|SemiBold|Bold|ExtraBold|Italic|BoldItalic))?$/.test(name));
+  if (!vellum && files.length !== 1) throw new Error('自定义字体一次请选择一个字体文件。');
+
+  const faces = new Map();
+  files.forEach((file, index) => {
+    const [, mono, suffix = 'Regular'] = vellum ? names[index].match(/^VellumSerif(Mono)?(?:-(\w+))?$/) : [];
+    const family = mono ? importedMonoFamily : importedInterfaceFamily;
+    const weight = weights[suffix.replace('Italic', '')] || '400';
+    const style = suffix.includes('Italic') ? 'italic' : 'normal';
+    faces.set([family, weight, style].join(' '), { file, family, weight, style });
+  });
+  if (vellum) {
+    const required = ['400 normal', '500 normal', '600 normal', '700 normal', '800 normal', '400 italic', '700 italic'];
+    if (required.some(style => !faces.has(importedInterfaceFamily + ' ' + style))) {
+      throw new Error('请选择 Vellum Serif 主版的全部七个样式文件。');
+    }
+    const mono = ['400', '600', '700'].filter(weight => faces.has(importedMonoFamily + ' ' + weight + ' normal'));
+    if (mono.length === 1 || mono.length === 2) throw new Error('使用 Mono 时，请同时选中三档字重。');
+  }
+  return { name: vellum ? 'Vellum Serif' : names[0], vellum, mode: 'custom', faces: [...faces.values()] };
+}
+
+async function loadInterfaceFont(record) {
+  return Promise.all(record.faces.map(async ({ file, family, weight, style }) => {
+    const face = new FontFace(family, await file.arrayBuffer(), { weight, style });
+    return face.load();
+  }));
+}
+
+function applyInterfaceFont(record, faces) {
+  interfaceFontFaces.forEach(face => document.fonts.delete(face));
+  interfaceFontFaces = faces;
+  faces.forEach(face => document.fonts.add(face));
+  const active = record?.mode === 'custom';
+  interfaceFontRoot.toggleAttribute('data-interface-font', active);
+  interfaceFontRoot.toggleAttribute('data-original-interface-font', record?.mode === 'original');
+  interfaceFontRoot.toggleAttribute('data-interface-vellum', active && record.vellum);
+  interfaceFontRoot.toggleAttribute('data-interface-mono', faces.some(face => face.family === importedMonoFamily));
+  document.dispatchEvent(new Event('interface-font-change'));
+}
+
+let initializeInterfaceFont;
+const interfaceFontReady = new Promise(resolve => { initializeInterfaceFont = resolve; });
+
+async function restoreInterfaceFont() {
+  interfaceFontProject = document.querySelector('meta[name="interface-font-project"]').content;
+  const record = await interfaceFontPreference();
+  interfaceFontRecord = record;
+  if (record) applyInterfaceFont(record, record.mode === 'custom' ? await loadInterfaceFont(record) : []);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initializeInterfaceFont(restoreInterfaceFont());
+  document.querySelectorAll('[data-interface-font-settings]').forEach(mountInterfaceFontSettings);
+}, { once: true });
+
+function mountInterfaceFontSettings(host) {
+  const select = document.createElement('select');
+  const label = document.createElement('label');
+  label.append('界面字体 ', select);
+  const upload = document.createElement('button');
+  upload.type = 'button';
+  upload.textContent = '导入字体';
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.ttf,.otf,.woff,.woff2';
+  input.multiple = true;
+  input.hidden = true;
+  const status = document.createElement('output');
+  status.setAttribute('role', 'status');
+  host.append(label, upload, input, status);
+  host.classList.add('interface-font-settings');
+
+  const sync = () => {
+    select.replaceChildren(new Option('系统字体', 'system'));
+    const original = document.querySelector('meta[name="interface-font-original"]');
+    if (original) select.add(new Option(original.content, 'original'));
+    if (interfaceFontRecord?.name) select.add(new Option(interfaceFontRecord.name, 'custom'));
+    select.value = interfaceFontRecord?.mode || 'system';
+  };
+  async function choose(record) {
+    const faces = record.mode === 'custom' ? await loadInterfaceFont(record) : [];
+    await interfaceFontPreference(record);
+    interfaceFontRecord = record;
+    applyInterfaceFont(record, faces);
+  }
+  function run(action) {
+    select.disabled = upload.disabled = true;
+    status.textContent = '';
+    Promise.resolve().then(action).then(sync, error => {
+      status.textContent = error.message;
+      sync();
+    }).finally(() => { select.disabled = upload.disabled = false; });
+  }
+  document.addEventListener('interface-font-change', sync);
+  upload.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    if (files.length) run(() => choose(interfaceFontImport(files)));
+  });
+  select.addEventListener('change', () => run(() => choose({ ...interfaceFontRecord, mode: select.value })));
+  select.disabled = upload.disabled = true;
+  interfaceFontReady.then(sync, error => { status.textContent = error.message; }).finally(() => {
+    select.disabled = upload.disabled = false;
+  });
+}
+
+</script>
+</head><body>
 <canvas id="screen"></canvas>
 <div id="ui">
  <div id="hud"><div id="hpw"><div id="hpbar"><div id="hprally"></div><div id="hpfill"></div><div id="hptxt">100 / 100</div></div><div id="flasks"></div><div id="stats"></div></div><div id="tdoor"></div><div id="flow"></div><div id="rush"></div><div id="curse"></div>
@@ -88,9 +280,9 @@
  <div id="wheel"><div id="wtitle" class="k"></div><div id="wcards"></div><div id="whint"></div></div>
  <div id="banner"><div id="bn1" class="k"></div><div id="bn2"></div></div>
  <button id="bmute">🔊</button><button id="bfull" title="全屏（F）">⛶</button>
- <div id="title" class="ov show"><h1 class="k">马楠<br>通关游戏公司</h1><div class="sub k">一个建模师兼地编的下班之路</div>
+ <div id="title" class="ov show"><div data-interface-font-settings></div><h1 class="k">马楠<br>通关游戏公司</h1><div class="sub k">一个建模师兼地编的下班之路</div>
   <div id="lvlsel"><button class="lb" id="lvlm">◀</button><span>加班等级 <b id="lvln">0</b></span><button class="lb" id="lvlp">▶</button></div><div id="lvld" class="ctl"></div><button class="lb" id="bskin" style="display:none;margin-top:.3em"></button><div><button class="btn" id="bstart">开始上班</button> <button class="btn btn2" id="btut">新手教程</button></div><div id="meta" class="ctl"></div><div id="verw"><span id="ver"></span><button id="bcdx" class="lb">图鉴</button><button id="bchg" class="lb">更新内容<i id="vnew">新</i></button></div></div>
- <div id="pause" class="ov"><h2 class="k" style="font-size:3.6em;margin:0">暂停</h2><div id="pstat"></div><div class="ctl" style="margin-top:1em"><b>A D</b>移动　<b>空格</b>跳　<b>J</b>攻击　<b>K</b>副武器　<b>Shift</b>翻滚　<b>Q</b>回血　<b>E</b>拾取</div><div><button class="btn" id="bresume">继续</button> <button class="btn btn2" id="bhome2">回到主页</button></div></div>
+ <div id="pause" class="ov"><div data-interface-font-settings></div><h2 class="k" style="font-size:3.6em;margin:0">暂停</h2><div id="pstat"></div><div class="ctl" style="margin-top:1em"><b>A D</b>移动　<b>空格</b>跳　<b>J</b>攻击　<b>K</b>副武器　<b>Shift</b>翻滚　<b>Q</b>回血　<b>E</b>拾取</div><div><button class="btn" id="bresume">继续</button> <button class="btn btn2" id="bhome2">回到主页</button></div></div>
  <div id="dead" class="ov"><h2 class="k" style="font-size:4em;margin:0">需求太多，先躺一会儿……</h2><div id="dcause"></div><div style="font-size:1.2em;margin-top:.6em">重新挑战本层（保留武器和升级，灵感减半）</div><div><button class="btn" id="bretry">再来（Enter）</button> <button class="btn btn2" id="bhome3">回到主页</button></div></div>
  <div id="rest" class="ov"><h2 class="k" style="font-size:3.8em;margin:0">☕ 茶水间</h2><div style="font-size:1.2em;margin-top:.4em"><span id="resttxt">喝口水，生命和便当都补满了。</span>选一个升级（按 1 / 2 / 3）</div><div id="restbp"></div><div id="cards"></div><div class="shopt">🥤 自动售货机（用灵感购买，每样每层一次）</div><div id="shop"></div><button class="btn" id="reroll" style="font-size:1.1em">花 25 灵感换一批</button></div>
  <div id="scroll" class="ov"><h2 class="k" style="font-size:3.6em;margin:0">✦ 灵感卷轴</h2><div style="font-size:1.2em;margin-top:.4em">选一项属性提升（按 1 / 2）</div><div id="scards" style="display:flex;gap:1.6em;margin-top:1.2em"></div></div>
@@ -240,7 +432,7 @@ const K={},KP={};
 const BIND={left:['KeyA','ArrowLeft','PadL'],right:['KeyD','ArrowRight','PadR'],up:['KeyW','ArrowUp','PadU'],down:['KeyS','ArrowDown','PadD'],jump:['Space','KeyW','ArrowUp','Pad0'],atk:['KeyJ','Mouse0','Pad2'],skill:['KeyK','Mouse2','Pad3'],roll:['KeyL','ShiftLeft','ShiftRight','Pad1','Pad7'],use:['KeyE','Pad4'],heal:['KeyQ','Pad5'],pause:['Escape','KeyP','Pad9'],opt1:['Digit1','Numpad1'],opt2:['Digit2','Numpad2'],opt3:['Digit3','Numpad3'],confirm:['Enter','Pad0'],
  skin:['KeyC'],wheel1:['KeyR','Pad6'],wheel2:['KeyF','Pad8'],wl:['KeyJ','ArrowLeft','KeyA','PadL'],wr:['KeyL','ArrowRight','KeyD','PadR']};
 const down=a=>BIND[a].some(k=>K[k]),pressed=a=>BIND[a].some(k=>KP[k]);
-addEventListener('keydown',e=>{if(!K[e.code])KP[e.code]=1;K[e.code]=1;if(/Space|Arrow/.test(e.code))e.preventDefault();Snd.unlock()});
+addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('.interface-font-settings,.interface-font-popover'))return;if(!K[e.code])KP[e.code]=1;K[e.code]=1;if(/Space|Arrow/.test(e.code))e.preventDefault();Snd.unlock()});
 addEventListener('keyup',e=>{K[e.code]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});
 screen.addEventListener('mousedown',e=>{const c='Mouse'+e.button;if(!K[c])KP[c]=1;K[c]=1;Snd.unlock()});addEventListener('mouseup',e=>{K['Mouse'+e.button]=0});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
@@ -425,7 +617,7 @@ function pcirc(cx,cy,r,c){ctx.fillStyle=c;for(let y=-r;y<=r;y++){const w=Math.ro
 function pring(cx,cy,r,c,th=1){ctx.fillStyle=c;for(let a=0;a<64;a++){const t=a/64*Math.PI*2;ctx.fillRect(R(cx+Math.cos(t)*r),R(cy+Math.sin(t)*r),th,th)}}
 // 刀光残影
 // ===== 敌人 =====
-function drawEnemy(e,cx,cy){if(e.dummy){ctx.font='bold 8px sans-serif';ctx.textAlign='center';const x=R(e.x-cx),y=R(e.y-cy-e.h-10);ctx.fillStyle='#14121a';ctx.fillText('沙袋',x+1,y+1);ctx.fillStyle='#ffd84a';ctx.fillText('沙袋',x,y);ctx.textAlign='left'}if(e.elite){ctx.globalAlpha=.35+.2*Math.sin(e.anim*8);pcirc(R(e.x-cx),R(e.y-cy-e.h/2),Math.max(e.w,e.h)*.75,'#ff5a4a');ctx.globalAlpha=1}drawEnemySpr(e,cx,cy)}
+function drawEnemy(e,cx,cy){if(e.dummy){ctx.font='bold 8px '+interfaceFontFamily('sans-serif');ctx.textAlign='center';const x=R(e.x-cx),y=R(e.y-cy-e.h-10);ctx.fillStyle='#14121a';ctx.fillText('沙袋',x+1,y+1);ctx.fillStyle='#ffd84a';ctx.fillText('沙袋',x,y);ctx.textAlign='left'}if(e.elite){ctx.globalAlpha=.35+.2*Math.sin(e.anim*8);pcirc(R(e.x-cx),R(e.y-cy-e.h/2),Math.max(e.w,e.h)*.75,'#ff5a4a');ctx.globalAlpha=1}drawEnemySpr(e,cx,cy)}
 // ===== Boss =====
 function drawBoss(b,cx,cy){drawBossSpr(b,cx,cy)}
 // ===== 楼层主题 =====
@@ -1060,12 +1252,12 @@ function drawPickups(cx,cy,t){let near=null;for(const k of pickups){const x=R(k.
  else if(k.k==='wireterm'&&pk('wireterm'))sprFrame('pk_wireterm',k.used?1:0,x,y,1);
  else if(k.k==='rush'&&pk('rush')){if(!k.used){sprFrame('pk_rush',Math.floor(t*4),x,y-12+Math.sin(t*4)*2,1,false,'center');pnum('!',x,y-30,'#ff5a4a',1)}}
  else if(k.k==='weapon'){const b=Math.sin(t*4)*2;ctx.globalAlpha=.35;pcirc(x,y-10+b,9,'#fff2a0');ctx.globalAlpha=1;drawIcon(k.w,x,y-10+b)}
- else if(k.k==='gymlift'){ctx.globalAlpha=.2+.15*Math.sin(t*3);px(x-18,y-66,36,66,'#c87aff');ctx.globalAlpha=1;ctx.font='bold 8px sans-serif';ctx.textAlign='center';const s='天台 · 健身房 ↑',tw=ctx.measureText(s).width+8;px(x-tw/2,y-78,tw,12,'#14121a');px(x-tw/2+1,y-77,tw-2,10,'#3a1a4a');ctx.fillStyle='#ffd84a';ctx.fillText(s,x,y-69);ctx.textAlign='left'}
- else if(k.k==='intern'){sprFrame('pk_intern',Math.floor(t*3)%Math.max(1,sprN('pk_intern')),x,y,1);if(Math.abs(P.x-k.x)<110&&Math.abs(P.y-k.y)<40){ctx.font='bold 8px sans-serif';ctx.textAlign='center';const s='实习生小卖部',tw=ctx.measureText(s).width+8;px(x-tw/2,y-48,tw,12,'#14121a');px(x-tw/2+1,y-47,tw-2,10,'#fff6c0');ctx.fillStyle='#14121a';ctx.fillText(s,x,y-39);ctx.textAlign='left'}}
+ else if(k.k==='gymlift'){ctx.globalAlpha=.2+.15*Math.sin(t*3);px(x-18,y-66,36,66,'#c87aff');ctx.globalAlpha=1;ctx.font='bold 8px '+interfaceFontFamily('sans-serif');ctx.textAlign='center';const s='天台 · 健身房 ↑',tw=ctx.measureText(s).width+8;px(x-tw/2,y-78,tw,12,'#14121a');px(x-tw/2+1,y-77,tw-2,10,'#3a1a4a');ctx.fillStyle='#ffd84a';ctx.fillText(s,x,y-69);ctx.textAlign='left'}
+ else if(k.k==='intern'){sprFrame('pk_intern',Math.floor(t*3)%Math.max(1,sprN('pk_intern')),x,y,1);if(Math.abs(P.x-k.x)<110&&Math.abs(P.y-k.y)<40){ctx.font='bold 8px '+interfaceFontFamily('sans-serif');ctx.textAlign='center';const s='实习生小卖部',tw=ctx.measureText(s).width+8;px(x-tw/2,y-48,tw,12,'#14121a');px(x-tw/2+1,y-47,tw-2,10,'#fff6c0');ctx.fillStyle='#14121a';ctx.fillText(s,x,y-39);ctx.textAlign='left'}}
  else if(k.k==='ware'){px(x-9,y-10,18,10,'#14121a');px(x-8,y-9,16,9,'#a87648');px(x-8,y-9,16,2,'#d8a878');const b=k.sold?0:Math.sin(t*4+k.x)*1.5,iy=y-20+b;
   if(!k.sold){ctx.globalAlpha=.3;pcirc(x,iy,8,'#fff2a0');ctx.globalAlpha=1;const it=k.item;
    sprFrame('pk_ware_'+it,0,x,iy,1,false,'center')}
-  ctx.font='bold 7px sans-serif';ctx.textAlign='center';const s=k.sold?'已售':'✦'+k.c;ctx.fillStyle='#14121a';ctx.fillText(s,x+1,y+9);ctx.fillStyle=k.sold?'#9aa0a8':P.cells>=k.c?'#ffd84a':'#ff7a6a';ctx.fillText(s,x,y+8);ctx.textAlign='left'}
+  ctx.font='bold 7px '+interfaceFontFamily('sans-serif');ctx.textAlign='center';const s=k.sold?'已售':'✦'+k.c;ctx.fillStyle='#14121a';ctx.fillText(s,x+1,y+9);ctx.fillStyle=k.sold?'#9aa0a8':P.cells>=k.c?'#ffd84a':'#ff7a6a';ctx.fillText(s,x,y+8);ctx.textAlign='left'}
  if((k.k==='weapon'||k.k==='chest'&&!k.open||k.k==='cchest'&&!k.open||k.k==='door'&&k.open||k.k==='tdoor'&&k.open&&!k.used||(k.k==='wireterm'||k.k==='rush')&&!k.used||k.k==='ware'&&!k.sold||k.k==='gymlift')&&Math.abs(k.x-P.x)<18&&Math.abs(k.y-P.y)<24)near=k}
  return near}
 function drawIcon(w,x,y){sprFrame('icon_'+w,0,x,y,1,false,'center')}
@@ -1420,7 +1612,7 @@ function drawPlayerSpr(x,y,flash){let n='player_idle',fi=Math.floor(P.anim*5),ha
  if(P.dive){ctx.globalAlpha=.5;pline(x,y-40,x,y-58,2,W.col);ctx.globalAlpha=1}
  return true}
 function drawRoom(cx,cy){const r=LV.room;if(!r)return;const mx=R((r.x0+r.x1)/2-cx),gy=R(r.g*TS-cy);if(mx<-200||mx>VW+200)return;
- const by=gy-7*TS-20;px(mx-30,by,60,16,'#2a2030');px(mx-29,by+1,58,14,r.state===2?'#3a6a3a':r.state===1?'#8a2a2a':'#3a3458');ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillStyle='#14121a';ctx.fillText('评审会',mx+1,by+12);ctx.fillStyle='#fff6c0';ctx.fillText('评审会',mx,by+11);ctx.textAlign='left';
+ const by=gy-7*TS-20;px(mx-30,by,60,16,'#2a2030');px(mx-29,by+1,58,14,r.state===2?'#3a6a3a':r.state===1?'#8a2a2a':'#3a3458');ctx.font='bold 9px '+interfaceFontFamily('sans-serif');ctx.textAlign='center';ctx.fillStyle='#14121a';ctx.fillText('评审会',mx+1,by+12);ctx.fillStyle='#fff6c0';ctx.fillText('评审会',mx,by+11);ctx.textAlign='left';
  if(r.state===1){ctx.globalAlpha=.35+.2*Math.sin(T*8);for(const c of[r.tx,r.tx+r.len-1])px(c*TS-cx,2*TS-cy,TS,(r.g-2)*TS,'#ff3a3a');ctx.globalAlpha=1}}
 function render(){const th=LV.th,cx=R(cam.x+(Math.random()-.5)*shake*2),cy=R(cam.y+(Math.random()-.5)*shake*2);
  drawBackground(cx,cy,T);
@@ -1432,7 +1624,7 @@ function render(){const th=LV.th,cx=R(cam.x+(Math.random()-.5)*shake*2),cy=R(cam
  drawTiles(cx,cy);drawRoom(cx,cy);
  if(boss){drawLjyDragon(boss,cx,cy);drawLjyTornado(boss,cx,cy,false);ctx.globalAlpha=boss.alpha===undefined?1:clamp(boss.alpha,0,1);drawBoss(boss,cx,cy);ctx.globalAlpha=1;drawLjyTornado(boss,cx,cy,true);drawBossExtras(cx,cy)}
  for(const e of enemies)if(Math.abs(e.x-cx-VW/2)<VW)drawEnemy(e,cx,cy);
- ctx.font='bold 8px sans-serif';ctx.textAlign='center';for(const e of enemies)if(e.affix&&e.hp>0&&Math.abs(e.x-cx-VW/2)<VW/2+20){const a=EAFFIX[e.affix],x=R(e.x-cx),y=R(e.y-cy-e.h-10);ctx.fillStyle='#14121a';ctx.fillText(a.n,x+1,y+1);ctx.fillStyle=a.c;ctx.fillText(a.n,x,y)}ctx.textAlign='left';
+ ctx.font='bold 8px '+interfaceFontFamily('sans-serif');ctx.textAlign='center';for(const e of enemies)if(e.affix&&e.hp>0&&Math.abs(e.x-cx-VW/2)<VW/2+20){const a=EAFFIX[e.affix],x=R(e.x-cx),y=R(e.y-cy-e.h-10);ctx.fillStyle='#14121a';ctx.fillText(a.n,x+1,y+1);ctx.fillStyle=a.c;ctx.fillText(a.n,x,y)}ctx.textAlign='left';
  for(const e of enemies)if(e.hp<e.max&&e.hp>0){const x=R(e.x-cx-8),y=R(e.y-cy-e.h-6);px(x,y,16,2,'#2a2030');px(x,y,R(16*e.hp/e.max),2,e.elite?'#ffb84a':'#ff5a4a')}
  drawCorpses(cx,cy);drawProjs(cx,cy);
  if(P.kfMark){const mx=R(P.kfMark.x-cx),my=R(P.kfMark.y-cy);ctx.globalAlpha=.4+.25*Math.sin(T*8);ctx.save();ctx.translate(mx,my-18);ctx.rotate(Math.PI/4);px(-5,-5,10,10,'#c8a0ff');px(-2,-2,4,4,'#fff');ctx.restore();px(mx-6,my-1,12,1,'#c8a0ff');ctx.globalAlpha=1;pnum(String(Math.ceil(P.kfMark.t)),mx,my-34,'#c8a0ff',1)}

@@ -1,7 +1,197 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#132a30"><meta name="apple-mobile-web-app-capable" content="yes"><title>马楠偷偷下班 · 升级版</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23183b42%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2245%22%20text-anchor%3D%22middle%22%20font-size%3D%2240%22%20font-family%3D%22sans-serif%22%20fill%3D%22%23bde986%22%3E%E9%A9%AC%3C/text%3E%3C/svg%3E"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#132a30;color:#eff2db;font-family:system-ui,-apple-system,'Microsoft YaHei',sans-serif;overscroll-behavior:none}body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#stage{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;align-items:center;justify-content:center}canvas{display:block;touch-action:none;outline:none}#loading{position:fixed;inset:0;display:grid;place-content:center;background:#132a30;text-align:center;z-index:2}#loading small{color:#a8bcb3;margin-top:12px}.sr{position:absolute;left:-10000px}button{font:inherit}noscript{position:fixed;inset:0;padding:30px;background:#132a30}
-</style></head><body><main id="stage"><canvas id="game" tabindex="0" aria-label="马楠偷偷下班。触屏左侧摇杆，右侧操作。键盘方向键或WASD移动，Shift冲刺，C潜行，空格纸团，E互动，F打印机，P暂停。" aria-describedby="help"></canvas></main><p id="help" class="sr">三十关办公室下班冒险，完结版。避开领导视线，拿卡到出口。靠近橙色打印机后点按，三秒后响，十五秒冷却。第二关打印通行条，第三关发送撤防单。第四关先靠近黄色杯子，点拿杯或按E，停留1.4秒收杯；借推车掩护或等领导背身，再避开上方巡逻，等待出口开放。无需拿卡。第五关靠近蓝色按钮点击或按F呼梯，看办公室门灯预警，避开查岗再进入限时开门的电梯；错过可重叫。第六关绿队去出口、蓝队去会议室，开慢走在队伍圈内配合速度与方向，在等候点观察和换队；跑步、扔纸团或过近领导会暴露。游戏可暂停重试。</p><div id="loading">正在准备下班…<small>离线单文件 · 无账号 · 无联网请求</small></div><noscript>请启用 JavaScript 后打开本游戏。</noscript>
+</style><meta name="interface-font-project" content="01-sneak-off-work">
+<style>
+.interface-font-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  line-height: 1.4;
+}
+.interface-font-settings output:not(:empty) { flex-basis: 100%; }
+.interface-font-settings :is(select,button) { font: inherit; }
+[data-interface-font] body { font-family: "Imported Interface Font", system-ui, sans-serif; }
+[data-interface-font] :is(button,input,select,textarea) { font-family: "Imported Interface Font", system-ui, sans-serif; }
+[data-interface-vellum] body { font-synthesis: none; }
+[data-interface-mono] :is(code,pre,kbd,samp) { font-family: "Imported Interface Mono", monospace; }
+.interface-font-popover {
+  position: fixed;
+  z-index: 90;
+  inset: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) auto auto;
+  max-width: calc(100vw - 12px);
+  font: 12px/1.4 system-ui, sans-serif;
+  color: #fff;
+}
+.interface-font-popover summary {
+  width: fit-content;
+  margin-left: auto;
+  cursor: pointer;
+  padding: 4px 7px;
+  border: 1px solid #ffffff66;
+  border-radius: 5px;
+  background: #1b2631;
+}
+.interface-font-popover > div {
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid #ffffff66;
+  border-radius: 5px;
+  background: #1b2631;
+}
+
+
+</style>
+<script>
+const interfaceFontRoot = document.documentElement;
+const importedInterfaceFamily = 'Imported Interface Font';
+const importedMonoFamily = 'Imported Interface Mono';
+let interfaceFontProject, interfaceFontRecord, interfaceFontFaces = [];
+
+function interfaceFontFamily(original) {
+  return interfaceFontRoot.hasAttribute('data-interface-font') ? '"' + importedInterfaceFamily + '",' + original : original;
+}
+
+function interfaceFontDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('interface-fonts', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('projects');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function interfaceFontPreference(record) {
+  const db = await interfaceFontDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('projects', record ? 'readwrite' : 'readonly');
+    const store = transaction.objectStore('projects');
+    const request = record ? store.put(record, interfaceFontProject) : store.get(interfaceFontProject);
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(request.result);
+    };
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+function interfaceFontImport(files) {
+  const weights = { ExtraBold: '800', Bold: '700', SemiBold: '600', Medium: '500' };
+  const names = files.map(file => file.name.replace(/\.\w+$/, ''));
+  const vellum = names.every(name => /^VellumSerif(Mono)?(?:-(?:Regular|Medium|SemiBold|Bold|ExtraBold|Italic|BoldItalic))?$/.test(name));
+  if (!vellum && files.length !== 1) throw new Error('自定义字体一次请选择一个字体文件。');
+
+  const faces = new Map();
+  files.forEach((file, index) => {
+    const [, mono, suffix = 'Regular'] = vellum ? names[index].match(/^VellumSerif(Mono)?(?:-(\w+))?$/) : [];
+    const family = mono ? importedMonoFamily : importedInterfaceFamily;
+    const weight = weights[suffix.replace('Italic', '')] || '400';
+    const style = suffix.includes('Italic') ? 'italic' : 'normal';
+    faces.set([family, weight, style].join(' '), { file, family, weight, style });
+  });
+  if (vellum) {
+    const required = ['400 normal', '500 normal', '600 normal', '700 normal', '800 normal', '400 italic', '700 italic'];
+    if (required.some(style => !faces.has(importedInterfaceFamily + ' ' + style))) {
+      throw new Error('请选择 Vellum Serif 主版的全部七个样式文件。');
+    }
+    const mono = ['400', '600', '700'].filter(weight => faces.has(importedMonoFamily + ' ' + weight + ' normal'));
+    if (mono.length === 1 || mono.length === 2) throw new Error('使用 Mono 时，请同时选中三档字重。');
+  }
+  return { name: vellum ? 'Vellum Serif' : names[0], vellum, mode: 'custom', faces: [...faces.values()] };
+}
+
+async function loadInterfaceFont(record) {
+  return Promise.all(record.faces.map(async ({ file, family, weight, style }) => {
+    const face = new FontFace(family, await file.arrayBuffer(), { weight, style });
+    return face.load();
+  }));
+}
+
+function applyInterfaceFont(record, faces) {
+  interfaceFontFaces.forEach(face => document.fonts.delete(face));
+  interfaceFontFaces = faces;
+  faces.forEach(face => document.fonts.add(face));
+  const active = record?.mode === 'custom';
+  interfaceFontRoot.toggleAttribute('data-interface-font', active);
+  interfaceFontRoot.toggleAttribute('data-original-interface-font', record?.mode === 'original');
+  interfaceFontRoot.toggleAttribute('data-interface-vellum', active && record.vellum);
+  interfaceFontRoot.toggleAttribute('data-interface-mono', faces.some(face => face.family === importedMonoFamily));
+  document.dispatchEvent(new Event('interface-font-change'));
+}
+
+let initializeInterfaceFont;
+const interfaceFontReady = new Promise(resolve => { initializeInterfaceFont = resolve; });
+
+async function restoreInterfaceFont() {
+  interfaceFontProject = document.querySelector('meta[name="interface-font-project"]').content;
+  const record = await interfaceFontPreference();
+  interfaceFontRecord = record;
+  if (record) applyInterfaceFont(record, record.mode === 'custom' ? await loadInterfaceFont(record) : []);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initializeInterfaceFont(restoreInterfaceFont());
+  document.querySelectorAll('[data-interface-font-settings]').forEach(mountInterfaceFontSettings);
+}, { once: true });
+
+function mountInterfaceFontSettings(host) {
+  const select = document.createElement('select');
+  const label = document.createElement('label');
+  label.append('界面字体 ', select);
+  const upload = document.createElement('button');
+  upload.type = 'button';
+  upload.textContent = '导入字体';
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.ttf,.otf,.woff,.woff2';
+  input.multiple = true;
+  input.hidden = true;
+  const status = document.createElement('output');
+  status.setAttribute('role', 'status');
+  host.append(label, upload, input, status);
+  host.classList.add('interface-font-settings');
+
+  const sync = () => {
+    select.replaceChildren(new Option('系统字体', 'system'));
+    const original = document.querySelector('meta[name="interface-font-original"]');
+    if (original) select.add(new Option(original.content, 'original'));
+    if (interfaceFontRecord?.name) select.add(new Option(interfaceFontRecord.name, 'custom'));
+    select.value = interfaceFontRecord?.mode || 'system';
+  };
+  async function choose(record) {
+    const faces = record.mode === 'custom' ? await loadInterfaceFont(record) : [];
+    await interfaceFontPreference(record);
+    interfaceFontRecord = record;
+    applyInterfaceFont(record, faces);
+  }
+  function run(action) {
+    select.disabled = upload.disabled = true;
+    status.textContent = '';
+    Promise.resolve().then(action).then(sync, error => {
+      status.textContent = error.message;
+      sync();
+    }).finally(() => { select.disabled = upload.disabled = false; });
+  }
+  document.addEventListener('interface-font-change', sync);
+  upload.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    if (files.length) run(() => choose(interfaceFontImport(files)));
+  });
+  select.addEventListener('change', () => run(() => choose({ ...interfaceFontRecord, mode: select.value })));
+  select.disabled = upload.disabled = true;
+  interfaceFontReady.then(sync, error => { status.textContent = error.message; }).finally(() => {
+    select.disabled = upload.disabled = false;
+  });
+}
+
+</script>
+</head><body><details hidden class="interface-font-popover" id="gameFontPicker"><summary>字体</summary><div data-interface-font-settings></div></details><main id="stage"><canvas id="game" tabindex="0" aria-label="马楠偷偷下班。触屏左侧摇杆，右侧操作。键盘方向键或WASD移动，Shift冲刺，C潜行，空格纸团，E互动，F打印机，P暂停。" aria-describedby="help"></canvas></main><p id="help" class="sr">三十关办公室下班冒险，完结版。避开领导视线，拿卡到出口。靠近橙色打印机后点按，三秒后响，十五秒冷却。第二关打印通行条，第三关发送撤防单。第四关先靠近黄色杯子，点拿杯或按E，停留1.4秒收杯；借推车掩护或等领导背身，再避开上方巡逻，等待出口开放。无需拿卡。第五关靠近蓝色按钮点击或按F呼梯，看办公室门灯预警，避开查岗再进入限时开门的电梯；错过可重叫。第六关绿队去出口、蓝队去会议室，开慢走在队伍圈内配合速度与方向，在等候点观察和换队；跑步、扔纸团或过近领导会暴露。游戏可暂停重试。</p><div id="loading">正在准备下班…<small>离线单文件 · 无账号 · 无联网请求</small></div><noscript>请启用 JavaScript 后打开本游戏。</noscript>
 <script>/* Ma Nan HTML edition 1.0 — faithful simulation port of Android 5.0. */
 const READY=0,PLAYING=1,PAUSED=2,WON=3,LOST=4,ALERT_TIME=1.05,HALF_FOV=38*Math.PI/180;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=Math.hypot;
@@ -163,7 +353,7 @@ function round(x,y,w,h,rad,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo
 function circle(x,y,rad,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();}
 function ring(x,y,rad,width,color){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(x,y,Math.max(0,rad),0,Math.PI*2);ctx.stroke();}
 function line(x,y,bx,by,width,color){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();}
-function text(s,x,y,size=11,color=C.cream,bold=false,align='left',maxWidth){ctx.fillStyle=color;ctx.font=`${bold?'700':'400'} ${size}px system-ui,-apple-system,"Microsoft YaHei",sans-serif`;ctx.textAlign=align;ctx.fillText(s,x,y,maxWidth);}
+function text(s,x,y,size=11,color=C.cream,bold=false,align='left',maxWidth){ctx.fillStyle=color;ctx.font=`${bold?'700':'400'} ${size}px ${interfaceFontFamily('system-ui,-apple-system,"Microsoft YaHei",sans-serif')}`;ctx.textAlign=align;ctx.fillText(s,x,y,maxWidth);}
 const center=(s,x,y,size,color,bold,maxWidth)=>text(s,x,y,size,color,bold,'center',maxWidth);
 function portrait(x,y,w,h,frame=0,head=true,flip=false){if(!portraitImage.complete||!portraitImage.naturalWidth)return;const cw=portraitImage.width/2,ch=portraitImage.height/2,px=frame%2*cw,py=Math.floor(frame/2)*ch;ctx.save();if(flip){ctx.translate(x+w,y);ctx.scale(-1,1);x=y=0;}if(head)ctx.drawImage(portraitImage,px+cw*.19,py+ch*.035,cw*.62,ch*.755,x,y,w,h);else ctx.drawImage(portraitImage,px,py,cw,ch,x,y,w,h);ctx.restore();}
 const portraitFrame=()=>game.working?2:game.seen&&!game.workAccepted||game.alert>.4?3:game.sneaking?1:0;
@@ -228,7 +418,7 @@ function overlay(){commitWin();r(0,146,400,489,'#132a30d9');round(26,207,348,410
  round(57,476,286,52,13,'#2a5142');center(state===READY?'开始行动':state===PAUSED?'继续行动':won?(game.level===LEVELS.length-1?'关卡选择':'前往下一关 →'):'重试本关',200,508,17,C.green,true);if(state===READY){round(57,543,286,43,11,'#d5dfc6');center(`关卡选择 · 已解锁 ${progress.data.unlocked}/${LEVELS.length}`,200,570,12,C.ink,true);}else{round(57,543,135,43,9,'#d5dfc6');center('重开本关',124,570,11,C.ink,true);round(208,543,135,43,9,'#d5dfc6');center('关卡选择',275,570,11,C.ink,true);}center(state===READY?storageNote():'评级规则：通关 1 星，限时与低警觉各加 1 星',200,603,8,'#7e8e73',false,325);}
 function portraitPanel(){r(0,0,400,800,'#132a30ed');round(22,164,356,464,22,C.cream);center('马楠 · 角色近景',200,201,22,C.ink,true);center(game.working?'假装办公':game.seen?'被注意到了':game.sneaking?'小心观察':'准备偷偷下班',200,225,12,'#668269',true);round(52,240,296,278,18,'#d7e0c8');portrait(58,240,284,278,portraitFrame(),false);center('军绿色 T 恤 · 黑短裤',200,542,12,C.ink,true);round(77,561,246,45,12,'#2a5142');center('返回',200,590,16,C.green,true);}
 // Landscape uses the same 400×630 office and moves large controls to the right.
-function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);r(0,0,W,H,C.bg);header();office();ctx.save();if(land)ctx.translate(398,-440);controls();if(feedback&&performance.now()-feedback.time<180){const a=1-(performance.now()-feedback.time)/180;ctx.globalAlpha=a*.55;round(feedback.x,feedback.y,feedback.w,feedback.h,11,'#d8efb9');ctx.globalAlpha=1;}ctx.restore();if(land){center('横屏操作区',594,125,19,C.green,true);center('移动 / WASD　冲刺 / Shift',594,155,11,C.muted);center('靠近机器后点它，或按 F',594,178,11,C.muted);}if(game.state!==PLAYING)overlay();if(portraitOpen)portraitPanel();if(selectionOpen)selectionPanel();}
+function draw(){document.getElementById('gameFontPicker').hidden=game.state===PLAYING;ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);r(0,0,W,H,C.bg);header();office();ctx.save();if(land)ctx.translate(398,-440);controls();if(feedback&&performance.now()-feedback.time<180){const a=1-(performance.now()-feedback.time)/180;ctx.globalAlpha=a*.55;round(feedback.x,feedback.y,feedback.w,feedback.h,11,'#d8efb9');ctx.globalAlpha=1;}ctx.restore();if(land){center('横屏操作区',594,125,19,C.green,true);center('移动 / WASD　冲刺 / Shift',594,155,11,C.muted);center('靠近机器后点它，或按 F',594,178,11,C.muted);}if(game.state!==PLAYING)overlay();if(portraitOpen)portraitPanel();if(selectionOpen)selectionPanel();}
 function releaseAll(){joyId=sprintId=null;knobX=knobY=0;keys.clear();game.clearInput();previous=0;accumulator=0;}
 function pause(){game.pause();releaseAll();draw();}
 function resize(){const cs=getComputedStyle(stage),w=stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);land=w/h>1.2;W=land?800:400;H=land?640:800;scale=Math.min(w/W,h/H);canvas.style.width=W*scale+'px';canvas.style.height=H*scale+'px';const dpr=Math.min(3,window.devicePixelRatio||1);canvas.width=Math.round(W*scale*dpr);canvas.height=Math.round(H*scale*dpr);releaseAll();if(game.state===PLAYING)game.pause();draw();}
@@ -241,7 +431,7 @@ function move(id,x,y,converted=false){if(!converted)[x,y]=controlPoint(x,y);if(i
 function up(id){if(id===joyId){joyId=null;knobX=knobY=0;game.inputX=game.inputY=0;}if(id===sprintId){sprintId=null;game.sprinting=false;}}
 if(window.PointerEvent){canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);down(e.pointerId,...point(e));draw();});canvas.addEventListener('pointermove',e=>{e.preventDefault();move(e.pointerId,...point(e));});for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{e.preventDefault();up(e.pointerId);draw();});}else{canvas.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)down(t.identifier,...point(t));},{passive:false});canvas.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)move(t.identifier,...point(t));},{passive:false});for(const name of ['touchend','touchcancel'])canvas.addEventListener(name,e=>{e.preventDefault();for(const t of e.changedTouches)up(t.identifier);},{passive:false});}
 const usedKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyC','KeyE','KeyF','KeyP','Escape','Enter','KeyL','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'];
-window.addEventListener('keydown',e=>{if(!usedKeys.includes(e.code))return;e.preventDefault();if(e.repeat)return;if(selectionOpen){if(e.code==='Escape'||e.code==='KeyP'){selectionOpen=false;releaseAll();}else if(['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].includes(e.code))selectLevel(Number(e.code.slice(-1))-1);return;}if(e.code==='KeyL'&&!portraitOpen){openSelection();return;}if(e.code==='Escape'||e.code==='KeyP'){if(portraitOpen)closePortrait();else if(game.state===PLAYING)pause();else if(game.state===PAUSED)primary();return;}if(e.code==='Enter'&&game.state!==PLAYING&&!portraitOpen){primary();return;}if(game.state!==PLAYING||portraitOpen)return;keys.add(e.code);if(e.code==='KeyC')game.sneaking=!game.sneaking;if(e.code==='Space')game.throwPaper();if(e.code==='KeyE')game.toggleWork();if(e.code==='KeyF')game.usePrinter();});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code.startsWith('Shift')&&sprintId===null)game.sprinting=false;});
+window.addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('.interface-font-settings,.interface-font-popover'))return;if(!usedKeys.includes(e.code))return;e.preventDefault();if(e.repeat)return;if(selectionOpen){if(e.code==='Escape'||e.code==='KeyP'){selectionOpen=false;releaseAll();}else if(['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].includes(e.code))selectLevel(Number(e.code.slice(-1))-1);return;}if(e.code==='KeyL'&&!portraitOpen){openSelection();return;}if(e.code==='Escape'||e.code==='KeyP'){if(portraitOpen)closePortrait();else if(game.state===PLAYING)pause();else if(game.state===PAUSED)primary();return;}if(e.code==='Enter'&&game.state!==PLAYING&&!portraitOpen){primary();return;}if(game.state!==PLAYING||portraitOpen)return;keys.add(e.code);if(e.code==='KeyC')game.sneaking=!game.sneaking;if(e.code==='Space')game.throwPaper();if(e.code==='KeyE')game.toggleWork();if(e.code==='KeyF')game.usePrinter();});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code.startsWith('Shift')&&sprintId===null)game.sprinting=false;});
 function keyboard(){if(joyId===null){const dx=+(keys.has('ArrowRight')||keys.has('KeyD'))-+(keys.has('ArrowLeft')||keys.has('KeyA')),dy=+(keys.has('ArrowDown')||keys.has('KeyS'))-+(keys.has('ArrowUp')||keys.has('KeyW'));game.input(dx,dy);}if(sprintId===null)game.sprinting=keys.has('ShiftLeft')||keys.has('ShiftRight');}
 function frame(now){if(!previous)previous=now;const elapsed=clamp((now-previous)/1000,0,.1);previous=now;if(game.state===PLAYING&&!document.hidden&&!portraitOpen&&!selectionOpen){keyboard();accumulator+=elapsed;while(accumulator>=1/60){game.step(1/60);accumulator-=1/60;}}else accumulator=0;commitWin();draw();requestAnimationFrame(frame);}
 window.addEventListener('blur',pause);window.addEventListener('pagehide',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else{releaseAll();draw();}});window.addEventListener('resize',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);canvas.addEventListener('contextmenu',e=>e.preventDefault());

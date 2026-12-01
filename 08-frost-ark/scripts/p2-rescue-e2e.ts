@@ -84,6 +84,8 @@ export async function checkWhiteoutRescueLayout(browser:Browser,url:string,dir:s
    m.activeIsland=null;Object.assign(m.player,{x:24.5,y:25.4});
    m.ark.buildings.find(b=>b.defId==='hearth_core')!.fuel=60;
    await p.locator('#save-file').setInputFiles({name:'merchant-hud.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(m))});
+   // The previous voyage can already show a merchant after rescue. Wait for this import.
+   await p.getByText('已载入 JSON 存档。',{exact:true}).waitFor();
    await p.locator('#sky-event-brief[data-event=merchant]').waitFor();
    await p.keyboard.press('r');
    const award=p.locator('#achievement-toast[data-medal=spark]');

@@ -69,7 +69,6 @@
     <button type="button" class="extra-quick-slot" data-quick-slot="9" aria-pressed="false"><kbd>9</kbd><img alt="" hidden><span>未绑定</span><output aria-hidden="true"></output></button>
   </div>
   <button type="button" id="quick-meal" hidden><kbd>H</kbd><img alt=""><span></span><output class="numbers"></output></button>
-  <button id="weapon-toggle" type="button" aria-pressed="false" hidden><img alt=""><span></span><output class="numbers"></output></button>
   <aside id="inventory" class="inventory" aria-label="背包" hidden>
     <div class="panel-head"><div><div class="eyebrow">FIELD PACK</div><h2>背包</h2></div><button id="close" type="button" aria-label="关闭背包">关闭</button></div>
     <ul id="stacks"></ul>
@@ -162,7 +161,7 @@
   </aside>
   <aside id="voyage-journal" class="voyage-journal" aria-labelledby="journal-title" hidden>
     <div class="panel-head"><h2 id="journal-title">马楠航海日志</h2><button type="button" id="journal-close">折叠</button></div>
-    <p id="journal-current"></p><ol id="journal-list"></ol>
+    <div class="journal-content"><p id="journal-current"></p><ol id="journal-list"></ol></div>
   </aside>
   <section id="voyage-title" class="voyage-title" aria-labelledby="voyage-heading" hidden>
     <div class="panel-head"><div><div class="eyebrow">FROST ARK ／ 航行档案</div><h2 id="voyage-heading">选择你的航程</h2></div><button type="button" id="voyage-close">返回游戏</button></div>
@@ -273,9 +272,12 @@
     </div>
     <footer>在舵轮旁设航向，靠泊后到跳板口按 <kbd>E</kbd>。登岛后仍用 <kbd>WASD</kbd> 移动。</footer>
   </dialog>
-  <div class="undo-strip" id="dismantle-undo" hidden>
-    <span id="dismantle-name" role="status"></span><button id="undo-dismantle" type="button"><kbd>Z</kbd> 撤销 <output id="undo-seconds" class="numbers"></output></button>
-    <progress max="4" value="4" id="undo-progress" aria-label="剩余撤销时间"></progress>
+  <div id="left-hud-actions" class="left-hud-actions">
+    <button id="weapon-toggle" type="button" aria-pressed="false" hidden><img alt=""><span></span><output class="numbers"></output></button>
+    <div class="undo-strip" id="dismantle-undo" hidden>
+      <span id="dismantle-name" role="status"></span><button id="undo-dismantle" type="button"><kbd>Z</kbd> 撤销 <output id="undo-seconds" class="numbers"></output></button>
+      <progress max="4" value="4" id="undo-progress" aria-label="剩余撤销时间"></progress>
+    </div>
   </div>
   <div id="ui-tip" class="ui-tip" role="tooltip" hidden></div>
   <div class="build-note" id="build-note" hidden></div>

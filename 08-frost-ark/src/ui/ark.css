@@ -476,7 +476,8 @@ button[aria-disabled=true]{opacity:.62}
 .voyage-journal .panel-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .voyage-journal h2{font-size:15px;margin:0}
 #journal-current{font-size:12px;color:#f1d5af;line-height:1.42;margin:6px 0 7px}
-#journal-list{overflow:auto;list-style:none;padding:0;margin:0;min-height:0;scrollbar-gutter:stable}
+.journal-content{overflow:auto;min-height:0;scrollbar-gutter:stable}
+#journal-list{list-style:none;padding:0;margin:0}
 #journal-list li{padding:4px 0;border-top:1px solid #3c5366;font-size:11px}
 #journal-list li div{display:flex;justify-content:space-between;gap:7px}
 #journal-list li span{color:#a6bbc9}
@@ -496,6 +497,18 @@ button[aria-disabled=true]{opacity:.62}
 .ship-benchmark p,.ship-benchmark output{display:block;margin-top:6px}
 .ship-benchmark div{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ship-benchmark a{color:#bedcea}
+
+/* Desktop transient actions share the space above the actual utility rail. */
+.left-hud-actions{display:contents}
+@media(min-width:1100px){
+ .left-hud-actions{position:absolute;left:24px;bottom:var(--left-actions-bottom,188px);z-index:5;
+  display:flex;align-items:flex-end;gap:8px;width:315px;pointer-events:none}
+ .left-hud-actions #weapon-toggle,.left-hud-actions .undo-strip{
+  position:relative;left:auto;bottom:auto;max-width:100%;pointer-events:auto}
+ .left-hud-actions #weapon-toggle{flex:none}
+ .left-hud-actions .undo-strip{min-width:0}
+ .left-hud-actions #undo-dismantle{white-space:nowrap}
+}
 
 /* The expanded journal stays in the measured gap between the growing
    portrait/status card and the two- or three-row desktop utility dock. */

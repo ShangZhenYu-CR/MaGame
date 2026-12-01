@@ -1031,9 +1031,11 @@ function frame(now:number):void {
     elapsed-=1000/TICK_RATE;
     collectJuice(now);
   }
+  // A slow frame can skip the entire short pause between two HUD samples.
+  const hitstop=String(now<view.juice.freezeUntil);
+  if(canvas.dataset.hitstop!==hitstop)canvas.dataset.hitstop=hitstop;
   if(lastHud<0||now-lastHud>=28||w!==lastDrawWorld){
   lastHud=now;
-  if(canvas.dataset.hitstop!==String(now<view.juice.freezeUntil))canvas.dataset.hitstop=String(now<view.juice.freezeUntil);
   const down=incapacitated(w), shield=rescueShield(w), rescue=el('rescue-status');
   rescue.hidden=!down&&!shield;
   rescue.dataset.phase=down?'down':'shield';

@@ -45,7 +45,31 @@ export async function runP2Juice(browser:Browser,url:string,dir:string,errors:st
  const p=await browser.newPage({viewport:{width:1280,height:720}});
  p.on('pageerror',e=>errors.push('p2 juice page: '+e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push('p2 juice console: '+m.text());});
+ p.on('response',r=>{if(r.status()===404)errors.push('p2 juice 404: '+r.url());});
  try{
+  // Control only animation callbacks for one combat sample, not the simulation or input.
+  await p.addInitScript(()=>{
+   const raf=window.requestAnimationFrame.bind(window);
+   let manual=false,now=0,frames:FrameRequestCallback[]=[];
+   window.requestAnimationFrame=callback=>{
+    if(manual){frames.push(callback);return 0;}
+    return raf(time=>{if(manual)frames.push(callback);else{now=time;callback(time);}});
+   };
+   Reflect.set(window,'juiceSample',{
+    hold(){manual=true;},
+    ready(){return frames.length>0;},
+    step(ms:number){
+     now+=ms;
+     const batch=frames;frames=[];for(const frame of batch)frame(now);
+     const canvas=document.getElementById('game-canvas')!;
+     return {hitstop:canvas.dataset.hitstop,serial:canvas.dataset.juiceSerial,kind:canvas.dataset.juice,critical:canvas.dataset.critical};
+    },
+    resume(){
+     manual=false;
+     const batch=frames;frames=[];for(const frame of batch)window.requestAnimationFrame(frame);
+    },
+   });
+  });
   await p.goto(url,{waitUntil:'networkidle'});
   await p.locator('#game-canvas[data-art-ready=true]').waitFor();
   const c=p.locator('#game-canvas'),fname=(suffix:string)=>resolve(dir,'P2-09-'+suffix+'.png');
@@ -81,7 +105,22 @@ export async function runP2Juice(browser:Browser,url:string,dir:string,errors:st
   const fight=rollArena(1),boss=finaleStatus(fight).whale!;
   await load(p,fight);
   await p.getByText('冰甲裂开，现在按 F 反击。',{exact:true}).waitFor();
-  await feedback(p,['hit'],fname('04-whale-weak-point'),()=>p.keyboard.press('f'),true);
+  await p.evaluate(()=>Reflect.get(window,'juiceSample').hold());
+  await p.waitForFunction(()=>Reflect.get(window,'juiceSample').ready(),undefined,{polling:10});
+  const before=await p.evaluate(()=>Reflect.get(window,'juiceSample').step(34));
+  await feedback(p,['hit'],fname('04-whale-weak-point'),async()=>{
+   await p.keyboard.press('f');
+   const landed=await exportWorld(p);
+   assert.ok(finaleStatus(landed).whale!.hp<boss.hp,'actual F must damage the whale before rendering');
+   // Draw a hit 16 ms after the previous HUD sample, followed by a 50 ms gap.
+   // A HUD-only observer misses the entire 40 ms pause at this frame cadence.
+   const hit=await p.evaluate(()=>Reflect.get(window,'juiceSample').step(16));
+   assert.notEqual(hit.serial,before.serial);assert.ok(hit.kind.split(' ').includes('hit'));
+   assert.equal(hit.critical,'true');assert.equal(hit.hitstop,'true','the frame that rendered the hit must report hitstop');
+   const after=await p.evaluate(()=>Reflect.get(window,'juiceSample').step(50));
+   assert.equal(after.hitstop,'false','the pause must not linger into the next slow frame');
+   await p.evaluate(()=>Reflect.get(window,'juiceSample').resume());
+  },true);
   await c.locator('xpath=self::*[@data-critical="true"]').waitFor();
   assert.ok(finaleStatus(await exportWorld(p)).whale!.hp<boss.hp);
   await p.reload();await p.locator('#game-canvas[data-art-ready=true]').waitFor();

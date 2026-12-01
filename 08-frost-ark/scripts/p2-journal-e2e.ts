@@ -21,6 +21,28 @@ export async function runP2Journal(browser:Browser,url:string,dir:string,errors:
   await p.keyboard.press('l');await log.waitFor();
   await log.getByText(/现在：点亮余烬/).waitFor();
   assert.equal(await log.locator('[data-chapter]').count(),8);await shot('01-new-voyage-guide');
+  const catalog=p.locator('#build-catalog');
+  // Input can arrive before a HUD frame hides the journal behind the foreground panel.
+  for(const open of ['click','keyboard','settled'] as const){
+   if(open==='settled'){
+    await p.keyboard.press('b');await catalog.waitFor();await log.waitFor({state:'hidden'});
+    await p.keyboard.press('Escape');
+   }else{
+    const closed=await p.evaluate(open=>{
+     const catalog=document.getElementById('build-catalog')!;
+     const journal=document.getElementById('voyage-journal')!;
+     if(open==='click')document.getElementById('build-catalog-toggle')!.click();
+     else window.dispatchEvent(new KeyboardEvent('keydown',{key:'b',code:'KeyB'}));
+     if(catalog.hidden||journal.hidden)throw new Error('Expected both panels before the next HUD frame');
+     window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape'}));
+     return catalog.hidden;
+    },open);
+    assert.equal(closed,true,open+': Escape must close the catalog before the journal');
+   }
+   await catalog.waitFor({state:'hidden'});await log.waitFor();
+   await p.keyboard.press('Escape');await log.waitFor({state:'hidden'});
+   await p.keyboard.press('l');await log.waitFor();
+  }
   let first=await exportWorld(p);
   for(let j=0;j<18&&!journalView(first).rows[0].complete;j++){
    await p.keyboard.press('r');
@@ -37,7 +59,7 @@ export async function runP2Journal(browser:Browser,url:string,dir:string,errors:
   await p.reload({waitUntil:'networkidle'});
   await p.keyboard.press('l');await log.waitFor();
   assert.ok(journalView(await exportWorld(p)).rows[0].claimed);
-  console.log('[e2e:P2-39] OK: fresh game guidance, actual refueling, paid chapter and next objective; collapse and reload');
+  console.log('[e2e:P2-39] OK: fresh game guidance, actual refueling, paid chapter and next objective; foreground Escape order before and after HUD paint, collapse and reload');
  }finally{await p.close();}
 }
 if(process.argv[1]?.endsWith('/p2-journal-e2e.ts')||process.argv[1]==='scripts/p2-journal-e2e.ts'){

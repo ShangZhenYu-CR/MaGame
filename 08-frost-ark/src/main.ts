@@ -882,13 +882,14 @@ addEventListener('keydown',e=>{
   if(k==='escape'){
     expedition.cancel();industry.closeTip();
     if(medals.open())medals.show(false);
-    else if(journal.open())journal.close();
     else if(!latteCare.hidden)showLatte(false);
     else if(beasts.open()){if(!beasts.closeRename())toggleBeastRoster(false);}
     else if(industry.stationOpen())industry.showStation(null);
     else if(industry.catalogOpen())toggleCatalog(false);
     else if(!locker.hidden)toggleStorage(false);
     else if(!panel.hidden){if(!quickbar.closeEditor())toggleBag(false);}
+    // Foreground panels become visible before the next HUD paint covers the journal.
+    else if(journal.open())journal.close();
     else if(mode!=='hook')choose('hook');
     else if(!beasts.clearTarget())cancelCharge(w);
   } else if(k==='e')useNearby();

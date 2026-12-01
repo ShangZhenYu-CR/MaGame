@@ -8,6 +8,56 @@ import { daySpeed,difficultyOf,type Difficulty } from '../src/sim/challenge';
 import { exportWorld } from './p2-hook-e2e';
 import { createInitialWorld } from '../src/sim/world';
 import { serializeWorld } from '../src/sim/save';
+import { chooseImportFile } from './p2-slot-tabs-e2e';
+
+async function verifyImportDestination(browser:Browser,url:string,errors:string[]){
+ const p=await browser.newPage({viewport:{width:1280,height:720}}),title=p.locator('#voyage-title');
+ p.on('pageerror',e=>errors.push('P2-38 import destination: '+e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push('P2-38 import destination: '+m.text());});
+ p.on('response',r=>{if(r.status()===404)errors.push('P2-38 import destination 404: '+r.url());});
+ const choose=(n:number)=>p.locator(`[data-save-slot="${n}"]`).click();
+ const saved=(n:number)=>p.locator(`#save-label[data-slot="${n}"][data-saved="true"]`).waitFor({state:'attached'});
+ const create=async(seed:number)=>{
+  await p.locator('#voyage-seed').fill(String(seed));
+  await p.locator('#voyage-start').click();await title.waitFor({state:'hidden'});
+ };
+ const manage=async()=>{await p.keyboard.press('k');await p.locator('#voyage-slot-toggle').click();await title.waitFor();};
+ const message=async(accept:boolean)=>{
+  const dialog=p.waitForEvent('dialog',{timeout:5000});
+  const clicked=p.locator('#import').click();
+  const prompt=await dialog;
+  const text=prompt.message(),type=prompt.type();
+  if(accept)await prompt.accept();else await prompt.dismiss();
+  await clicked;assert.equal(type,'confirm');
+  return text;
+ };
+ try{
+  await p.goto(url,{waitUntil:'networkidle'});await title.waitFor();
+  await create(717001);await saved(1);await manage();await choose(2);
+  assert.equal(await p.locator('[data-save-slot="2"]').getAttribute('data-filled'),'false');
+  assert.match(await p.locator('#voyage-prompt').innerText(),/点选存档槽不会切换航程/);
+  await p.locator('#voyage-close').click();await title.waitFor({state:'hidden'});
+  await p.keyboard.press('Escape');await p.keyboard.press('i');
+  let pickers=0;p.on('filechooser',()=>{pickers++;});
+  const declined=await message(false);
+  assert.match(declined,/当前存档槽 1/);assert.match(declined,/先导出 JSON/);
+  assert.equal(pickers,0);
+  await p.reload({waitUntil:'networkidle'});await saved(1);
+  assert.equal((await exportWorld(p)).seed,717001);
+  await manage();await choose(2);await create(717002);await saved(2);
+  await p.keyboard.press('i');
+  const chooser=p.waitForEvent('filechooser',{timeout:5000});
+  const [file,allowed]=await Promise.all([chooser,message(true)]);
+  assert.match(allowed,/当前存档槽 2/);assert.equal(pickers,1);
+  await file.setFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(createInitialWorld(717003)))});
+  await p.getByText('已载入 JSON 存档。',{exact:true}).waitFor({state:'attached'});
+  await p.reload({waitUntil:'networkidle'});await saved(2);
+  assert.equal((await exportWorld(p)).seed,717003);
+  await manage();await choose(1);await p.locator('#voyage-resume').click();await title.waitFor({state:'hidden'});await saved(1);
+  assert.equal((await exportWorld(p)).seed,717001);
+  console.log('[e2e:P2-38 import destination] OK: highlight-only warns about real slot; Cancel never opens chooser; actual switch imports only into slot 2');
+ }finally{await p.close();}
+}
 
 export async function runP2Slots(browser:Browser,url:string,dir:string,errors:string[]){
  const p=await browser.newPage({viewport:{width:1280,height:720}}),title=p.locator('#voyage-title');
@@ -139,7 +189,7 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   };
   const importFile=async(name:string,seed:number)=>{
    if(await p.locator('#inventory').isHidden())await p.keyboard.press('i');
-   const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#import').click()]);
+   const picker=await chooseImportFile(p);
    await picker.setFiles({name,mimeType:'application/json',buffer:Buffer.from(serializeWorld(createInitialWorld(seed)))});
    if(name.startsWith('held-'))await p.waitForFunction(name=>Reflect.get(window,'heldImportReads').has(name),name);
   };
@@ -220,6 +270,7 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   console.log('[e2e:P2-38 repeat import] OK: fresh status, actual storage completion and one Escape after the new success');
   console.log('[e2e:P2-38] OK: 3 isolated seeds and independent worlds, custom difficulty & pace, persisted mix/shake, safe invalid import');
  }finally{await p.close();}
+ await verifyImportDestination(browser,url,errors);
 }
 if(process.argv[1]?.endsWith('/p2-slots-e2e.ts')||process.argv[1]==='scripts/p2-slots-e2e.ts'){
  const dir=resolve('artifacts/p2-s7');mkdirSync(dir,{recursive:true});const b=await chromium.launch(),errors:string[]=[];

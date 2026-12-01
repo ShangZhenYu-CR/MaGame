@@ -30,8 +30,16 @@ const read=async(p:Page,id='world-M0')=>p.evaluate(id=>new Promise<{seed:number;
 }),id);
 async function importVoyage(p:Page,seed:number){
  if(await p.locator('#inventory').isHidden())await p.keyboard.press('i');
- const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#import').click()]);
+ const picker=await chooseImportFile(p);
  await picker.setFiles({name:'replacement.json',mimeType:'application/json',buffer:Buffer.from(serializeWorld(createInitialWorld(seed)))});
+}
+export async function chooseImportFile(p:Page){
+ const confirmation=p.waitForEvent('dialog',{timeout:5000}).then(async d=>{
+  const type=d.type(),message=d.message();
+  await d.accept();assert.equal(type,'confirm');assert.match(message,/当前存档槽 [123]/);
+ });
+ const [picker]=await Promise.all([p.waitForEvent('filechooser',{timeout:5000}),p.locator('#import').click(),confirmation]);
+ return picker;
 }
 export async function runP2SlotTabs(browser:Browser,url:string,errors:string[]){
  const context=await browser.newContext({viewport:{width:1280,height:720}});

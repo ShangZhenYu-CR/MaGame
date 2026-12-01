@@ -223,7 +223,7 @@ function redrawSlots(){
  el('voyage-prompt').textContent=confirmSlot===selectedSlot?'这个槽已有存档。再按一次才覆盖，选择别槽可取消。':
   damaged?'这个存档无法读取，原数据已保留。可载入其他存档，或选择一个槽开始新航程。':
   saveConflict?'另一页面已更新存档。如要保留本页进度，请先关闭此菜单，在背包中导出 JSON。':
-  '未填种子时随机生成。每个槽独立保存，JSON 可在背包导入与导出。';
+  '未填种子时随机生成。点选存档槽不会切换航程，请先载入或开始新航程。背包的 JSON 导入只替换当前航程。';
 }
 async function openTitle(returnToSettings=false){
  const request=++titleEpoch;
@@ -769,12 +769,27 @@ el('export').onclick=()=>{
   const a=document.createElement('a');a.href=url;a.download='frost-ark-save.json';a.click();
   window.setTimeout(()=>URL.revokeObjectURL(url),1500);
 };
-el('import').onclick=()=>input.click();
 let importRequest=0;
+let pickerTarget:{slot:Slot;world:WorldState}|null=null;
+el('import').onclick=()=>{
+  if(!active||recovering||switching)return;
+  if(saveConflict){tell('此槽已被另一页面更新，请先导出本页进度或切换存档。');return;}
+  const slot=currentSlot,world=w;
+  const target=db?'当前存档槽 '+slot:'当前航程（本地存档不可用）';
+  if(!window.confirm('导入 JSON 将替换'+target+'的进度。\n\n如果要保留当前进度，请取消并先导出 JSON，或开启另一个存档槽。\n\n继续选择文件？'))return;
+  pickerTarget={slot,world};
+  ++importRequest;
+  input.click();
+};
+input.oncancel=()=>{pickerTarget=null;};
 input.onchange=async()=>{
   const file=input.files?.[0];
+  const target=pickerTarget;pickerTarget=null;
   input.value='';
-  if(!file||!active||recovering||switching)return;
+  if(!file||!active)return;
+  if(recovering||switching||target&&(target.slot!==currentSlot||target.world!==w)){
+    tell('航程已切换，导入已取消，未覆盖存档。');return;
+  }
   const request=++importRequest,sourceSlot=currentSlot,sourceWorld=w;
   // A new selection must replace the previous import result before its async read/write.
   tell('正在导入 JSON 存档…');

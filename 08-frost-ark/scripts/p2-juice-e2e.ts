@@ -119,10 +119,11 @@ export async function runP2Juice(browser:Browser,url:string,dir:string,errors:st
    assert.equal(hit.critical,'true');assert.equal(hit.hitstop,'true','the frame that rendered the hit must report hitstop');
    const after=await p.evaluate(()=>Reflect.get(window,'juiceSample').step(50));
    assert.equal(after.hitstop,'false','the pause must not linger into the next slow frame');
-   await p.evaluate(()=>Reflect.get(window,'juiceSample').resume());
   },true);
   await c.locator('xpath=self::*[@data-critical="true"]').waitFor();
   assert.ok(finaleStatus(await exportWorld(p)).whale!.hp<boss.hp);
+  // Keep the sampled frame available until both the screenshot and its DOM assertion are complete.
+  await p.evaluate(()=>Reflect.get(window,'juiceSample').resume());
   await p.reload();await p.locator('#game-canvas[data-art-ready=true]').waitFor();
   await p.keyboard.press('i');await p.locator('#feedback-settings summary').click();
   assert.equal(await setting.isChecked(),false,'shake accessibility choice persists');

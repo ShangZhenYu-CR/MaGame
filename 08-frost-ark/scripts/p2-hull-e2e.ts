@@ -19,6 +19,7 @@ export async function runP2Hull(browser:Browser,url:string,dir:string,errors:str
  const p=await browser.newPage({viewport:{width:1440,height:900}});
  p.on('pageerror',e=>errors.push('p2 hull page: '+e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push('p2 hull console: '+m.text());});
+ p.on('response',r=>{if(r.status()===404)errors.push('p2 hull 404: '+r.url());});
  try{
   await p.goto(url,{waitUntil:'networkidle'});
   const c=p.locator('#game-canvas');
@@ -30,6 +31,8 @@ export async function runP2Hull(browser:Browser,url:string,dir:string,errors:str
   await p.mouse.click(point.x,point.y);
   await p.getByText('甲板已拼接，可以走上去。',{exact:true}).waitFor();
   await p.keyboard.press('q');
+  // Placement succeeds before the next hull draw; the cone count alone cannot distinguish the old frame.
+  await c.and(p.locator('[data-hull-inner-corners="2"]')).waitFor();
   assert.equal(await c.getAttribute('data-hull-cones'),'7');
   assert.equal(await c.getAttribute('data-hull-inner-corners'),'2');
   await p.screenshot({path:resolve(dir,'P2-04-01-single-cell-no-icicle.png')});

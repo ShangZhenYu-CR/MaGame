@@ -432,6 +432,12 @@ try {
     await loadM2(original,'m2-build');
     const gauge=m2.locator('#buoyancy-gauge');
     const countFloat=()=>gauge.evaluate(v=>(v as HTMLMeterElement).value);
+    // Action toasts and undo controls can update before the throttled HUD paint.
+    const waitFloat=(used:number)=>m2.waitForFunction(
+      expected=>document.querySelector<HTMLMeterElement>('#buoyancy-gauge')?.value===expected,
+      used,{timeout:4000},
+    );
+    await waitFloat(original.ark.buoyancyUsed);
     assert.equal(await countFloat(),original.ark.buoyancyUsed);
     await m2.keyboard.press('b');
     const catalog=m2.locator('#build-catalog');
@@ -451,6 +457,7 @@ try {
     await shot('01-construction-ghost');
     await point(25.5,26.5,true);
     await m2.getByText('木工台已放好。',{exact:true}).waitFor();
+    await waitFloat(original.ark.buoyancyUsed+1);
     assert.equal(await countFloat(),original.ark.buoyancyUsed+1);
     await m2.keyboard.press('b');
     await catalog.locator('[data-tech-id=tier2_automation]').click();
@@ -464,8 +471,10 @@ try {
     await undo.waitFor();
     const undoSeconds=await m2.locator('#undo-progress').evaluate(v=>(v as HTMLProgressElement).value);
     assert.ok(undoSeconds>3&&undoSeconds<=4);
+    await waitFloat(original.ark.buoyancyUsed);
     assert.equal(await countFloat(),original.ark.buoyancyUsed);
     await m2.keyboard.press('z');await undo.waitFor({state:'hidden'});
+    await waitFloat(original.ark.buoyancyUsed+1);
     assert.equal(await countFloat(),original.ark.buoyancyUsed+1);
     await point(25.5,26.5,true);
     await undo.waitFor();await shot('04-dismantle-undo');

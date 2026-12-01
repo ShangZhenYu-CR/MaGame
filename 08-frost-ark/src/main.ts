@@ -776,6 +776,8 @@ input.onchange=async()=>{
   input.value='';
   if(!file||!active||recovering||switching)return;
   const request=++importRequest,sourceSlot=currentSlot,sourceWorld=w;
+  // A new selection must replace the previous import result before its async read/write.
+  tell('正在导入 JSON 存档…');
   const canceled=()=>{
     if(request!==importRequest)return true;
     if(switching||recovering||currentSlot!==sourceSlot||w!==sourceWorld){

@@ -192,6 +192,32 @@ export async function runP2Slots(browser:Browser,url:string,dir:string,errors:st
   await resume(2);assert.equal((await exportWorld(p)).seed,19002);
   await p.reload({waitUntil:'networkidle'});await isSaved(2);assert.equal((await exportWorld(p)).seed,19002);
   console.log('[e2e:P2-38 import isolation] OK: delayed import canceled across slot switch and same-slot restart; newer import wins; reload preserves both');
+  // Keep the second store completion pending while using the real file chooser.
+  // The previous success notice must not authorize Escape against a still-switching world.
+  await p.evaluate(()=>{
+   const put=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(value:unknown,key?:IDBValidKey){
+    const request=put.call(this,value,key);
+    if(key==='world-P2-S2'&&typeof value==='string'&&JSON.parse(value).seed===19102){
+     const tx=this.transaction,complete=tx.oncomplete;
+     tx.oncomplete=function(event){
+      Reflect.set(window,'finishHeldStore',()=>complete?.call(tx,event));
+     };
+    }
+    return request;
+   };
+  });
+  await importFile('repeat-first.json',19101);await expectImport();
+  await importFile('repeat-second.json',19102);
+  await p.waitForFunction(()=>typeof Reflect.get(window,'finishHeldStore')==='function');
+  assert.notEqual(await result.innerText(),'已载入 JSON 存档。','a previous success is stale while the new import is still committing');
+  assert.equal((await exportWorld(p)).seed,19101);
+  await p.keyboard.press('Escape');await p.locator('#inventory').waitFor();
+  await p.evaluate(()=>Reflect.get(window,'finishHeldStore')());
+  await expectImport();
+  assert.equal((await exportWorld(p)).seed,19102);
+  await p.keyboard.press('Escape');await p.locator('#inventory').waitFor({state:'hidden'});
+  console.log('[e2e:P2-38 repeat import] OK: fresh status, actual storage completion and one Escape after the new success');
   console.log('[e2e:P2-38] OK: 3 isolated seeds and independent worlds, custom difficulty & pace, persisted mix/shake, safe invalid import');
  }finally{await p.close();}
 }

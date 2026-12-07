@@ -967,6 +967,9 @@
       <button class="icon-btn active collapsible-item" id="btn-firefly" title="星尘萤火光效">
         <svg viewBox="0 0 24 24"><path d="M12 2.5c3.5 4.2 6 7.5 6 11a6 6 0 1 1-12 0c0-3.5 2.5-6.8 6-11z"/></svg>
       </button>
+      <button class="icon-btn active collapsible-item" id="btn-trunk" title="灵动树干与树杈开关">
+        <svg viewBox="0 0 24 24"><path d="M12 22V8"/><path d="M12 15l-5-4"/><path d="M12 12l5-4"/><path d="M12 9l-3-4"/><path d="M9 22c1.5-1 4.5-1 6 0"/></svg>
+      </button>
       <button class="icon-btn" id="btn-collapse-left" title="收起/展开工具栏">
         <svg viewBox="0 0 24 24" id="collapse-chevron"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
@@ -999,8 +1002,11 @@
       <button class="circle-btn hide-in-cinema" id="btn-audio" title="八音盒氛围音乐开关">
         <svg viewBox="0 0 24 24" id="audio-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
       </button>
-      <button class="circle-btn active hide-in-cinema" id="btn-topper" title="树顶金星开关">
+      <button class="circle-btn active hide-in-cinema" id="btn-topper" title="树顶星轨皇冠开关">
         <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </button>
+      <button class="circle-btn hide-in-cinema" id="btn-showcase" title="一键电影级巡演模式 (自动变换形态与配色)">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
       </button>
     </div>
 
@@ -1012,6 +1018,7 @@
       <button class="palette-orb" data-palette="3" style="background: linear-gradient(135deg, #ea9d3e, #8a4318);" title="琥珀暖金 · Amber Hearth & Gold"></button>
       <button class="palette-orb" data-palette="4" style="background: linear-gradient(135deg, #3ad6c8, #6b63ff);" title="极光幽蓝 · Aurora Indigo & Cyan"></button>
       <button class="palette-orb" data-palette="5" style="background: linear-gradient(135deg, #2fb36d, #d8ea75);" title="翡翠森语 · Jade Forest & Sunlit"></button>
+      <button class="palette-orb" data-palette="7" style="background: linear-gradient(135deg, #7ee8fa, #eec0c6);" title="星钻闪耀 · Bling Diamond"></button>
       <div class="palette-divider"></div>
       <button class="palette-orb prismatic" data-palette="6" title="幻彩星云 · Prismatic Nebula">✦</button>
     </div>
@@ -1026,6 +1033,9 @@
       </button>
       <button class="right-round-btn glass-pill" id="btn-sparkle-burst" title="绽放金色星尘礼花">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+      </button>
+      <button class="right-round-btn glass-pill" id="btn-shake-tree" title="弹性摇晃整棵树">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c2-3 4-3 6 0s4 3 6 0 4-3 4 0"/><path d="M2 8c1.5-2 3-2 4.5 0"/><path d="M17.5 16c1.5 2 3 2 4.5 0"/></svg>
       </button>
     </div>
 
@@ -1073,6 +1083,9 @@
           </button>
           <button class="icon-btn" data-shape="ring" title="星环轨道形态">
             <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-22 12 12)"/><circle cx="12" cy="12" r="2.2"/></svg>
+          </button>
+          <button class="icon-btn" data-shape="vortex" title="银河漩涡形态">
+            <svg viewBox="0 0 24 24"><path d="M12 12c0-2 1.8-3.5 3.8-3.5 2.6 0 4.4 2.2 4.4 4.8 0 3.6-3.1 6.4-6.9 6.4-4.5 0-8.1-3.6-8.1-8.1 0-5.1 4.2-9.1 9.3-9.1"/></svg>
           </button>
         </div>
 
@@ -1223,6 +1236,14 @@
           bg: 'radial-gradient(circle at 50% 48%, #161022 0%, #08060e 56%, #030206 100%)',
           fog: 0x080610,
           prismatic: true
+        },
+        {
+          name: '星钻闪耀 · Bling Diamond',
+          primary: 0x9be7ff,
+          secondary: 0xffe49e,
+          accent: 0xffffff,
+          bg: 'radial-gradient(circle at 50% 45%, #11222c 0%, #070d14 58%, #03050a 100%)',
+          fog: 0x071018
         }
       ];
 
@@ -1244,12 +1265,15 @@
         glowLevel: 1.0,
         showRibbon: true,
         showFirefly: true,
+        showTrunk: true,
         showSnow: true,
         showTopper: true,
         autoRotate: true,
         cinemaMode: false,
         audioOn: false,
-        rimColor: '#ffdf9e'
+        rimColor: '#ffdf9e',
+        showcaseMode: false,
+        beatPulse: 0
       };
 
       const defaultWishes = [
@@ -1288,7 +1312,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.32;
       container.appendChild(renderer.domElement);
 
       // Built-in smooth damped Orbit Controller (zero external dependency)
@@ -1331,21 +1355,201 @@
         }
       };
 
+      // Elastic Tree Mouse-Follow Sway + Individual MaNan Doll Elastic Grab!
+      const treeSpring = {
+        bendX: 0,
+        bendZ: 0,
+        velX: 0,
+        velZ: 0,
+        targetBendX: 0,
+        targetBendZ: 0,
+        isGrabbing: false,
+        shakeImpulse: function (ix, iz) {
+          this.velX += ix;
+          this.velZ += iz;
+        }
+      };
+
+      const dollDrag = {
+        active: false,
+        slotIdx: -1,
+        plane: new THREE.Plane(),
+        hitPoint: new THREE.Vector3(),
+        startWorld: new THREE.Vector3()
+      };
+
+      // Glowing champagne elastic tether shown while pulling a MaNan doll
+      const tetherGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const tetherMat = new THREE.LineBasicMaterial({
+        color: 0xffe49e,
+        transparent: true,
+        opacity: 0.75
+      });
+      const tetherLine = new THREE.Line(tetherGeo, tetherMat);
+      tetherLine.visible = false;
+      treeRoot.add(tetherLine);
+
+      // Interactive chime pool (works even when background music loop is off!)
+      let chimeCtx = null;
+      const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+      function playPluckNote(normHeight) {
+        try {
+          if (!chimeCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) chimeCtx = new Ctx();
+          }
+          if (!chimeCtx) return;
+          if (chimeCtx.state === 'suspended') chimeCtx.resume();
+          const idx = Math.max(0, Math.min(PENTATONIC.length - 1, Math.floor(normHeight * PENTATONIC.length)));
+          const freq = PENTATONIC[idx];
+          const now = chimeCtx.currentTime;
+          const osc = chimeCtx.createOscillator();
+          const bell = chimeCtx.createOscillator();
+          const gain = chimeCtx.createGain();
+          osc.type = 'sine';
+          bell.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          bell.frequency.setValueAtTime(freq * 2.0, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.085, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+          const bellGain = chimeCtx.createGain();
+          bellGain.gain.setValueAtTime(0.22, now);
+          osc.connect(gain);
+          bell.connect(bellGain);
+          bellGain.connect(gain);
+          gain.connect(chimeCtx.destination);
+          osc.start(now);
+          bell.start(now);
+          osc.stop(now + 0.9);
+          bell.stop(now + 0.9);
+        } catch (err) {}
+      }
+
+      const camRightVec = new THREE.Vector3();
+      const camFwdVec = new THREE.Vector3();
+
       renderer.domElement.addEventListener('pointerdown', (e) => {
-        controls.isDragging = true;
         controls.lastX = e.clientX;
         controls.lastY = e.clientY;
+        const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+        const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+        const hits = raycaster.intersectObjects(instancedMeshes.filter(Boolean), false);
+
+        if (hits.length > 0 && e.button === 0) {
+          // Clicked a MaNan doll -> grab & pull THAT individual doll!
+          const h = hits[0];
+          const slotIdx = h.object.userData.slotMap && h.object.userData.slotMap[h.instanceId];
+          if (slotIdx !== undefined && modelSlots[slotIdx]) {
+            dollDrag.active = true;
+            dollDrag.slotIdx = slotIdx;
+            dollDrag.startWorld.copy(h.point);
+            camera.getWorldDirection(camFwdVec);
+            dollDrag.plane.setFromNormalAndCoplanarPoint(camFwdVec.clone().negate(), h.point);
+            renderer.domElement.style.cursor = 'grabbing';
+            modelSlots[slotIdx].bounceVel = 3.2;
+            playPluckNote(Math.max(0, Math.min(1, h.point.y / 8.0)));
+            return;
+          }
+        }
+        controls.isDragging = true;
       });
+
+      let lastSweepTime = 0;
+      let lastSweepKey = '';
+
       window.addEventListener('pointermove', (e) => {
-        if (!controls.isDragging) return;
         const dx = e.clientX - controls.lastX;
         const dy = e.clientY - controls.lastY;
         controls.lastX = e.clientX;
         controls.lastY = e.clientY;
-        controls.targetTheta -= dx * 0.0075;
-        controls.targetPhi -= dy * 0.0065;
+
+        const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+        const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        // 1. Pulling an individual MaNan doll out from the tree!
+        if (dollDrag.active && dollDrag.slotIdx >= 0) {
+          raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+          if (raycaster.ray.intersectPlane(dollDrag.plane, dollDrag.hitPoint)) {
+            const slot = modelSlots[dollDrag.slotIdx];
+            const localHit = treeRoot.worldToLocal(dollDrag.hitPoint.clone());
+            const delta = localHit.sub(slot.current);
+            // Elastic resistance cap (max pull 4.5 units)
+            if (delta.length() > 4.5) delta.setLength(4.5);
+            slot.dragTarget.copy(delta);
+            // Gently tug the whole tree slightly toward the pulled doll
+            treeSpring.targetBendX = Math.max(-0.55, Math.min(0.55, delta.x * 0.14));
+            treeSpring.targetBendZ = Math.max(-0.55, Math.min(0.55, delta.z * 0.14));
+          }
+          return;
+        }
+
+        // 2. Orbiting camera when dragging empty background
+        if (controls.isDragging) {
+          controls.targetTheta -= dx * 0.0075;
+          controls.targetPhi -= dy * 0.0065;
+          return;
+        }
+
+        // 3. Tree gently follows mouse movement & sways with cursor breeze!
+        camera.getWorldDirection(camFwdVec);
+        camFwdVec.y = 0;
+        camFwdVec.normalize();
+        camRightVec.crossVectors(camFwdVec, camera.up).normalize();
+        const swayMag = 0.45 * Math.max(0.4, state.sway);
+        treeSpring.targetBendX = (camRightVec.x * ndcX + camFwdVec.x * ndcY * 0.4) * swayMag;
+        treeSpring.targetBendZ = (camRightVec.z * ndcX + camFwdVec.z * ndcY * 0.4) * swayMag;
+
+        // Hover sweep over MaNan figurines -> gentle bounce + Musical Harp Chimes!
+        const nowMs = performance.now();
+        if (nowMs - lastSweepTime > 65 && instancedMeshes.length > 0) {
+          lastSweepTime = nowMs;
+          raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+          const hits = raycaster.intersectObjects(instancedMeshes.filter(Boolean), false);
+          if (hits.length > 0) {
+            const h = hits[0];
+            const key = h.object.userData.modelDef.id + ':' + h.instanceId;
+            if (key !== lastSweepKey) {
+              lastSweepKey = key;
+              const slotIdx = h.object.userData.slotMap && h.object.userData.slotMap[h.instanceId];
+              if (slotIdx !== undefined && modelSlots[slotIdx]) {
+                modelSlots[slotIdx].bounceVel = 2.4;
+              }
+              playPluckNote(Math.max(0, Math.min(1, h.point.y / 8.0)));
+              state.beatPulse = Math.max(state.beatPulse, 0.22);
+            }
+          } else {
+            lastSweepKey = '';
+          }
+        }
       });
-      window.addEventListener('pointerup', () => { controls.isDragging = false; });
+
+      window.addEventListener('pointerleave', () => {
+        if (!dollDrag.active) {
+          treeSpring.targetBendX = 0;
+          treeSpring.targetBendZ = 0;
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (dollDrag.active && dollDrag.slotIdx >= 0) {
+          const slot = modelSlots[dollDrag.slotIdx];
+          const pullDist = slot.dragOffset.length();
+          slot.dragTarget.set(0, 0, 0);
+          slot.bounceVel = 3.5;
+          if (pullDist > 0.35) {
+            const wp = treeRoot.localToWorld(slot.current.clone().add(slot.dragOffset));
+            triggerSparkleBurst(wp.x, wp.y, wp.z);
+            playPluckNote(Math.max(0, Math.min(1, wp.y / 8.0)));
+          }
+          dollDrag.active = false;
+          dollDrag.slotIdx = -1;
+          tetherLine.visible = false;
+          renderer.domElement.style.cursor = 'grab';
+        }
+        controls.isDragging = false;
+      });
       renderer.domElement.addEventListener('wheel', (e) => {
         e.preventDefault();
         controls.targetRadius += e.deltaY * 0.012;
@@ -1405,6 +1609,58 @@
 
       const glowTex = makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,235,190,0.55)', 'rgba(255,220,150,0)');
 
+      // Crisp 4-point Bling-Bling Diamond Cross-Star Glint Texture (✦)
+      function makeBlingStarTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const cx = 64, cy = 64;
+        // Soft radial halo
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 42);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.25, 'rgba(255,245,215,0.75)');
+        g.addColorStop(1, 'rgba(255,230,170,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        // Sharp 4-point needle rays
+        ctx.save();
+        ctx.translate(cx, cy);
+        for (let r = 0; r < 2; r++) {
+          ctx.rotate(r * Math.PI / 2);
+          const lg = ctx.createLinearGradient(-62, 0, 62, 0);
+          lg.addColorStop(0, 'rgba(255,255,255,0)');
+          lg.addColorStop(0.42, 'rgba(255,250,230,0.85)');
+          lg.addColorStop(0.5, 'rgba(255,255,255,1)');
+          lg.addColorStop(0.58, 'rgba(255,250,230,0.85)');
+          lg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(-62, 0);
+          ctx.quadraticCurveTo(0, -4.5, 62, 0);
+          ctx.quadraticCurveTo(0, 4.5, -62, 0);
+          ctx.fill();
+        }
+        // Subtle diagonal secondary rays
+        ctx.rotate(Math.PI / 4);
+        for (let r = 0; r < 2; r++) {
+          ctx.rotate(r * Math.PI / 2);
+          const lg2 = ctx.createLinearGradient(-34, 0, 34, 0);
+          lg2.addColorStop(0, 'rgba(255,255,255,0)');
+          lg2.addColorStop(0.5, 'rgba(255,255,255,0.75)');
+          lg2.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = lg2;
+          ctx.beginPath();
+          ctx.moveTo(-34, 0);
+          ctx.quadraticCurveTo(0, -2.5, 34, 0);
+          ctx.quadraticCurveTo(0, 2.5, -34, 0);
+          ctx.fill();
+        }
+        ctx.restore();
+        return new THREE.CanvasTexture(c);
+      }
+      const blingTex = makeBlingStarTexture();
+
       // Root group for scaling/swaying
       const treeRoot = new THREE.Group();
       scene.add(treeRoot);
@@ -1436,7 +1692,312 @@
       ring2.rotation.x = -Math.PI / 2;
       ring2.position.y = -0.19;
       baseGroup.add(ring2);
+
+      // Astronomical dial dashed ring + floor radial glow + expanding shockwave ripple
+      const dialGeo = new THREE.RingGeometry(4.15, 4.22, 48);
+      const dialMat = new THREE.MeshBasicMaterial({
+        color: 0xdfc084,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.22,
+        wireframe: true
+      });
+      const dialRing = new THREE.Mesh(dialGeo, dialMat);
+      dialRing.rotation.x = -Math.PI / 2;
+      dialRing.position.y = -0.2;
+      baseGroup.add(dialRing);
+
+      const floorGlowGeo = new THREE.PlaneGeometry(11.5, 11.5);
+      const floorGlowMat = new THREE.MeshBasicMaterial({
+        map: glowTex,
+        color: 0xe6c786,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const floorGlow = new THREE.Mesh(floorGlowGeo, floorGlowMat);
+      floorGlow.rotation.x = -Math.PI / 2;
+      floorGlow.position.y = -0.22;
+      baseGroup.add(floorGlow);
+
+      const rippleGeo = new THREE.RingGeometry(0.92, 1.0, 64);
+      const rippleMat = new THREE.MeshBasicMaterial({
+        color: 0xfff0c2,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const rippleMesh = new THREE.Mesh(rippleGeo, rippleMat);
+      rippleMesh.rotation.x = -Math.PI / 2;
+      rippleMesh.position.y = -0.16;
+      baseGroup.add(rippleMesh);
+      let rippleLife = 0;
+
+      function triggerRipple() {
+        rippleLife = 1.0;
+        rippleMesh.scale.setScalar(0.5);
+      }
+
       treeRoot.add(baseGroup);
+
+      // Deep-space twinkling starfield (1400 stars)
+      const STAR_COUNT = 1400;
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = new Float32Array(STAR_COUNT * 3);
+      for (let i = 0; i < STAR_COUNT; i++) {
+        const r = 28 + Math.random() * 52;
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        starPos[i * 3 + 1] = r * Math.cos(ph);
+        starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: glowTex,
+        color: 0xfff2d6,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const starField = new THREE.Points(starGeo, starMat);
+      scene.add(starField);
+
+      // Shimmering Moonlit Water Mirror Surface (波光粼粼 GLSL Shader)
+      const waterUniforms = {
+        uTime: { value: 0 },
+        uColor1: { value: new THREE.Color(0x3f6b54) },
+        uColor2: { value: new THREE.Color(0xe6c786) },
+        uAccent: { value: new THREE.Color(0xfff0c2) }
+      };
+      const waterGeo = new THREE.CircleGeometry(10.5, 72);
+      const waterMat = new THREE.ShaderMaterial({
+        uniforms: waterUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: [
+          'varying vec2 vUv;',
+          'varying vec3 vPos;',
+          'void main() {',
+          '  vUv = uv;',
+          '  vPos = position;',
+          '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform float uTime;',
+          'uniform vec3 uColor1;',
+          'uniform vec3 uColor2;',
+          'uniform vec3 uAccent;',
+          'varying vec2 vUv;',
+          'varying vec3 vPos;',
+          'void main() {',
+          '  float dist = length(vPos.xy);',
+          '  float radialFade = smoothstep(10.2, 1.2, dist);',
+          '  float ripple1 = sin(dist * 3.8 - uTime * 2.4) * 0.5 + 0.5;',
+          '  float ripple2 = sin(vPos.x * 2.6 + vPos.y * 2.1 + uTime * 1.9) * cos(vPos.x * 2.2 - vPos.y * 2.9 - uTime * 1.6);',
+          '  float glint = pow(max(0.0, ripple1 * 0.55 + ripple2 * 0.65), 5.0);',
+          '  float caustic = smoothstep(0.62, 0.95, sin(vPos.x * 4.5 + uTime * 1.3) * sin(vPos.y * 4.5 - uTime * 1.1) * 0.5 + 0.5);',
+          '  vec3 col = mix(uColor1, uColor2, ripple1 * 0.7) + uAccent * (glint * 1.45 + caustic * 0.55);',
+          '  float alpha = radialFade * (0.14 + glint * 0.62 + caustic * 0.22);',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}'
+        ].join('\n')
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = -0.21;
+      treeRoot.add(waterMesh);
+
+      // 14 Living Flapping Luminous Spirit Butterflies (灵光星蝶)
+      const butterflyGroup = new THREE.Group();
+      const butterflies = [];
+      const wingShape = new THREE.Shape();
+      wingShape.moveTo(0, 0);
+      wingShape.bezierCurveTo(0.14, 0.22, 0.34, 0.26, 0.32, 0.06);
+      wingShape.bezierCurveTo(0.3, -0.08, 0.16, -0.06, 0.12, -0.04);
+      wingShape.bezierCurveTo(0.22, -0.14, 0.24, -0.26, 0.1, -0.24);
+      wingShape.bezierCurveTo(0.02, -0.22, 0, -0.1, 0, 0);
+      const wingGeo = new THREE.ShapeGeometry(wingShape, 8);
+
+      const butterflyMat = new THREE.MeshBasicMaterial({
+        color: 0xfff0c2,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      for (let i = 0; i < 14; i++) {
+        const bf = new THREE.Group();
+        const leftWing = new THREE.Mesh(wingGeo, butterflyMat);
+        const rightWing = new THREE.Mesh(wingGeo, butterflyMat);
+        rightWing.scale.x = -1;
+        bf.add(leftWing);
+        bf.add(rightWing);
+        const coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.75,
+          blending: THREE.AdditiveBlending
+        }));
+        coreGlow.scale.set(0.45, 0.45, 1);
+        bf.add(coreGlow);
+
+        const s = 0.55 + (i % 4) * 0.16;
+        bf.scale.setScalar(s);
+        bf.userData = {
+          leftWing: leftWing,
+          rightWing: rightWing,
+          orbitR: 1.6 + (i % 5) * 0.68,
+          baseY: 0.9 + (i / 14) * 6.4,
+          speed: 0.35 + (i % 4) * 0.14,
+          phase: i * 1.37,
+          flapSpeed: 9.5 + (i % 3) * 2.4
+        };
+        butterflyGroup.add(bf);
+        butterflies.push(bf);
+      }
+      treeRoot.add(butterflyGroup);
+
+      // 180 Twirling Iridescent Floating Petals / Leaves (随风飞舞的浮光花瓣)
+      const PETAL_COUNT = 180;
+      const petalShape = new THREE.Shape();
+      petalShape.moveTo(0, 0.14);
+      petalShape.quadraticCurveTo(0.11, 0.04, 0, -0.14);
+      petalShape.quadraticCurveTo(-0.11, 0.04, 0, 0.14);
+      const petalGeo = new THREE.ShapeGeometry(petalShape, 6);
+      const petalMat = new THREE.MeshBasicMaterial({
+        color: 0xffe8c8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const petalInstanced = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
+      const petalData = [];
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        petalData.push({
+          angle: Math.random() * Math.PI * 2,
+          radius: 1.1 + Math.random() * 5.2,
+          y: Math.random() * 8.6,
+          vy: 0.008 + Math.random() * 0.015,
+          vAng: 0.004 + Math.random() * 0.009,
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.55 + Math.random() * 0.85
+        });
+      }
+      treeRoot.add(petalInstanced);
+
+      // 120 Crisp Flashing Bling-Bling Diamond Star Glints (✦) across the tree
+      const BLING_COUNT = 120;
+      const blingSprites = [];
+      for (let i = 0; i < BLING_COUNT; i++) {
+        const u = Math.random();
+        const h = 0.35 + u * 7.5;
+        const r = (1 - u * 0.9) * 3.3 + 0.25 + (Math.random() - 0.5) * 0.45;
+        const ang = Math.random() * Math.PI * 2;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: blingTex,
+          color: i % 3 === 0 ? 0xffffff : 0xfff0be,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        const bx = Math.cos(ang) * r;
+        const bz = Math.sin(ang) * r;
+        sp.position.set(bx, h, bz);
+        sp.userData = {
+          basePos: new THREE.Vector3(bx, h, bz),
+          scatterPos: new THREE.Vector3(bx * 2.8, h + (Math.random() - 0.5) * 4.5, bz * 2.8),
+          speed: 0.85 + Math.random() * 1.35,
+          phase: Math.random() * Math.PI * 2,
+          maxSize: 0.45 + Math.random() * 0.72
+        };
+        treeRoot.add(sp);
+        blingSprites.push(sp);
+      }
+
+      // 32 Faceted Spinning Crystal Diamond Ornaments
+      const DIAMOND_COUNT = 32;
+      const diamondGeo = new THREE.OctahedronGeometry(0.16, 0);
+      const diamondMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffe2a0,
+        emissiveIntensity: 0.65,
+        metalness: 0.92,
+        roughness: 0.08,
+        flatShading: true
+      });
+      const diamondInstanced = new THREE.InstancedMesh(diamondGeo, diamondMat, DIAMOND_COUNT);
+      const diamondSlots = [];
+      for (let i = 0; i < DIAMOND_COUNT; i++) {
+        const t = (i + 0.5) / DIAMOND_COUNT;
+        const h = 0.7 + t * 6.4;
+        const r = (1 - t * 0.88) * 2.85 + 0.35;
+        const ang = i * 2.399963229728653 + 1.15;
+        diamondSlots.push({
+          base: new THREE.Vector3(Math.cos(ang) * r, h, Math.sin(ang) * r),
+          scatter: new THREE.Vector3(Math.cos(ang) * (r + 5.5), h + (Math.random() - 0.5) * 4, Math.sin(ang) * (r + 5.5)),
+          phase: i * 0.9
+        });
+      }
+      treeRoot.add(diamondInstanced);
+
+      // Flowing Silk Aurora Curtain (Custom GLSL Shader)
+      const auroraUniforms = {
+        uTime: { value: 0 },
+        uColor1: { value: new THREE.Color(0x3f6b54) },
+        uColor2: { value: new THREE.Color(0xe6c786) }
+      };
+      const auroraGeo = new THREE.PlaneGeometry(46, 20, 48, 16);
+      const auroraMat = new THREE.ShaderMaterial({
+        uniforms: auroraUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader: [
+          'uniform float uTime;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  vUv = uv;',
+          '  vec3 p = position;',
+          '  float wave = sin(p.x * 0.22 + uTime * 0.55) * 1.4 + cos(p.x * 0.12 - uTime * 0.35) * 1.0;',
+          '  p.z += wave;',
+          '  p.y += sin(p.x * 0.18 + uTime * 0.4) * 0.65;',
+          '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform float uTime;',
+          'uniform vec3 uColor1;',
+          'uniform vec3 uColor2;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  float band = sin(vUv.x * 12.0 + uTime * 0.8) * 0.5 + 0.5;',
+          '  float band2 = cos(vUv.x * 7.0 - uTime * 0.5 + vUv.y * 3.0) * 0.5 + 0.5;',
+          '  float vFade = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.2, vUv.y);',
+          '  float hFade = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x);',
+          '  vec3 col = mix(uColor1, uColor2, band * 0.65 + band2 * 0.35);',
+          '  float alpha = vFade * hFade * (0.08 + 0.12 * band * band2);',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}'
+        ].join('\n')
+      });
+      const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+      auroraMesh.position.set(0, 7.5, -18);
+      scene.add(auroraMesh);
 
       // ==========================================
       // 4. Tree Core Stardust Particles (2600 pts)
@@ -1531,6 +2092,14 @@
           x = rx;
           y = 3.9 + rz * Math.sin(tilt) + minorR;
           z = rz * Math.cos(tilt);
+        } else if (shape === 'vortex') {
+          const arm = idx % 3;
+          const spiralT = Math.pow(u, 0.78);
+          const r = 0.45 + spiralT * 4.2;
+          const ang = spiralT * Math.PI * 6.5 + (arm / 3) * Math.PI * 2 + (v - 0.5) * 0.55;
+          x = Math.cos(ang) * r;
+          y = 0.4 + spiralT * 7.2 + Math.sin(ang * 2.0) * 0.25;
+          z = Math.sin(ang) * r;
         }
         return [x, y, z];
       }
@@ -1571,14 +2140,454 @@
 
         // Update ribbon, topper, rings, fog, background
         ribbonMat.color.setHex(pal.secondary);
+        ribbonMat2.color.setHex(pal.accent);
         topperMat.color.setHex(pal.accent);
         topperMat.emissive.setHex(pal.secondary);
+        haloRingMat1.color.setHex(pal.secondary);
+        haloRingMat2.color.setHex(pal.accent);
+        beamMat.color.setHex(pal.secondary);
         ringMat1.color.setHex(pal.secondary);
         ringMat2.color.setHex(pal.primary);
+        dialMat.color.setHex(pal.secondary);
+        floorGlowMat.color.setHex(pal.secondary);
+        rippleMat.color.setHex(pal.accent);
+        auroraUniforms.uColor1.value.setHex(pal.primary);
+        auroraUniforms.uColor2.value.setHex(pal.secondary);
+        cometSprites.forEach((sp) => sp.material.color.setHex(pal.accent));
+        trunkMat.emissive.setHex(pal.secondary);
+        foliageMat.emissive.setHex(pal.primary);
+        updateLeafPaletteColors(pal);
+        veinMat.color.setHex(pal.secondary);
+        branchBuds.forEach((b, idx) => b.material.color.setHex(idx % 2 === 0 ? pal.accent : pal.secondary));
+        waterUniforms.uColor1.value.setHex(pal.primary);
+        waterUniforms.uColor2.value.setHex(pal.secondary);
+        waterUniforms.uAccent.value.setHex(pal.accent);
+        butterflyMat.color.setHex(pal.accent);
+        petalMat.color.setHex(pal.secondary);
+        diamondMat.emissive.setHex(pal.secondary);
+        blingSprites.forEach((sp, idx) => sp.material.color.setHex(idx % 3 === 0 ? 0xffffff : pal.accent));
         scene.fog.color.setHex(pal.fog);
         document.body.style.background = pal.bg;
         document.getElementById('palette-subtitle').textContent = pal.name;
       }
+
+      // ==========================================
+      // 4.5. Living Sculpted Trunk, Roots & Branches
+      // ==========================================
+      const trunkGroup = new THREE.Group();
+      // Procedural High-Detail Bark PBR Textures (Albedo + Bump + Glowing Fissure Emissive)
+      function makeBarkTextures() {
+        const w = 512, h = 512;
+        const cAlb = document.createElement('canvas'); cAlb.width = w; cAlb.height = h;
+        const ctxA = cAlb.getContext('2d');
+        const cBmp = document.createElement('canvas'); cBmp.width = w; cBmp.height = h;
+        const ctxB = cBmp.getContext('2d');
+        const cEms = document.createElement('canvas'); cEms.width = w; cEms.height = h;
+        const ctxE = cEms.getContext('2d');
+
+        // Base rich walnut-espresso wood tone
+        ctxA.fillStyle = '#3a2315';
+        ctxA.fillRect(0, 0, w, h);
+        ctxB.fillStyle = '#707070';
+        ctxB.fillRect(0, 0, w, h);
+        ctxE.fillStyle = '#000000';
+        ctxE.fillRect(0, 0, w, h);
+
+        // Layered fibrous bark plates & dark crevices (running along U = tubular axis)
+        for (let i = 0; i < 240; i++) {
+          const y = Math.random() * h;
+          const x = Math.random() * w;
+          const len = 65 + Math.random() * 190;
+          const thick = 3 + Math.random() * 11;
+          const isDark = i % 3 === 0;
+
+          ctxA.strokeStyle = isDark ? 'rgba(22, 11, 6, 0.72)' : (i % 5 === 0 ? 'rgba(116, 78, 46, 0.52)' : 'rgba(84, 52, 30, 0.58)');
+          ctxA.lineWidth = thick;
+          ctxA.lineCap = 'round';
+          ctxA.beginPath();
+          ctxA.moveTo(x, y);
+          ctxA.bezierCurveTo(x + len * 0.35, y + (Math.random() - 0.5) * 14, x + len * 0.7, y + (Math.random() - 0.5) * 14, x + len, y + (Math.random() - 0.5) * 8);
+          ctxA.stroke();
+
+          ctxB.strokeStyle = isDark ? 'rgba(18, 18, 18, 0.85)' : 'rgba(225, 225, 225, 0.65)';
+          ctxB.lineWidth = thick;
+          ctxB.lineCap = 'round';
+          ctxB.beginPath();
+          ctxB.moveTo(x, y);
+          ctxB.bezierCurveTo(x + len * 0.35, y + (Math.random() - 0.5) * 14, x + len * 0.7, y + (Math.random() - 0.5) * 14, x + len, y + (Math.random() - 0.5) * 8);
+          ctxB.stroke();
+
+          // Subtle golden glowing sap cracks in deep crevices
+          if (i % 14 === 0) {
+            ctxE.strokeStyle = 'rgba(255, 212, 128, 0.65)';
+            ctxE.lineWidth = 1.6;
+            ctxE.beginPath();
+            ctxE.moveTo(x, y);
+            ctxE.bezierCurveTo(x + len * 0.35, y + (Math.random() - 0.5) * 10, x + len * 0.7, y + (Math.random() - 0.5) * 10, x + len, y);
+            ctxE.stroke();
+          }
+        }
+
+        // Fine wood-grain micro-striations + warm highlight flecks
+        for (let i = 0; i < 600; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const len = 18 + Math.random() * 55;
+          ctxA.fillStyle = i % 4 === 0 ? 'rgba(155, 112, 68, 0.28)' : 'rgba(30, 16, 8, 0.35)';
+          ctxA.fillRect(x, y, len, 1.5);
+          ctxB.fillStyle = i % 4 === 0 ? 'rgba(240, 240, 240, 0.3)' : 'rgba(30, 30, 30, 0.35)';
+          ctxB.fillRect(x, y, len, 1.5);
+        }
+
+        const wrapTex = (canvas, isSRGB) => {
+          const t = new THREE.CanvasTexture(canvas);
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(5, 2);
+          if (isSRGB) t.encoding = THREE.sRGBEncoding;
+          return t;
+        };
+        return {
+          map: wrapTex(cAlb, true),
+          bumpMap: wrapTex(cBmp, false),
+          emissiveMap: wrapTex(cEms, true)
+        };
+      }
+
+      // Crisp Veined Single-Leaf Texture (Opaque Solid 3D Blade, Zero Haziness)
+      function makeSingleLeafTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 256, 0, 0);
+        g.addColorStop(0, '#1e4633');
+        g.addColorStop(0.45, '#3b7d5b');
+        g.addColorStop(0.82, '#86ba8a');
+        g.addColorStop(1, '#f7dfa0');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 256);
+        // Crisp central midrib vein
+        ctx.strokeStyle = 'rgba(255, 240, 195, 0.65)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(64, 252); ctx.lineTo(64, 14); ctx.stroke();
+        // Delicate lateral veins
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255, 240, 195, 0.35)';
+        for (let i = 1; i <= 7; i++) {
+          const y = 230 - i * 27;
+          ctx.beginPath(); ctx.moveTo(64, y); ctx.quadraticCurveTo(36, y - 10, 10, y - 24); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(64, y); ctx.quadraticCurveTo(92, y - 10, 118, y - 24); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // Sculpted 3D Curved Individual Leaf Blade Geometry (with V-fold & graceful arch)
+      function createSculptedLeafGeometry() {
+        const segLen = 5;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+        const widthProfile = [0.02, 0.12, 0.16, 0.13, 0.065, 0.0];
+        const lengthTotal = 0.44;
+        for (let i = 0; i <= segLen; i++) {
+          const t = i / segLen;
+          const z = t * lengthTotal;
+          const archY = Math.sin(t * Math.PI) * 0.065 - t * t * 0.05;
+          const hw = widthProfile[i];
+          const vFold = hw * 0.28; // crisp V-crease along midrib
+          // Left edge, Center midrib, Right edge
+          positions.push(-hw, archY + vFold, z);
+          positions.push(0, archY, z);
+          positions.push(hw, archY + vFold, z);
+          uvs.push(0, t, 0.5, t, 1, t);
+        }
+        for (let i = 0; i < segLen; i++) {
+          const r0 = i * 3;
+          const r1 = (i + 1) * 3;
+          indices.push(r0, r1, r0 + 1, r0 + 1, r1, r1 + 1);
+          indices.push(r0 + 1, r1 + 1, r0 + 2, r0 + 2, r1 + 1, r1 + 2);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const barkTex = makeBarkTextures();
+      const leafTex = makeSingleLeafTexture();
+      const leafBladeGeo = createSculptedLeafGeometry();
+
+      const trunkMat = new THREE.MeshStandardMaterial({
+        map: barkTex.map,
+        bumpMap: barkTex.bumpMap,
+        bumpScale: 0.16,
+        emissive: 0xffd27a,
+        emissiveMap: barkTex.emissiveMap,
+        emissiveIntensity: 0.75,
+        metalness: 0.18,
+        roughness: 0.78
+      });
+
+      const foliageMat = new THREE.MeshStandardMaterial({
+        map: leafTex,
+        color: 0xffffff,
+        emissive: 0x2f5a44,
+        emissiveIntensity: 0.28,
+        roughness: 0.34,
+        metalness: 0.18,
+        side: THREE.DoubleSide
+      });
+      const veinMat = new THREE.MeshBasicMaterial({
+        color: 0xe6c786,
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      // Helper to build a smoothly tapered curved branch/trunk geometry
+      function createTaperedTube(curve, tubularSegs, radialSegs, rStart, rEnd, ridgeAmp) {
+        const geo = new THREE.TubeGeometry(curve, tubularSegs, 1, radialSegs, false);
+        const pos = geo.attributes.position;
+        const frames = curve.computeFrenetFrames(tubularSegs, false);
+        const v = new THREE.Vector3();
+        for (let i = 0; i <= tubularSegs; i++) {
+          const t = i / tubularSegs;
+          const pt = curve.getPointAt(t);
+          const N = frames.normals[i];
+          const B = frames.binormals[i];
+          // Smooth exponential taper
+          const baseR = rStart * Math.pow(1 - t, 0.78) + rEnd * Math.pow(t, 0.78);
+          for (let j = 0; j <= radialSegs; j++) {
+            const idx = i * (radialSegs + 1) + j;
+            const ang = (j / radialSegs) * Math.PI * 2;
+            const ridge = ridgeAmp ? (1 + ridgeAmp * Math.sin(ang * 5 + t * 8) * (1 - t * 0.6)) : 1;
+            const r = baseR * ridge;
+            const sin = Math.sin(ang);
+            const cos = -Math.cos(ang);
+            v.x = pt.x + r * (cos * N.x + sin * B.x);
+            v.y = pt.y + r * (cos * N.y + sin * B.y);
+            v.z = pt.z + r * (cos * N.z + sin * B.z);
+            pos.setXYZ(idx, v.x, v.y, v.z);
+          }
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      // Main sinuous S-curve trunk
+      const trunkCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.0, -0.2, 0.0),
+        new THREE.Vector3(0.14, 1.5, 0.08),
+        new THREE.Vector3(-0.12, 3.4, -0.1),
+        new THREE.Vector3(0.09, 5.4, 0.07),
+        new THREE.Vector3(-0.04, 6.8, -0.03),
+        new THREE.Vector3(0.0, 7.75, 0.0)
+      ]);
+      const mainTrunkMesh = new THREE.Mesh(
+        createTaperedTube(trunkCurve, 44, 12, 0.42, 0.045, 0.08),
+        trunkMat
+      );
+      trunkGroup.add(mainTrunkMesh);
+
+      // Luminous golden sap vein spiraling up the trunk
+      const veinPts = [];
+      for (let i = 0; i <= 48; i++) {
+        const t = i / 48;
+        const c = trunkCurve.getPointAt(t);
+        const r = (0.43 * Math.pow(1 - t, 0.78) + 0.05) * 1.04;
+        const a = t * Math.PI * 7;
+        veinPts.push(new THREE.Vector3(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r));
+      }
+      const veinGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(veinPts), 72, 0.014, 5, false);
+      const veinMesh = new THREE.Mesh(veinGeo, veinMat);
+      trunkGroup.add(veinMesh);
+
+      // 5 Graceful twisting roots gripping the luminous pedestal
+      for (let rIdx = 0; rIdx < 5; rIdx++) {
+        const ang = (rIdx / 5) * Math.PI * 2 + 0.25;
+        const twist = 0.35;
+        const rootCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(Math.cos(ang) * 0.14, 0.55, Math.sin(ang) * 0.14),
+          new THREE.Vector3(Math.cos(ang + twist * 0.4) * 0.65, 0.06, Math.sin(ang + twist * 0.4) * 0.65),
+          new THREE.Vector3(Math.cos(ang + twist * 0.8) * 1.35, -0.12, Math.sin(ang + twist * 0.8) * 1.35),
+          new THREE.Vector3(Math.cos(ang + twist) * 1.95, -0.19, Math.sin(ang + twist) * 1.95)
+        ]);
+        const rootMesh = new THREE.Mesh(createTaperedTube(rootCurve, 18, 7, 0.16, 0.025, 0.05), trunkMat);
+        trunkGroup.add(rootMesh);
+      }
+
+      // 18 Spiraling graceful boughs + forked secondary twigs + glowing tips
+      const branchPivots = [];
+      const branchBuds = [];
+      const goldenAng = 2.399963229728653;
+      const BRANCH_COUNT = 18;
+
+      for (let b = 0; b < BRANCH_COUNT; b++) {
+        const t = 0.12 + (b / (BRANCH_COUNT - 1)) * 0.77;
+        const origin = trunkCurve.getPointAt(t);
+        const ang = b * goldenAng + 0.4;
+        const len = (1 - t * 0.86) * 3.15 + 0.38;
+        const rBase = (1 - t * 0.72) * 0.125 + 0.028;
+
+        const pivot = new THREE.Group();
+        pivot.position.copy(origin);
+        pivot.userData.baseRotY = ang;
+        pivot.userData.phase = b * 0.72;
+        pivot.rotation.y = ang;
+
+        // Primary graceful sweeping branch (dips slightly then curls upward at tip)
+        const bCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(len * 0.36, -0.14 * (1 - t * 0.5), 0.12 * Math.sin(b)),
+          new THREE.Vector3(len * 0.74, 0.08, -0.08 * Math.cos(b)),
+          new THREE.Vector3(len, 0.32 + t * 0.16, 0.05 * Math.sin(b * 2))
+        ]);
+        const bMesh = new THREE.Mesh(createTaperedTube(bCurve, 16, 6, rBase, 0.014, 0), trunkMat);
+        pivot.add(bMesh);
+
+        // Luminous tip blossom orb
+        const tipPt = bCurve.getPointAt(1);
+        const bud = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xfff0c2,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending
+        }));
+        bud.position.copy(tipPt);
+        bud.scale.set(0.36, 0.36, 1);
+        pivot.add(bud);
+        branchBuds.push(bud);
+
+        // Forked secondary twig branching off midway
+        const forkStart = bCurve.getPointAt(0.48);
+        const sideSign = b % 2 === 0 ? 1 : -1;
+        const twigLen = len * 0.48;
+        const twigCurve = new THREE.CatmullRomCurve3([
+          forkStart.clone(),
+          new THREE.Vector3(forkStart.x + twigLen * 0.45, forkStart.y + 0.12, forkStart.z + sideSign * twigLen * 0.42),
+          new THREE.Vector3(forkStart.x + twigLen * 0.88, forkStart.y + 0.34, forkStart.z + sideSign * twigLen * 0.68)
+        ]);
+        const twigMesh = new THREE.Mesh(createTaperedTube(twigCurve, 10, 5, rBase * 0.52, 0.01, 0), trunkMat);
+        pivot.add(twigMesh);
+
+        const twigTip = twigCurve.getPointAt(1);
+        const twigBud = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xe6c786,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending
+        }));
+        twigBud.position.copy(twigTip);
+        twigBud.scale.set(0.24, 0.24, 1);
+        pivot.add(twigBud);
+        branchBuds.push(twigBud);
+
+        // Store curve references for crisp individual 3D leaves
+        pivot.userData.bCurve = bCurve;
+        pivot.userData.twigCurve = twigCurve;
+        pivot.userData.heightT = t;
+
+        trunkGroup.add(pivot);
+        branchPivots.push(pivot);
+      }
+
+      // Build ~920 Individual Sculpted 3D Leaves (一片一片的立体叶片) in 1 InstancedMesh!
+      const leafSlots = [];
+      branchPivots.forEach((bp, bIdx) => {
+        const bCurve = bp.userData.bCurve;
+        const twigCurve = bp.userData.twigCurve;
+        const hT = bp.userData.heightT;
+        const cosY = Math.cos(bp.userData.baseRotY);
+        const sinY = Math.sin(bp.userData.baseRotY);
+
+        function addLeafOnLocalPt(localPt, scaleBase, spread) {
+          // Convert local branch point into trunkGroup space
+          const wx = bp.position.x + localPt.x * cosY + localPt.z * sinY;
+          const wy = bp.position.y + localPt.y;
+          const wz = bp.position.z - localPt.x * sinY + localPt.z * cosY;
+          const radialAng = Math.atan2(wx, wz);
+          leafSlots.push({
+            pos: new THREE.Vector3(
+              wx + (Math.random() - 0.5) * spread,
+              wy + (Math.random() - 0.5) * spread * 0.6,
+              wz + (Math.random() - 0.5) * spread
+            ),
+            rotX: -0.35 + (Math.random() - 0.5) * 0.85,
+            rotY: radialAng + (Math.random() - 0.5) * 2.1,
+            rotZ: (Math.random() - 0.5) * 0.9,
+            scale: scaleBase * (0.72 + Math.random() * 0.65),
+            phase: Math.random() * Math.PI * 2,
+            toneMix: Math.random(),
+            branchIdx: bIdx
+          });
+        }
+
+        // Primary branch leaves (34 crisp individual leaves per branch)
+        const countMain = 34;
+        for (let k = 0; k < countMain; k++) {
+          const u = 0.22 + (k / (countMain - 1)) * 0.78;
+          const pt = bCurve.getPointAt(u);
+          addLeafOnLocalPt(pt, (1 - hT * 0.32) * (0.85 + u * 0.28), 0.24);
+        }
+        // Secondary forked twig leaves (16 crisp individual leaves per twig)
+        const countTwig = 16;
+        for (let k = 0; k < countTwig; k++) {
+          const u = 0.15 + (k / (countTwig - 1)) * 0.85;
+          const pt = twigCurve.getPointAt(u);
+          addLeafOnLocalPt(pt, (1 - hT * 0.35) * 0.82, 0.18);
+        }
+      });
+
+      // Add 20 crown-tip individual leaves near top of trunk
+      for (let k = 0; k < 20; k++) {
+        const u = 0.86 + (k / 19) * 0.12;
+        const pt = trunkCurve.getPointAt(u);
+        const a = k * 2.39996;
+        leafSlots.push({
+          pos: new THREE.Vector3(pt.x + Math.cos(a) * 0.22, pt.y, pt.z + Math.sin(a) * 0.22),
+          rotX: -0.45 + (Math.random() - 0.5) * 0.4,
+          rotY: a,
+          rotZ: (Math.random() - 0.5) * 0.5,
+          scale: 0.65 + Math.random() * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          toneMix: Math.random(),
+          branchIdx: -1
+        });
+      }
+
+      const leafInstanced = new THREE.InstancedMesh(leafBladeGeo, foliageMat, leafSlots.length);
+      leafInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      trunkGroup.add(leafInstanced);
+
+      function updateLeafPaletteColors(pal) {
+        const c1 = new THREE.Color(pal.primary);
+        const c2 = new THREE.Color(pal.secondary);
+        const c3 = new THREE.Color(pal.accent);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < leafSlots.length; i++) {
+          const m = leafSlots[i].toneMix;
+          if (pal.prismatic) {
+            tmp.setHSL((m + i * 0.007) % 1, 0.8, 0.66);
+          } else if (m > 0.84) {
+            tmp.copy(c3);
+          } else if (m > 0.45) {
+            tmp.copy(c1).lerp(c2, (m - 0.45) / 0.39);
+          } else {
+            tmp.copy(c1).multiplyScalar(0.75 + m * 0.8);
+          }
+          leafInstanced.setColorAt(i, tmp);
+        }
+        if (leafInstanced.instanceColor) leafInstanced.instanceColor.needsUpdate = true;
+      }
+
+      treeRoot.add(trunkGroup);
 
       // ==========================================
       // 5. Champagne Spiral Ribbon
@@ -1600,6 +2609,40 @@
       });
       const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
       treeRoot.add(ribbonMesh);
+
+      // Counter-spiral secondary silk ribbon
+      const ribbonPts2 = [];
+      for (let i = 0; i <= 140; i++) {
+        const t = i / 140;
+        const angle = -t * Math.PI * 8 + Math.PI;
+        const r = (1 - t) * 3.48 + 0.2;
+        const y = t * 7.45 + 0.3;
+        ribbonPts2.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+      }
+      const ribbonCurve2 = new THREE.CatmullRomCurve3(ribbonPts2);
+      const ribbonGeo2 = new THREE.TubeGeometry(ribbonCurve2, 160, 0.02, 6, false);
+      const ribbonMat2 = new THREE.MeshBasicMaterial({
+        color: 0xfff0c2,
+        transparent: true,
+        opacity: 0.45
+      });
+      const ribbonMesh2 = new THREE.Mesh(ribbonGeo2, ribbonMat2);
+      treeRoot.add(ribbonMesh2);
+
+      // 6 Orbiting Golden Comets racing along the spiral
+      const cometSprites = [];
+      for (let i = 0; i < 6; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xfff0c2,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending
+        }));
+        sp.scale.set(0.75, 0.75, 1);
+        treeRoot.add(sp);
+        cometSprites.push(sp);
+      }
 
       // ==========================================
       // 6. 3D Star Topper
@@ -1641,6 +2684,35 @@
       }));
       topperHalo.scale.set(2.4, 2.4, 1);
       topperGroup.add(topperHalo);
+
+      // Dual intersecting astrolabe halo rings around topper
+      const haloRingGeo1 = new THREE.TorusGeometry(0.92, 0.018, 12, 64);
+      const haloRingMat1 = new THREE.MeshBasicMaterial({ color: 0xe6c786, transparent: true, opacity: 0.72 });
+      const haloRing1 = new THREE.Mesh(haloRingGeo1, haloRingMat1);
+      haloRing1.rotation.x = Math.PI * 0.35;
+      topperGroup.add(haloRing1);
+
+      const haloRingGeo2 = new THREE.TorusGeometry(1.16, 0.014, 12, 64);
+      const haloRingMat2 = new THREE.MeshBasicMaterial({ color: 0xfff0c2, transparent: true, opacity: 0.48 });
+      const haloRing2 = new THREE.Mesh(haloRingGeo2, haloRingMat2);
+      haloRing2.rotation.y = Math.PI * 0.4;
+      haloRing2.rotation.x = -Math.PI * 0.3;
+      topperGroup.add(haloRing2);
+
+      // Volumetric descending light pillar cone
+      const beamGeo = new THREE.ConeGeometry(3.6, 8.6, 32, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xe6c786,
+        transparent: true,
+        opacity: 0.075,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+      beamMesh.position.y = -4.3;
+      topperGroup.add(beamMesh);
+
       topperGroup.position.set(0, 8.15, 0);
       treeRoot.add(topperGroup);
 
@@ -1691,14 +2763,18 @@
       scene.add(burstPoints);
       let burstLife = 0;
 
-      function triggerSparkleBurst() {
+      function triggerSparkleBurst(ox, oy, oz) {
         burstLife = 1.0;
+        triggerRipple();
         const pal = PALETTES[state.paletteIndex];
         burstMat.color.setHex(pal.accent);
+        const cx = ox !== undefined ? ox : 0;
+        const cy = oy !== undefined ? oy : 4.2;
+        const cz = oz !== undefined ? oz : 0;
         for (let i = 0; i < BURST_COUNT; i++) {
-          burstPos[i * 3] = 0;
-          burstPos[i * 3 + 1] = 4.2;
-          burstPos[i * 3 + 2] = 0;
+          burstPos[i * 3] = cx;
+          burstPos[i * 3 + 1] = cy;
+          burstPos[i * 3 + 2] = cz;
           const th = Math.random() * Math.PI * 2;
           const ph = Math.acos(2 * Math.random() - 1);
           const spd = 0.07 + Math.random() * 0.18;
@@ -1816,7 +2892,12 @@
           ),
           baseRotY: 0,
           phase: Math.random() * Math.PI * 2,
-          scaleJitter: 0.88 + (i % 5) * 0.06
+          scaleJitter: 0.88 + (i % 5) * 0.06,
+          bounce: 0,
+          bounceVel: 0,
+          dragOffset: new THREE.Vector3(),
+          dragVel: new THREE.Vector3(),
+          dragTarget: new THREE.Vector3()
         });
       }
 
@@ -1898,6 +2979,14 @@
             x = rx;
             y = 3.9 + rz * Math.sin(tilt);
             z = rz * Math.cos(tilt);
+            rotY = Math.atan2(x, z);
+          } else if (state.shape === 'vortex') {
+            const arm = i % 3;
+            const r = 0.75 + t * 3.8;
+            const ang = t * Math.PI * 6.5 + (arm / 3) * Math.PI * 2;
+            x = Math.cos(ang) * r;
+            y = 0.65 + t * 6.6;
+            z = Math.sin(ang) * r;
             rotY = Math.atan2(x, z);
           }
 
@@ -2016,7 +3105,15 @@
         if (hits.length > 0) {
           const hitDef = hits[0].object.userData.modelDef;
           if (hitDef) {
-            showToast('✨ 点击了：' + hitDef.name + ' (' + hitDef.tag + ')');
+            const p = hits[0].point;
+            const slotIdx = hits[0].object.userData.slotMap && hits[0].object.userData.slotMap[hits[0].instanceId];
+            if (slotIdx !== undefined && modelSlots[slotIdx]) {
+              modelSlots[slotIdx].bounceVel = 3.6;
+            }
+            triggerSparkleBurst(p.x, p.y, p.z);
+            state.beatPulse = 0.85;
+            playPluckNote(Math.max(0, Math.min(1, p.y / 8.0)));
+            showToast('✨ 点亮了：' + hitDef.name + ' (' + hitDef.tag + ')');
           }
         }
       });
@@ -2026,23 +3123,49 @@
       // ==========================================
       let audioCtx = null;
       let musicTimer = null;
-      const musicNotes = [523.25, 659.25, 783.99, 1046.5, 880.0, 783.99, 659.25, 587.33, 659.25, 783.99, 987.77, 783.99];
+      const musicNotes = [
+        [523.25, 261.63], [659.25, 0], [783.99, 329.63], [1046.5, 0],
+        [880.0, 220.0], [783.99, 0], [659.25, 261.63], [587.33, 0],
+        [659.25, 196.0], [783.99, 0], [987.77, 246.94], [1174.66, 0]
+      ];
       let noteStep = 0;
 
-      function playChime(freq) {
-        if (!audioCtx || !state.audioOn) return;
+      function playChime(freq, vol) {
+        if (!audioCtx || !state.audioOn || !freq) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
+        overtone.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now);
+        overtone.frequency.setValueAtTime(freq * 2, now);
+        const peak = vol || 0.055;
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+        const ovGain = audioCtx.createGain();
+        ovGain.gain.setValueAtTime(0.18, now);
         osc.connect(gain);
+        overtone.connect(ovGain);
+        ovGain.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 2.0);
+        overtone.start(now);
+        osc.stop(now + 2.2);
+        overtone.stop(now + 2.2);
+      }
+
+      function playStepChord() {
+        const pair = musicNotes[noteStep % musicNotes.length];
+        playChime(pair[0], 0.052);
+        if (pair[1]) {
+          playChime(pair[1], 0.032);
+          state.beatPulse = 1.0;
+        } else {
+          state.beatPulse = 0.45;
+        }
+        noteStep++;
       }
 
       function toggleAudio() {
@@ -2058,13 +3181,9 @@
           }
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
           icon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-          playChime(musicNotes[noteStep % musicNotes.length]);
-          noteStep++;
+          playStepChord();
           clearInterval(musicTimer);
-          musicTimer = setInterval(() => {
-            playChime(musicNotes[noteStep % musicNotes.length]);
-            noteStep++;
-          }, 920);
+          musicTimer = setInterval(playStepChord, 680);
           showToast('八音盒氛围音效已开启');
         } else {
           clearInterval(musicTimer);
@@ -2179,6 +3298,12 @@
         treeParticles.visible = state.showFirefly;
       });
 
+      document.getElementById('btn-trunk').addEventListener('click', (e) => {
+        state.showTrunk = !state.showTrunk;
+        e.currentTarget.classList.toggle('active', state.showTrunk);
+        showToast(state.showTrunk ? '🌳 灵动树干与树杈已开启' : '已隐藏树干与树杈');
+      });
+
       document.getElementById('btn-collapse-left').addEventListener('click', () => {
         const bar = document.getElementById('top-left-bar');
         const collapsed = bar.classList.toggle('collapsed');
@@ -2261,6 +3386,31 @@
         topGlowLight.visible = state.showTopper;
       });
 
+      let showcaseTimer = null;
+      const SHOWCASE_SHAPES = ['tree', 'vortex', 'heart', 'star', 'ring', 'teardrop'];
+      let showcaseStep = 0;
+      document.getElementById('btn-showcase').addEventListener('click', (e) => {
+        state.showcaseMode = !state.showcaseMode;
+        e.currentTarget.classList.toggle('active', state.showcaseMode);
+        clearInterval(showcaseTimer);
+        if (state.showcaseMode) {
+          showToast('🎬 电影级自动巡演已开启');
+          triggerSparkleBurst();
+          showcaseTimer = setInterval(() => {
+            showcaseStep++;
+            const nextShape = SHOWCASE_SHAPES[showcaseStep % SHOWCASE_SHAPES.length];
+            const shapeBtn = document.querySelector('#shape-group [data-shape="' + nextShape + '"]');
+            if (shapeBtn) shapeBtn.click();
+            const nextPal = showcaseStep % PALETTES.length;
+            const palBtn = document.querySelector('#palette-bar [data-palette="' + nextPal + '"]');
+            if (palBtn) palBtn.click();
+            triggerSparkleBurst();
+          }, 5800);
+        } else {
+          showToast('巡演模式已暂停');
+        }
+      });
+
       document.querySelectorAll('[data-close]').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.getElementById(btn.dataset.close).classList.remove('open');
@@ -2297,6 +3447,17 @@
         showToast('✨ 金色星尘礼花已绽放');
       });
 
+      document.getElementById('btn-shake-tree').addEventListener('click', () => {
+        const ang = Math.random() * Math.PI * 2;
+        treeSpring.shakeImpulse(Math.cos(ang) * 3.8, Math.sin(ang) * 3.8);
+        triggerSparkleBurst();
+        for (let i = 0; i < modelSlots.length; i++) {
+          modelSlots[i].bounceVel = 1.8 + Math.random() * 1.2;
+        }
+        [0.2, 0.45, 0.7, 0.92].forEach((n, idx) => setTimeout(() => playPluckNote(n), idx * 75));
+        showToast('🎄 弹性摇晃！也可以直接按住树身拖拽拨动');
+      });
+
       // Bottom Left Sway
       document.getElementById('sway-slider').addEventListener('input', (e) => {
         state.sway = parseFloat(e.target.value);
@@ -2321,7 +3482,8 @@
           document.querySelectorAll('#shape-group .icon-btn').forEach((b) => b.classList.toggle('active', b === btn));
           recomputeTreeParticleTargets();
           computeModelSlotTargets();
-          const shapeLabels = { tree: '圣诞树', heart: '爱心', teardrop: '露珠灯笼', star: '星芒', ring: '星环轨道' };
+          const shapeLabels = { tree: '圣诞树', heart: '爱心', teardrop: '露珠灯笼', star: '星芒', ring: '星环轨道', vortex: '银河漩涡' };
+          triggerRipple();
           showToast('形态切换：' + shapeLabels[state.shape]);
         });
       });
@@ -2382,17 +3544,35 @@
       renderModelGallery();
       loadAllModels();
 
+      let elapsed = 0;
       function animate() {
         requestAnimationFrame(animate);
-        const elapsed = clock.getElapsedTime();
+        const dt = Math.min(clock.getDelta(), 0.033);
+        elapsed += dt;
+
+        // Pause auto-rotate cleanly while pulling a MaNan doll
+        controls.autoRotate = state.autoRotate && !dollDrag.active;
 
         // Smooth scatter transition
-        state.scatter += (state.targetScatter - state.scatter) * 0.08;
+        state.scatter += (state.targetScatter - state.scatter) * Math.min(1, dt * 5.0);
         const sc = state.scatter;
 
-        // Vertical height scale & gentle sway
-        treeRoot.scale.y += (state.heightScale - treeRoot.scale.y) * 0.1;
-        treeRoot.rotation.z = Math.sin(elapsed * 0.85) * 0.025 * state.sway;
+        // Silky Mouse-Follow Velvet Spring Physics (tree gracefully sways following cursor!)
+        const k = 16.0;
+        const d = 4.2;
+        const ax = k * (treeSpring.targetBendX - treeSpring.bendX) - d * treeSpring.velX;
+        const az = k * (treeSpring.targetBendZ - treeSpring.bendZ) - d * treeSpring.velZ;
+        treeSpring.velX += ax * dt;
+        treeSpring.velZ += az * dt;
+        treeSpring.bendX += treeSpring.velX * dt;
+        treeSpring.bendZ += treeSpring.velZ * dt;
+
+        // Vertical height scale & combined wind sway + elastic bend
+        treeRoot.scale.y += (state.heightScale - treeRoot.scale.y) * Math.min(1, dt * 6.0);
+        const idleSwayZ = Math.sin(elapsed * 0.7) * 0.024 * state.sway;
+        const idleSwayX = Math.cos(elapsed * 0.55) * 0.016 * state.sway;
+        treeRoot.rotation.z = idleSwayZ - treeSpring.bendX * 0.22;
+        treeRoot.rotation.x = idleSwayX + treeSpring.bendZ * 0.22;
 
         // Update Prismatic colors dynamically
         if (PALETTES[state.paletteIndex].prismatic) {
@@ -2408,38 +3588,194 @@
           const ty = pTargetPos[i3 + 1] * (1 - sc) + pScatterPos[i3 + 1] * sc;
           const tz = pTargetPos[i3 + 2] * (1 - sc) + pScatterPos[i3 + 2] * sc;
 
-          const wobble = Math.sin(elapsed * 1.4 + ph) * 0.055 * state.sway;
+          const shimmerWave = Math.sin(ty * 1.35 - elapsed * 2.8 + ph) * 0.065;
+          const wobble = Math.sin(elapsed * 1.6 + ph) * 0.065 * Math.max(0.4, state.sway) + shimmerWave;
           posArr[i3] += (tx + wobble - posArr[i3]) * 0.1;
           posArr[i3 + 1] += (ty + Math.cos(elapsed * 1.1 + ph) * 0.04 * state.sway - posArr[i3 + 1]) * 0.1;
           posArr[i3 + 2] += (tz + wobble - posArr[i3 + 2]) * 0.1;
         }
         pGeo.attributes.position.needsUpdate = true;
 
-        // Ribbon & Topper response to scatter / shape
-        ribbonMesh.visible = state.showRibbon && state.shape === 'tree' && sc < 0.72;
-        if (ribbonMesh.visible) {
-          ribbonMat.opacity = 0.72 * (1 - sc / 0.72);
-          ribbonMesh.rotation.y = elapsed * 0.18;
+        // Decay audio-reactive beat pulse
+        state.beatPulse *= 0.92;
+        const pulse = state.beatPulse;
+
+        // Animate Living Trunk & Swaying Branches (smoothly fades when scattered or non-tree)
+        const wantTrunk = state.showTrunk && state.shape === 'tree' && sc < 0.78;
+        const targetTrunkScale = wantTrunk ? (1 - sc * 0.85) : 0.0001;
+        const curTS = trunkGroup.scale.x;
+        const nextTS = curTS + (targetTrunkScale - curTS) * 0.1;
+        trunkGroup.scale.set(nextTS, nextTS, nextTS);
+        trunkGroup.visible = nextTS > 0.015;
+        if (trunkGroup.visible) {
+          trunkMat.emissiveIntensity = 0.65 + pulse * 0.55 + Math.sin(elapsed * 1.8) * 0.14;
+          foliageMat.emissiveIntensity = 0.28 + pulse * 0.32;
+          veinMat.opacity = (0.45 + pulse * 0.35) * (1 - sc);
+          // Traveling wind & shimmer wave sweeping upward through branches
+          const waveY = (elapsed * 2.2) % 9.0;
+          for (let b = 0; b < branchPivots.length; b++) {
+            const bp = branchPivots[b];
+            const ph = bp.userData.phase;
+            const waveBoost = Math.exp(-Math.pow(bp.position.y - waveY, 2) * 0.45);
+            const liveSway = Math.max(0.35, state.sway);
+            bp.rotation.z = Math.sin(elapsed * 0.9 + ph) * 0.042 * liveSway + waveBoost * 0.025;
+            bp.rotation.x = Math.cos(elapsed * 0.72 + ph) * 0.026 * liveSway;
+            bp.rotation.y = bp.userData.baseRotY + Math.sin(elapsed * 0.55 + ph) * 0.022 * liveSway;
+          }
+          for (let k = 0; k < branchBuds.length; k++) {
+            const bud = branchBuds[k];
+            const twinkle = 0.72 + 0.55 * Math.pow(Math.sin(elapsed * 4.2 + k * 1.7) * 0.5 + 0.5, 2);
+            const bs = (k % 2 === 0 ? 0.42 : 0.28) * (twinkle + pulse * 0.55);
+            bud.scale.set(bs, bs, 1);
+          }
+          // Gentle graceful 3D leaf breeze (smooth, zero jitter)
+          const flutterAmp = 0.055 * Math.max(0.35, state.sway);
+          for (let i = 0; i < leafSlots.length; i++) {
+            const ls = leafSlots[i];
+            const fl = Math.sin(elapsed * 1.2 + ls.phase) * flutterAmp;
+            const fl2 = Math.cos(elapsed * 0.95 + ls.phase * 1.3) * flutterAmp * 0.65;
+            dummy.position.set(ls.pos.x, ls.pos.y + fl * 0.06, ls.pos.z);
+            dummy.rotation.set(ls.rotX + fl, ls.rotY + fl2, ls.rotZ + fl * 0.45);
+            dummy.scale.setScalar(ls.scale * (1 + pulse * 0.08));
+            dummy.updateMatrix();
+            leafInstanced.setMatrixAt(i, dummy.matrix);
+          }
+          leafInstanced.instanceMatrix.needsUpdate = true;
         }
+
+        // Animate Aurora, Starfield, Astronomical Dial & Shockwave Ripple
+        auroraUniforms.uTime.value = elapsed;
+        waterUniforms.uTime.value = elapsed;
+
+        // Animate 14 Flapping Luminous Spirit Butterflies
+        for (let i = 0; i < butterflies.length; i++) {
+          const bf = butterflies[i];
+          const d = bf.userData;
+          const ang = elapsed * d.speed + d.phase;
+          const r = d.orbitR + Math.sin(elapsed * 1.1 + d.phase) * 0.65 + sc * 2.5;
+          const x = Math.cos(ang) * r;
+          const z = Math.sin(ang) * r;
+          const y = d.baseY + Math.sin(elapsed * 1.6 + d.phase) * 0.55;
+          bf.position.set(x, y, z);
+          bf.rotation.y = -ang + Math.PI * 0.5;
+          bf.rotation.z = Math.sin(elapsed * 2.0 + d.phase) * 0.25;
+          const flap = Math.sin(elapsed * d.flapSpeed + d.phase) * 0.92;
+          d.leftWing.rotation.y = flap;
+          d.rightWing.rotation.y = -flap;
+        }
+
+        // Animate 180 Twirling Iridescent Floating Petals
+        for (let i = 0; i < PETAL_COUNT; i++) {
+          const pd = petalData[i];
+          pd.angle += pd.vAng * (0.65 + state.sway * 0.5);
+          pd.y += pd.vy;
+          if (pd.y > 8.8) {
+            pd.y = 0.05;
+            pd.radius = 1.1 + Math.random() * 5.2;
+          }
+          const pr = pd.radius + Math.sin(elapsed * 1.2 + pd.phase) * 0.35 + sc * 3.0;
+          dummy.position.set(Math.cos(pd.angle) * pr, pd.y, Math.sin(pd.angle) * pr);
+          dummy.rotation.set(
+            elapsed * 1.4 + pd.phase,
+            elapsed * 1.9 + pd.phase * 0.7,
+            elapsed * 1.1 + pd.phase * 1.3
+          );
+          const shimmerScale = pd.scale * (0.75 + 0.35 * Math.sin(elapsed * 5.0 + pd.phase));
+          dummy.scale.setScalar(shimmerScale);
+          dummy.updateMatrix();
+          petalInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        petalInstanced.instanceMatrix.needsUpdate = true;
+
+        // Animate 120 Crisp Bling-Bling Diamond Star Glints (sharp sparkle flashes!)
+        for (let i = 0; i < blingSprites.length; i++) {
+          const sp = blingSprites[i];
+          const d = sp.userData;
+          sp.position.lerpVectors(d.basePos, d.scatterPos, sc);
+          const wave = Math.sin(elapsed * d.speed + d.phase) * 0.5 + 0.5;
+          const flash = Math.pow(wave, 3.0); // smooth dreamy shimmer
+          const sz = d.maxSize * (0.22 + flash * 0.88 + pulse * 0.28);
+          sp.scale.set(sz, sz, 1);
+          sp.material.opacity = 0.25 + flash * 0.75;
+        }
+
+        // Animate 32 Faceted Spinning Crystal Diamond Ornaments
+        for (let i = 0; i < DIAMOND_COUNT; i++) {
+          const ds = diamondSlots[i];
+          dummy.position.lerpVectors(ds.base, ds.scatter, sc);
+          dummy.position.y += Math.sin(elapsed * 2.2 + ds.phase) * 0.08;
+          dummy.rotation.set(elapsed * 1.3 + ds.phase, elapsed * 2.1 + ds.phase, elapsed * 0.7);
+          const dsScale = 0.85 + 0.3 * Math.sin(elapsed * 4.0 + ds.phase) + pulse * 0.35;
+          dummy.scale.setScalar(dsScale);
+          dummy.updateMatrix();
+          diamondInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        diamondInstanced.instanceMatrix.needsUpdate = true;
+        starField.rotation.y = elapsed * 0.018;
+        dialRing.rotation.z = elapsed * 0.15;
+        floorGlowMat.opacity = 0.24 + pulse * 0.22 + Math.sin(elapsed * 1.5) * 0.04;
+        pMat.size = 0.16 * state.glowLevel * (1 + pulse * 0.35);
+
+        if (rippleLife > 0) {
+          rippleLife = Math.max(0, rippleLife - 0.018);
+          rippleMat.opacity = rippleLife * 0.65;
+          const rScale = 0.5 + (1 - rippleLife) * 6.5;
+          rippleMesh.scale.setScalar(rScale);
+        }
+
+        // Dual Ribbons & 6 Orbiting Comets response to scatter / shape
+        const showRib = state.showRibbon && (state.shape === 'tree' || state.shape === 'vortex') && sc < 0.72;
+        ribbonMesh.visible = showRib;
+        ribbonMesh2.visible = showRib;
+        if (showRib) {
+          const fade = 1 - sc / 0.72;
+          ribbonMat.opacity = (0.72 + pulse * 0.2) * fade;
+          ribbonMat2.opacity = (0.45 + pulse * 0.2) * fade;
+          ribbonMesh.rotation.y = elapsed * 0.18;
+          ribbonMesh2.rotation.y = -elapsed * 0.14;
+        }
+
+        cometSprites.forEach((sp, idx) => {
+          sp.visible = state.showRibbon && sc < 0.85;
+          if (!sp.visible) return;
+          const t = (elapsed * 0.13 + idx / cometSprites.length) % 1;
+          const pt = (idx % 2 === 0 ? ribbonCurve : ribbonCurve2).getPointAt(t);
+          sp.position.copy(pt);
+          const scComet = (0.55 + 0.35 * Math.sin(elapsed * 6 + idx) + pulse * 0.45) * (1 - sc * 0.5);
+          sp.scale.set(scComet, scComet, 1);
+        });
 
         topperGroup.visible = state.showTopper && sc < 0.85;
         if (topperGroup.visible) {
-          topperGroup.rotation.y = elapsed * 0.85;
-          const topY = state.shape === 'tree' ? 8.15 : (state.shape === 'teardrop' ? 7.95 : 7.5);
+          topperMesh.rotation.y = elapsed * 1.1;
+          haloRing1.rotation.z = elapsed * 0.85;
+          haloRing2.rotation.z = -elapsed * 0.65;
+          beamMat.opacity = (0.065 + pulse * 0.06) * (1 - sc);
+          const topY = state.shape === 'tree' ? 8.15 : (state.shape === 'teardrop' ? 7.95 : 7.6);
           topperGroup.position.y += (topY + Math.sin(elapsed * 2.1) * 0.1 - topperGroup.position.y) * 0.1;
-          const s = (1 - sc * 0.65) * (0.94 + Math.sin(elapsed * 3.0) * 0.06);
+          topperGroup.position.x += (treeSpring.bendX * 1.15 * (1 - sc) - topperGroup.position.x) * Math.min(1, dt * 12);
+          topperGroup.position.z += (treeSpring.bendZ * 1.15 * (1 - sc) - topperGroup.position.z) * Math.min(1, dt * 12);
+          const s = (1 - sc * 0.65) * (0.94 + Math.sin(elapsed * 3.0) * 0.06 + pulse * 0.18);
           topperGroup.scale.setScalar(s);
         }
 
-        // Update 5 MaNan InstancedMeshes
+        // Update 5 MaNan InstancedMeshes with elastic top-whip & per-figurine Mochi Bounce!
         const activeCount = COUNT_OPTIONS[state.countIndex];
         const perModelCursor = [0, 0, 0, 0, 0];
+        for (let m = 0; m < MODEL_DEFS.length; m++) {
+          if (instancedMeshes[m]) instancedMeshes[m].userData.slotMap = [];
+        }
 
         for (let i = 0; i < activeCount; i++) {
           const slot = modelSlots[i];
           const desiredModel = state.modelFilter === 'all' ? slot.modelIdx : state.modelFilter;
           const imesh = instancedMeshes[desiredModel];
           if (!imesh) continue;
+
+          // Silky dt-normalized Mochi cushion bounce (zero twitch)
+          const bAcc = -38.0 * slot.bounce - 6.8 * slot.bounceVel;
+          slot.bounceVel += bAcc * dt;
+          slot.bounce += slot.bounceVel * dt;
 
           const tx = slot.target.x * (1 - sc) + slot.scatter.x * sc;
           const ty = slot.target.y * (1 - sc) + slot.scatter.y * sc;
@@ -2449,20 +3785,58 @@
           slot.current.y += (ty - slot.current.y) * 0.095;
           slot.current.z += (tz - slot.current.z) * 0.095;
 
-          const bob = Math.sin(elapsed * 1.9 + slot.phase) * 0.075 * state.sway;
-          const swayTilt = Math.sin(elapsed * 1.3 + slot.phase) * 0.08 * state.sway;
+          // Parabolic elastic whip proportional to height^2
+          const hFrac = Math.max(0, slot.current.y / 8.0);
+          const whip = hFrac * hFrac * (1 - sc);
+          const whipX = treeSpring.bendX * whip * 0.85;
+          const whipZ = treeSpring.bendZ * whip * 0.85;
 
-          dummy.position.set(slot.current.x, slot.current.y + bob, slot.current.z);
+          const bob = Math.sin(elapsed * 1.25 + slot.phase) * 0.05 * state.sway;
+          const swayTilt = Math.sin(elapsed * 0.9 + slot.phase) * 0.045 * state.sway;
+          const bClamped = Math.max(-0.45, Math.min(0.45, slot.bounce));
+
+          // Individual doll elastic drag & snap-back spring
+          if (dollDrag.active && dollDrag.slotIdx === i) {
+            const followD = Math.min(1, dt * 16.0);
+            slot.dragOffset.lerp(slot.dragTarget, followD);
+            slot.dragVel.set(0, 0, 0);
+            // Update glowing elastic tether from anchor to pulled doll
+            const tPos = tetherGeo.attributes.position.array;
+            tPos[0] = slot.current.x + whipX;
+            tPos[1] = slot.current.y + bob;
+            tPos[2] = slot.current.z + whipZ;
+            tPos[3] = slot.current.x + whipX + slot.dragOffset.x;
+            tPos[4] = slot.current.y + bob + slot.dragOffset.y;
+            tPos[5] = slot.current.z + whipZ + slot.dragOffset.z;
+            tetherGeo.attributes.position.needsUpdate = true;
+            tetherLine.visible = slot.dragOffset.lengthSq() > 0.04;
+          } else if (slot.dragOffset.lengthSq() > 0.00001 || slot.dragVel.lengthSq() > 0.00001) {
+            const dk = 46.0;
+            const dd = 6.2;
+            slot.dragVel.x += (-dk * slot.dragOffset.x - dd * slot.dragVel.x) * dt;
+            slot.dragVel.y += (-dk * slot.dragOffset.y - dd * slot.dragVel.y) * dt;
+            slot.dragVel.z += (-dk * slot.dragOffset.z - dd * slot.dragVel.z) * dt;
+            slot.dragOffset.addScaledVector(slot.dragVel, dt);
+          }
+
+          dummy.position.set(
+            slot.current.x + whipX + slot.dragOffset.x,
+            slot.current.y + bob + bClamped * 0.18 + slot.dragOffset.y,
+            slot.current.z + whipZ + slot.dragOffset.z
+          );
           dummy.rotation.set(
-            swayTilt * 0.5,
-            slot.baseRotY + Math.sin(elapsed * 0.9 + slot.phase) * 0.22 * state.sway + sc * elapsed * 0.6,
-            swayTilt
+            swayTilt * 0.5 + treeSpring.bendZ * hFrac * 0.22 + bClamped * 0.18,
+            slot.baseRotY + Math.sin(elapsed * 0.7 + slot.phase) * 0.14 * state.sway + sc * elapsed * 0.45 + bClamped * 0.28,
+            swayTilt - treeSpring.bendX * hFrac * 0.22
           );
           const s = state.modelScale * slot.scaleJitter * (1 - sc * 0.12);
-          dummy.scale.setScalar(s);
+          const sy = 1 + bClamped * 0.26;
+          const sxz = 1 - bClamped * 0.12;
+          dummy.scale.set(s * sxz, s * sy, s * sxz);
           dummy.updateMatrix();
 
           const idx = perModelCursor[desiredModel]++;
+          imesh.userData.slotMap[idx] = i;
           imesh.setMatrixAt(idx, dummy.matrix);
         }
 

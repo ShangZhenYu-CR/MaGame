@@ -1034,6 +1034,9 @@
       <button class="right-round-btn glass-pill" id="btn-sparkle-burst" title="绽放金色星尘礼花">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
       </button>
+      <button class="right-round-btn glass-pill" id="btn-shake-tree" title="弹性摇晃整棵树">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c2-3 4-3 6 0s4 3 6 0 4-3 4 0"/><path d="M2 8c1.5-2 3-2 4.5 0"/><path d="M17.5 16c1.5 2 3 2 4.5 0"/></svg>
+      </button>
     </div>
 
     <!-- Bottom Left Info Card -->
@@ -1352,21 +1355,201 @@
         }
       };
 
+      // Elastic Tree Mouse-Follow Sway + Individual MaNan Doll Elastic Grab!
+      const treeSpring = {
+        bendX: 0,
+        bendZ: 0,
+        velX: 0,
+        velZ: 0,
+        targetBendX: 0,
+        targetBendZ: 0,
+        isGrabbing: false,
+        shakeImpulse: function (ix, iz) {
+          this.velX += ix;
+          this.velZ += iz;
+        }
+      };
+
+      const dollDrag = {
+        active: false,
+        slotIdx: -1,
+        plane: new THREE.Plane(),
+        hitPoint: new THREE.Vector3(),
+        startWorld: new THREE.Vector3()
+      };
+
+      // Glowing champagne elastic tether shown while pulling a MaNan doll
+      const tetherGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const tetherMat = new THREE.LineBasicMaterial({
+        color: 0xffe49e,
+        transparent: true,
+        opacity: 0.75
+      });
+      const tetherLine = new THREE.Line(tetherGeo, tetherMat);
+      tetherLine.visible = false;
+      treeRoot.add(tetherLine);
+
+      // Interactive chime pool (works even when background music loop is off!)
+      let chimeCtx = null;
+      const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+      function playPluckNote(normHeight) {
+        try {
+          if (!chimeCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) chimeCtx = new Ctx();
+          }
+          if (!chimeCtx) return;
+          if (chimeCtx.state === 'suspended') chimeCtx.resume();
+          const idx = Math.max(0, Math.min(PENTATONIC.length - 1, Math.floor(normHeight * PENTATONIC.length)));
+          const freq = PENTATONIC[idx];
+          const now = chimeCtx.currentTime;
+          const osc = chimeCtx.createOscillator();
+          const bell = chimeCtx.createOscillator();
+          const gain = chimeCtx.createGain();
+          osc.type = 'sine';
+          bell.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          bell.frequency.setValueAtTime(freq * 2.0, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.085, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+          const bellGain = chimeCtx.createGain();
+          bellGain.gain.setValueAtTime(0.22, now);
+          osc.connect(gain);
+          bell.connect(bellGain);
+          bellGain.connect(gain);
+          gain.connect(chimeCtx.destination);
+          osc.start(now);
+          bell.start(now);
+          osc.stop(now + 0.9);
+          bell.stop(now + 0.9);
+        } catch (err) {}
+      }
+
+      const camRightVec = new THREE.Vector3();
+      const camFwdVec = new THREE.Vector3();
+
       renderer.domElement.addEventListener('pointerdown', (e) => {
-        controls.isDragging = true;
         controls.lastX = e.clientX;
         controls.lastY = e.clientY;
+        const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+        const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+        const hits = raycaster.intersectObjects(instancedMeshes.filter(Boolean), false);
+
+        if (hits.length > 0 && e.button === 0) {
+          // Clicked a MaNan doll -> grab & pull THAT individual doll!
+          const h = hits[0];
+          const slotIdx = h.object.userData.slotMap && h.object.userData.slotMap[h.instanceId];
+          if (slotIdx !== undefined && modelSlots[slotIdx]) {
+            dollDrag.active = true;
+            dollDrag.slotIdx = slotIdx;
+            dollDrag.startWorld.copy(h.point);
+            camera.getWorldDirection(camFwdVec);
+            dollDrag.plane.setFromNormalAndCoplanarPoint(camFwdVec.clone().negate(), h.point);
+            renderer.domElement.style.cursor = 'grabbing';
+            modelSlots[slotIdx].bounceVel = 3.2;
+            playPluckNote(Math.max(0, Math.min(1, h.point.y / 8.0)));
+            return;
+          }
+        }
+        controls.isDragging = true;
       });
+
+      let lastSweepTime = 0;
+      let lastSweepKey = '';
+
       window.addEventListener('pointermove', (e) => {
-        if (!controls.isDragging) return;
         const dx = e.clientX - controls.lastX;
         const dy = e.clientY - controls.lastY;
         controls.lastX = e.clientX;
         controls.lastY = e.clientY;
-        controls.targetTheta -= dx * 0.0075;
-        controls.targetPhi -= dy * 0.0065;
+
+        const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+        const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        // 1. Pulling an individual MaNan doll out from the tree!
+        if (dollDrag.active && dollDrag.slotIdx >= 0) {
+          raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+          if (raycaster.ray.intersectPlane(dollDrag.plane, dollDrag.hitPoint)) {
+            const slot = modelSlots[dollDrag.slotIdx];
+            const localHit = treeRoot.worldToLocal(dollDrag.hitPoint.clone());
+            const delta = localHit.sub(slot.current);
+            // Elastic resistance cap (max pull 4.5 units)
+            if (delta.length() > 4.5) delta.setLength(4.5);
+            slot.dragTarget.copy(delta);
+            // Gently tug the whole tree slightly toward the pulled doll
+            treeSpring.targetBendX = Math.max(-0.55, Math.min(0.55, delta.x * 0.14));
+            treeSpring.targetBendZ = Math.max(-0.55, Math.min(0.55, delta.z * 0.14));
+          }
+          return;
+        }
+
+        // 2. Orbiting camera when dragging empty background
+        if (controls.isDragging) {
+          controls.targetTheta -= dx * 0.0075;
+          controls.targetPhi -= dy * 0.0065;
+          return;
+        }
+
+        // 3. Tree gently follows mouse movement & sways with cursor breeze!
+        camera.getWorldDirection(camFwdVec);
+        camFwdVec.y = 0;
+        camFwdVec.normalize();
+        camRightVec.crossVectors(camFwdVec, camera.up).normalize();
+        const swayMag = 0.45 * Math.max(0.4, state.sway);
+        treeSpring.targetBendX = (camRightVec.x * ndcX + camFwdVec.x * ndcY * 0.4) * swayMag;
+        treeSpring.targetBendZ = (camRightVec.z * ndcX + camFwdVec.z * ndcY * 0.4) * swayMag;
+
+        // Hover sweep over MaNan figurines -> gentle bounce + Musical Harp Chimes!
+        const nowMs = performance.now();
+        if (nowMs - lastSweepTime > 65 && instancedMeshes.length > 0) {
+          lastSweepTime = nowMs;
+          raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+          const hits = raycaster.intersectObjects(instancedMeshes.filter(Boolean), false);
+          if (hits.length > 0) {
+            const h = hits[0];
+            const key = h.object.userData.modelDef.id + ':' + h.instanceId;
+            if (key !== lastSweepKey) {
+              lastSweepKey = key;
+              const slotIdx = h.object.userData.slotMap && h.object.userData.slotMap[h.instanceId];
+              if (slotIdx !== undefined && modelSlots[slotIdx]) {
+                modelSlots[slotIdx].bounceVel = 2.4;
+              }
+              playPluckNote(Math.max(0, Math.min(1, h.point.y / 8.0)));
+              state.beatPulse = Math.max(state.beatPulse, 0.22);
+            }
+          } else {
+            lastSweepKey = '';
+          }
+        }
       });
-      window.addEventListener('pointerup', () => { controls.isDragging = false; });
+
+      window.addEventListener('pointerleave', () => {
+        if (!dollDrag.active) {
+          treeSpring.targetBendX = 0;
+          treeSpring.targetBendZ = 0;
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (dollDrag.active && dollDrag.slotIdx >= 0) {
+          const slot = modelSlots[dollDrag.slotIdx];
+          const pullDist = slot.dragOffset.length();
+          slot.dragTarget.set(0, 0, 0);
+          slot.bounceVel = 3.5;
+          if (pullDist > 0.35) {
+            const wp = treeRoot.localToWorld(slot.current.clone().add(slot.dragOffset));
+            triggerSparkleBurst(wp.x, wp.y, wp.z);
+            playPluckNote(Math.max(0, Math.min(1, wp.y / 8.0)));
+          }
+          dollDrag.active = false;
+          dollDrag.slotIdx = -1;
+          tetherLine.visible = false;
+          renderer.domElement.style.cursor = 'grab';
+        }
+        controls.isDragging = false;
+      });
       renderer.domElement.addEventListener('wheel', (e) => {
         e.preventDefault();
         controls.targetRadius += e.deltaY * 0.012;
@@ -1737,7 +1920,7 @@
         sp.userData = {
           basePos: new THREE.Vector3(bx, h, bz),
           scatterPos: new THREE.Vector3(bx * 2.8, h + (Math.random() - 0.5) * 4.5, bz * 2.8),
-          speed: 2.2 + Math.random() * 3.8,
+          speed: 0.85 + Math.random() * 1.35,
           phase: Math.random() * Math.PI * 2,
           maxSize: 0.45 + Math.random() * 0.72
         };
@@ -2709,7 +2892,12 @@
           ),
           baseRotY: 0,
           phase: Math.random() * Math.PI * 2,
-          scaleJitter: 0.88 + (i % 5) * 0.06
+          scaleJitter: 0.88 + (i % 5) * 0.06,
+          bounce: 0,
+          bounceVel: 0,
+          dragOffset: new THREE.Vector3(),
+          dragVel: new THREE.Vector3(),
+          dragTarget: new THREE.Vector3()
         });
       }
 
@@ -2918,9 +3106,13 @@
           const hitDef = hits[0].object.userData.modelDef;
           if (hitDef) {
             const p = hits[0].point;
+            const slotIdx = hits[0].object.userData.slotMap && hits[0].object.userData.slotMap[hits[0].instanceId];
+            if (slotIdx !== undefined && modelSlots[slotIdx]) {
+              modelSlots[slotIdx].bounceVel = 3.6;
+            }
             triggerSparkleBurst(p.x, p.y, p.z);
             state.beatPulse = 0.85;
-            if (state.audioOn) playChime(1046.5, 0.08);
+            playPluckNote(Math.max(0, Math.min(1, p.y / 8.0)));
             showToast('✨ 点亮了：' + hitDef.name + ' (' + hitDef.tag + ')');
           }
         }
@@ -3255,6 +3447,17 @@
         showToast('✨ 金色星尘礼花已绽放');
       });
 
+      document.getElementById('btn-shake-tree').addEventListener('click', () => {
+        const ang = Math.random() * Math.PI * 2;
+        treeSpring.shakeImpulse(Math.cos(ang) * 3.8, Math.sin(ang) * 3.8);
+        triggerSparkleBurst();
+        for (let i = 0; i < modelSlots.length; i++) {
+          modelSlots[i].bounceVel = 1.8 + Math.random() * 1.2;
+        }
+        [0.2, 0.45, 0.7, 0.92].forEach((n, idx) => setTimeout(() => playPluckNote(n), idx * 75));
+        showToast('🎄 弹性摇晃！也可以直接按住树身拖拽拨动');
+      });
+
       // Bottom Left Sway
       document.getElementById('sway-slider').addEventListener('input', (e) => {
         state.sway = parseFloat(e.target.value);
@@ -3341,17 +3544,35 @@
       renderModelGallery();
       loadAllModels();
 
+      let elapsed = 0;
       function animate() {
         requestAnimationFrame(animate);
-        const elapsed = clock.getElapsedTime();
+        const dt = Math.min(clock.getDelta(), 0.033);
+        elapsed += dt;
+
+        // Pause auto-rotate cleanly while pulling a MaNan doll
+        controls.autoRotate = state.autoRotate && !dollDrag.active;
 
         // Smooth scatter transition
-        state.scatter += (state.targetScatter - state.scatter) * 0.08;
+        state.scatter += (state.targetScatter - state.scatter) * Math.min(1, dt * 5.0);
         const sc = state.scatter;
 
-        // Vertical height scale & gentle sway
-        treeRoot.scale.y += (state.heightScale - treeRoot.scale.y) * 0.1;
-        treeRoot.rotation.z = Math.sin(elapsed * 0.85) * 0.025 * state.sway;
+        // Silky Mouse-Follow Velvet Spring Physics (tree gracefully sways following cursor!)
+        const k = 16.0;
+        const d = 4.2;
+        const ax = k * (treeSpring.targetBendX - treeSpring.bendX) - d * treeSpring.velX;
+        const az = k * (treeSpring.targetBendZ - treeSpring.bendZ) - d * treeSpring.velZ;
+        treeSpring.velX += ax * dt;
+        treeSpring.velZ += az * dt;
+        treeSpring.bendX += treeSpring.velX * dt;
+        treeSpring.bendZ += treeSpring.velZ * dt;
+
+        // Vertical height scale & combined wind sway + elastic bend
+        treeRoot.scale.y += (state.heightScale - treeRoot.scale.y) * Math.min(1, dt * 6.0);
+        const idleSwayZ = Math.sin(elapsed * 0.7) * 0.024 * state.sway;
+        const idleSwayX = Math.cos(elapsed * 0.55) * 0.016 * state.sway;
+        treeRoot.rotation.z = idleSwayZ - treeSpring.bendX * 0.22;
+        treeRoot.rotation.x = idleSwayX + treeSpring.bendZ * 0.22;
 
         // Update Prismatic colors dynamically
         if (PALETTES[state.paletteIndex].prismatic) {
@@ -3396,10 +3617,10 @@
             const bp = branchPivots[b];
             const ph = bp.userData.phase;
             const waveBoost = Math.exp(-Math.pow(bp.position.y - waveY, 2) * 0.45);
-            const liveSway = Math.max(0.45, state.sway);
-            bp.rotation.z = Math.sin(elapsed * 1.75 + ph) * 0.085 * liveSway + waveBoost * 0.06;
-            bp.rotation.x = Math.cos(elapsed * 1.35 + ph) * 0.052 * liveSway;
-            bp.rotation.y = bp.userData.baseRotY + Math.sin(elapsed * 0.9 + ph) * 0.045 * liveSway;
+            const liveSway = Math.max(0.35, state.sway);
+            bp.rotation.z = Math.sin(elapsed * 0.9 + ph) * 0.042 * liveSway + waveBoost * 0.025;
+            bp.rotation.x = Math.cos(elapsed * 0.72 + ph) * 0.026 * liveSway;
+            bp.rotation.y = bp.userData.baseRotY + Math.sin(elapsed * 0.55 + ph) * 0.022 * liveSway;
           }
           for (let k = 0; k < branchBuds.length; k++) {
             const bud = branchBuds[k];
@@ -3407,14 +3628,14 @@
             const bs = (k % 2 === 0 ? 0.42 : 0.28) * (twinkle + pulse * 0.55);
             bud.scale.set(bs, bs, 1);
           }
-          // Individual 3D leaf flutter in the breeze
-          const flutterAmp = 0.14 * Math.max(0.45, state.sway);
+          // Gentle graceful 3D leaf breeze (smooth, zero jitter)
+          const flutterAmp = 0.055 * Math.max(0.35, state.sway);
           for (let i = 0; i < leafSlots.length; i++) {
             const ls = leafSlots[i];
-            const fl = Math.sin(elapsed * 2.6 + ls.phase) * flutterAmp;
-            const fl2 = Math.cos(elapsed * 2.1 + ls.phase * 1.3) * flutterAmp * 0.7;
-            dummy.position.set(ls.pos.x, ls.pos.y + fl * 0.12, ls.pos.z);
-            dummy.rotation.set(ls.rotX + fl, ls.rotY + fl2, ls.rotZ + fl * 0.6);
+            const fl = Math.sin(elapsed * 1.2 + ls.phase) * flutterAmp;
+            const fl2 = Math.cos(elapsed * 0.95 + ls.phase * 1.3) * flutterAmp * 0.65;
+            dummy.position.set(ls.pos.x, ls.pos.y + fl * 0.06, ls.pos.z);
+            dummy.rotation.set(ls.rotX + fl, ls.rotY + fl2, ls.rotZ + fl * 0.45);
             dummy.scale.setScalar(ls.scale * (1 + pulse * 0.08));
             dummy.updateMatrix();
             leafInstanced.setMatrixAt(i, dummy.matrix);
@@ -3472,8 +3693,8 @@
           const d = sp.userData;
           sp.position.lerpVectors(d.basePos, d.scatterPos, sc);
           const wave = Math.sin(elapsed * d.speed + d.phase) * 0.5 + 0.5;
-          const flash = Math.pow(wave, 5.0); // crisp sparkling pop!
-          const sz = d.maxSize * (0.12 + flash * 1.15 + pulse * 0.45);
+          const flash = Math.pow(wave, 3.0); // smooth dreamy shimmer
+          const sz = d.maxSize * (0.22 + flash * 0.88 + pulse * 0.28);
           sp.scale.set(sz, sz, 1);
           sp.material.opacity = 0.25 + flash * 0.75;
         }
@@ -3532,19 +3753,29 @@
           beamMat.opacity = (0.065 + pulse * 0.06) * (1 - sc);
           const topY = state.shape === 'tree' ? 8.15 : (state.shape === 'teardrop' ? 7.95 : 7.6);
           topperGroup.position.y += (topY + Math.sin(elapsed * 2.1) * 0.1 - topperGroup.position.y) * 0.1;
+          topperGroup.position.x += (treeSpring.bendX * 1.15 * (1 - sc) - topperGroup.position.x) * Math.min(1, dt * 12);
+          topperGroup.position.z += (treeSpring.bendZ * 1.15 * (1 - sc) - topperGroup.position.z) * Math.min(1, dt * 12);
           const s = (1 - sc * 0.65) * (0.94 + Math.sin(elapsed * 3.0) * 0.06 + pulse * 0.18);
           topperGroup.scale.setScalar(s);
         }
 
-        // Update 5 MaNan InstancedMeshes
+        // Update 5 MaNan InstancedMeshes with elastic top-whip & per-figurine Mochi Bounce!
         const activeCount = COUNT_OPTIONS[state.countIndex];
         const perModelCursor = [0, 0, 0, 0, 0];
+        for (let m = 0; m < MODEL_DEFS.length; m++) {
+          if (instancedMeshes[m]) instancedMeshes[m].userData.slotMap = [];
+        }
 
         for (let i = 0; i < activeCount; i++) {
           const slot = modelSlots[i];
           const desiredModel = state.modelFilter === 'all' ? slot.modelIdx : state.modelFilter;
           const imesh = instancedMeshes[desiredModel];
           if (!imesh) continue;
+
+          // Silky dt-normalized Mochi cushion bounce (zero twitch)
+          const bAcc = -38.0 * slot.bounce - 6.8 * slot.bounceVel;
+          slot.bounceVel += bAcc * dt;
+          slot.bounce += slot.bounceVel * dt;
 
           const tx = slot.target.x * (1 - sc) + slot.scatter.x * sc;
           const ty = slot.target.y * (1 - sc) + slot.scatter.y * sc;
@@ -3554,20 +3785,58 @@
           slot.current.y += (ty - slot.current.y) * 0.095;
           slot.current.z += (tz - slot.current.z) * 0.095;
 
-          const bob = Math.sin(elapsed * 1.9 + slot.phase) * 0.075 * state.sway;
-          const swayTilt = Math.sin(elapsed * 1.3 + slot.phase) * 0.08 * state.sway;
+          // Parabolic elastic whip proportional to height^2
+          const hFrac = Math.max(0, slot.current.y / 8.0);
+          const whip = hFrac * hFrac * (1 - sc);
+          const whipX = treeSpring.bendX * whip * 0.85;
+          const whipZ = treeSpring.bendZ * whip * 0.85;
 
-          dummy.position.set(slot.current.x, slot.current.y + bob, slot.current.z);
+          const bob = Math.sin(elapsed * 1.25 + slot.phase) * 0.05 * state.sway;
+          const swayTilt = Math.sin(elapsed * 0.9 + slot.phase) * 0.045 * state.sway;
+          const bClamped = Math.max(-0.45, Math.min(0.45, slot.bounce));
+
+          // Individual doll elastic drag & snap-back spring
+          if (dollDrag.active && dollDrag.slotIdx === i) {
+            const followD = Math.min(1, dt * 16.0);
+            slot.dragOffset.lerp(slot.dragTarget, followD);
+            slot.dragVel.set(0, 0, 0);
+            // Update glowing elastic tether from anchor to pulled doll
+            const tPos = tetherGeo.attributes.position.array;
+            tPos[0] = slot.current.x + whipX;
+            tPos[1] = slot.current.y + bob;
+            tPos[2] = slot.current.z + whipZ;
+            tPos[3] = slot.current.x + whipX + slot.dragOffset.x;
+            tPos[4] = slot.current.y + bob + slot.dragOffset.y;
+            tPos[5] = slot.current.z + whipZ + slot.dragOffset.z;
+            tetherGeo.attributes.position.needsUpdate = true;
+            tetherLine.visible = slot.dragOffset.lengthSq() > 0.04;
+          } else if (slot.dragOffset.lengthSq() > 0.00001 || slot.dragVel.lengthSq() > 0.00001) {
+            const dk = 46.0;
+            const dd = 6.2;
+            slot.dragVel.x += (-dk * slot.dragOffset.x - dd * slot.dragVel.x) * dt;
+            slot.dragVel.y += (-dk * slot.dragOffset.y - dd * slot.dragVel.y) * dt;
+            slot.dragVel.z += (-dk * slot.dragOffset.z - dd * slot.dragVel.z) * dt;
+            slot.dragOffset.addScaledVector(slot.dragVel, dt);
+          }
+
+          dummy.position.set(
+            slot.current.x + whipX + slot.dragOffset.x,
+            slot.current.y + bob + bClamped * 0.18 + slot.dragOffset.y,
+            slot.current.z + whipZ + slot.dragOffset.z
+          );
           dummy.rotation.set(
-            swayTilt * 0.5,
-            slot.baseRotY + Math.sin(elapsed * 0.9 + slot.phase) * 0.22 * state.sway + sc * elapsed * 0.6,
-            swayTilt
+            swayTilt * 0.5 + treeSpring.bendZ * hFrac * 0.22 + bClamped * 0.18,
+            slot.baseRotY + Math.sin(elapsed * 0.7 + slot.phase) * 0.14 * state.sway + sc * elapsed * 0.45 + bClamped * 0.28,
+            swayTilt - treeSpring.bendX * hFrac * 0.22
           );
           const s = state.modelScale * slot.scaleJitter * (1 - sc * 0.12);
-          dummy.scale.setScalar(s);
+          const sy = 1 + bClamped * 0.26;
+          const sxz = 1 - bClamped * 0.12;
+          dummy.scale.set(s * sxz, s * sy, s * sxz);
           dummy.updateMatrix();
 
           const idx = perModelCursor[desiredModel]++;
+          imesh.userData.slotMap[idx] = i;
           imesh.setMatrixAt(idx, dummy.matrix);
         }
 

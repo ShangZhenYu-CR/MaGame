@@ -1,70 +1,885 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MAGAME · 马楠游戏合集</title>
-<style>
-:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#1d1f24;--sub:#6b6359;--acc:#d8483a;--line:rgba(0,0,0,.08)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15141a;--card:#211f28;--ink:#f3eee6;--sub:#a8a096;--acc:#ff7a6a;--line:rgba(255,255,255,.08)}}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-main{width:min(1500px,100%);margin:0 auto;padding:18px 16px 32px}
-header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}header h1{font-size:26px;margin:0;letter-spacing:1px}header p{margin:0;color:var(--sub);font-size:14px}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MAGAME · 马楠圣诞游戏合集</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #120709;
+      --crimson: #c81e32;
+      --crimson-bright: #e62e45;
+      --pine: #195634;
+      --gold: #f0ca78;
+      --gold-soft: rgba(240, 202, 120, 0.28);
+      --card-bg: rgba(28, 12, 16, 0.76);
+      --card-hover: rgba(42, 16, 22, 0.88);
+      --ink: #fdf6ea;
+      --sub: rgba(247, 232, 212, 0.72);
+    }
 
-/* 主推：马楠：通关游戏公司。窗口按 16:9 尽量占满屏幕，同时给下面一排留出位置 */
-.hero{width:min(100%,calc((100vh - 375px)*16/9));min-width:min(100%,640px);margin:0 auto}
-.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0e0a18;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.stage img,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}.stage img{object-fit:cover}
-.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.45));border:0;cursor:pointer;font:inherit;color:#fff}
-.play span{display:inline-flex;align-items:center;gap:10px;font-size:clamp(18px,2.4vw,30px);font-weight:800;background:var(--acc);padding:.5em 1.2em;border-radius:999px;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .15s}
-.play:hover span{transform:translateY(-3px)}
-.info{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
-.info h2{margin:0;font-size:22px}.info p{margin:0;color:var(--sub);font-size:14px;flex:1;min-width:220px}
-.no{color:var(--acc);font-weight:800;font-size:13px;letter-spacing:2px}
-.btns{display:flex;gap:8px}.btns button,.btns a{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:2px solid var(--acc);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}
-.btns .main{background:var(--acc);color:#fff}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-.more{margin-top:26px}.more h3{margin:0 0 10px;font-size:15px;color:var(--sub);font-weight:600}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
-a.card{display:flex;flex-direction:column;background:var(--card);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;border:2px solid var(--line);transition:transform .15s,border-color .15s}
-a.card:hover{transform:translateY(-3px);border-color:var(--acc)}
-.card h4{margin:4px 0 6px;font-size:16px}.card p{margin:0;color:var(--sub);font-size:13px;line-height:1.55;flex:1}
-.tag{align-self:flex-start;margin-top:10px;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--sub)}
-@media (max-width:860px){.row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(210px,62%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}a.card{scroll-snap-align:start}.hero{width:100%;min-width:0}}
-footer{margin-top:26px;color:var(--sub);font-size:13px}
-</style></head><body><main>
-<header><h1>MAGAME</h1><p>马楠游戏合集 · 踏实做事，好好生活。</p></header>
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow-x: hidden;
+    }
 
-<section class="hero">
- <div class="stage" id="stage">
-  <img src="06-game-company/media/cover.jpg" alt="马楠：通关游戏公司 标题画面">
-  <button class="play" id="play" aria-label="开始游戏"><span>▶ 开始游戏</span></button>
- </div>
- <div class="info">
-  <div><div class="no">06 · 主推</div><h2>马楠：通关游戏公司</h2></div>
-  <p>建模师兼地编马楠，拿着建模和地编工具一路打上楼。2D 像素动作肉鸽：武器背包与子弹时间切换、Boss 近身反击、天赋、评审会、隐藏关卡。电脑键盘或手柄。</p>
-  <div class="btns"><button class="main" id="full">⛶ 全屏玩</button><a href="06-game-company/" target="_blank" rel="noopener">新页面打开</a></div>
- </div>
-</section>
+    /* Cozy Christmas Fireplace Salon Fixed Backdrop */
+    .salon-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse at 50% 24%, rgba(215, 72, 42, 0.16) 0%, rgba(16, 6, 8, 0.78) 62%, rgba(9, 3, 5, 0.94) 100%),
+        url('assets/christmas/fireplace-bg.jpg') center top / cover no-repeat;
+      pointer-events: none;
+    }
 
-<section class="more"><h3>更多项目</h3><div class="row">
-<a class="card" href="manan-tree/">
- <h4>马楠星穹树</h4>
- <p>五款马楠组成一棵星穹树，可切换角色和树形。</p>
- <span class="tag">3D 互动展示</span>
-</a>
-<a class="card" href="01-sneak-off-work/"><div class="no">01</div><h4>马楠偷偷下班</h4><p>30 关办公室潜行，躲开领导的视线偷偷下班。含原版与升级版。</p><span class="tag">2D 潜行</span></a>
-<a class="card" href="02-escape-office/"><div class="no">02</div><h4>偷偷下班 2 · 下班大逃亡</h4><p>12 层随机楼层，纸团引开领导，每层三选一升级。</p><span class="tag">2D 潜行 · 肉鸽</span></a>
-<a class="card" href="03-steady-day/"><div class="no">03</div><h4>马楠的踏实一天</h4><p>一路往上跳过一整天，每段末尾一个 Boss。</p><span class="tag">竖屏跳跃</span></a>
-<a class="card" href="04-run-home-3d/"><div class="no">04</div><h4>马楠下班跑 3D</h4><p>三车道跑回家：共享单车、外卖逆行、下雨水坑。</p><span class="tag">3D 跑酷</span></a>
-<a class="card" href="05-weekend-island-3d/"><div class="no">05</div><h4>马楠的周末</h4><p>3D 小岛平台跳跃，五个区域，最后打败周一大魔王。</p><span class="tag">3D 平台跳跃</span></a>
-<a class="card" href="07-ghost-sword/"><div class="no">07 · 试玩版</div><h4>马楠·鬼剑传</h4><p>五厢动作战斗、三套构筑与制作。直接网页试玩，浏览器存档；另保留完整开发版。</p><span class="tag">电脑 · 点击即玩</span></a>
-<a class="card" href="08-frost-ark/"><div class="no">08 · 试玩版</div><h4>马楠：霜云方舟</h4><p>在冰蓝云海里抛钩拾荒，扩建浮空甲板，点亮风雪中的方舟。</p><span class="tag">电脑 · 键盘 / 鼠标</span></a>
-</div></section>
-<footer>每个游戏的说明见对应文件夹里的 README。</footer>
-</main>
-<script>
-// 点了才加载游戏（素材比较多，首页先只放封面）
-const stage=document.getElementById('stage');let frame=null;
-function load(){if(frame)return frame;frame=document.createElement('iframe');frame.src='06-game-company/';frame.title='马楠：通关游戏公司';frame.allow='fullscreen; autoplay; gamepad';frame.setAttribute('allowfullscreen','');
- stage.innerHTML='';stage.appendChild(frame);frame.addEventListener('load',()=>frame.focus());setTimeout(()=>frame.focus(),300);return frame}
-document.getElementById('play').onclick=load;
-document.getElementById('full').onclick=()=>{load();const el=stage;(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);setTimeout(()=>frame&&frame.focus(),400)};
-</script>
-</body></html>
+    /* Falling Snow Canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Draped Festive Fairy Light String across Top */
+    .light-strand {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 12px;
+      background: linear-gradient(180deg, rgba(14, 5, 7, 0.75) 0%, rgba(14, 5, 7, 0) 100%);
+    }
+
+    .light-strand::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(65, 115, 78, 0.55);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 60% 60%;
+      margin-top: 8px;
+      position: relative;
+      animation: twinkle 2.4s ease-in-out infinite alternate;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 2px;
+      width: 6px;
+      height: 4px;
+      border-radius: 2px;
+      background: #2f4a36;
+    }
+
+    .bulb.b-red { background: #ff3852; box-shadow: 0 0 14px 3px rgba(255, 56, 82, 0.85); }
+    .bulb.b-gold { background: #ffd470; box-shadow: 0 0 14px 3px rgba(255, 212, 112, 0.85); animation-delay: 0.6s; }
+    .bulb.b-green { background: #3be07e; box-shadow: 0 0 14px 3px rgba(59, 224, 126, 0.78); animation-delay: 1.2s; }
+    .bulb.b-amber { background: #ff9c38; box-shadow: 0 0 14px 3px rgba(255, 156, 56, 0.85); animation-delay: 1.8s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.52; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Main Layout */
+    main {
+      position: relative;
+      z-index: 5;
+      width: min(1420px, 100%);
+      margin: 0 auto;
+      padding: 36px 20px 56px;
+    }
+
+    /* Festive Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 12px 18px;
+      border-radius: 20px;
+      background: rgba(24, 10, 14, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-soft);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .reindeer-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(240, 202, 120, 0.35), rgba(200, 30, 50, 0.25));
+      border: 2px solid var(--gold);
+      padding: 3px;
+      object-fit: contain;
+      box-shadow: 0 0 16px rgba(240, 202, 120, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: 2px;
+      color: var(--gold);
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .xmas-pill {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d91c34, #a81024);
+      color: #fff3d6;
+      border: 1px solid rgba(240, 202, 120, 0.55);
+      box-shadow: 0 0 12px rgba(217, 28, 52, 0.45);
+    }
+
+    .brand-text p {
+      margin-top: 4px;
+      color: var(--sub);
+      font-size: 13.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sleigh-badge {
+      height: 48px;
+      width: auto;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+      animation: floatGentle 3.6s ease-in-out infinite;
+    }
+
+    .snow-toggle {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-soft);
+      background: rgba(240, 202, 120, 0.12);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .snow-toggle:hover {
+      background: rgba(240, 202, 120, 0.24);
+      border-color: var(--gold);
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* C-Position Hero: MaNan Christmas Tree */
+    .hero-wrap {
+      position: relative;
+      width: min(100%, 1180px);
+      margin: 26px auto 0;
+    }
+
+    /* Peeking Christmas MaNan Stickers framing the Hero Stage */
+    .sticker-peek {
+      position: absolute;
+      top: -46px;
+      left: 28px;
+      width: 96px;
+      z-index: 8;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+    }
+
+    .sticker-wreath {
+      position: absolute;
+      top: -38px;
+      right: 22px;
+      width: 108px;
+      z-index: 8;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
+      animation: floatGentle 4.2s ease-in-out infinite;
+    }
+
+    .sticker-santa-side {
+      position: absolute;
+      bottom: 72px;
+      left: -46px;
+      width: 126px;
+      z-index: 9;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
+      animation: floatGentle 3.8s ease-in-out infinite;
+    }
+
+    .sticker-bauble-side {
+      position: absolute;
+      bottom: 78px;
+      right: -36px;
+      width: 104px;
+      z-index: 9;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
+      animation: floatGentle 4.5s ease-in-out infinite reverse;
+    }
+
+    .stage-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 360px;
+      max-height: 70vh;
+      border-radius: 22px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #24090f 0%, #0a0305 70%);
+      border: 2px solid rgba(240, 202, 120, 0.48);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.65),
+        0 0 40px rgba(200, 30, 50, 0.25),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .stage-frame iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Fallback preview cover (used when iframe is not yet loaded or in standalone preview) */
+    .stage-cover {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(217, 28, 52, 0.22), rgba(10, 3, 5, 0.84)),
+        url('assets/christmas/fireplace-bg.jpg') center / cover no-repeat;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .stage-cover.hidden { display: none; }
+
+    .cover-manan-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .cover-manan-row img {
+      height: clamp(82px, 13vw, 138px);
+      width: auto;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
+    }
+
+    .cover-title {
+      font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
+      font-size: clamp(24px, 3.2vw, 38px);
+      color: var(--gold);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8);
+    }
+
+    .cover-sub {
+      font-size: 14px;
+      color: #f9ead3;
+      max-width: 520px;
+      line-height: 1.6;
+    }
+
+    .launch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, #e0243c, #a51125);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(217, 28, 52, 0.55);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .launch-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 32px rgba(240, 202, 120, 0.45);
+    }
+
+    /* Hero Info Bar */
+    .hero-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-soft);
+    }
+
+    .hero-meta-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .hero-info h2 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 22px;
+      margin-top: 4px;
+      color: #fff6e6;
+    }
+
+    .hero-desc {
+      flex: 1;
+      min-width: 240px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--sub);
+    }
+
+    .hero-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-outline {
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, #df223a, #a61024);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(217, 28, 52, 0.4);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(240, 202, 120, 0.35);
+    }
+
+    .btn-outline {
+      border: 1.5px solid rgba(240, 202, 120, 0.55);
+      background: rgba(240, 202, 120, 0.08);
+      color: var(--gold);
+    }
+
+    .btn-outline:hover {
+      background: rgba(240, 202, 120, 0.2);
+    }
+
+    /* Section Header with MaNan Holiday Companions */
+    .more-section {
+      margin-top: 38px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title-group h3 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 19px;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+
+    .section-companions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-companions img {
+      height: 44px;
+      width: auto;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+      transition: transform 0.25s ease;
+    }
+
+    .section-companions img:hover {
+      transform: translateY(-4px) scale(1.1);
+    }
+
+    /* Game Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    a.game-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 18px 16px;
+      border-radius: 18px;
+      text-decoration: none;
+      color: inherit;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(240, 202, 120, 0.2);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      overflow: hidden;
+    }
+
+    a.game-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, rgba(200, 30, 50, 0.8), rgba(240, 202, 120, 0.9), rgba(25, 86, 52, 0.85));
+      opacity: 0.65;
+      transition: opacity 0.22s ease;
+    }
+
+    a.game-card:hover {
+      transform: translateY(-4px);
+      background: var(--card-hover);
+      border-color: var(--gold);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(240, 202, 120, 0.16);
+    }
+
+    a.game-card:hover::before {
+      opacity: 1;
+    }
+
+    .card-featured {
+      border-color: rgba(240, 202, 120, 0.48) !important;
+      background: linear-gradient(160deg, rgba(56, 16, 24, 0.84), rgba(24, 10, 14, 0.84)) !important;
+    }
+
+    .card-no {
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .game-card h4 {
+      margin: 6px 0 8px;
+      font-size: 17px;
+      color: #fff6e6;
+      padding-right: 42px;
+    }
+
+    .game-card p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--sub);
+      flex: 1;
+    }
+
+    .card-tag {
+      align-self: flex-start;
+      margin-top: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(240, 202, 120, 0.12);
+      border: 1px solid rgba(240, 202, 120, 0.24);
+      color: var(--gold);
+    }
+
+    .card-mini-sticker {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+      pointer-events: none;
+    }
+
+    /* Cozy Holiday Footer with Sleepy Santa MaNan */
+    footer {
+      position: relative;
+      margin-top: 44px;
+      padding: 18px 22px;
+      border-radius: 18px;
+      background: rgba(20, 8, 12, 0.72);
+      border: 1px solid rgba(240, 202, 120, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--sub);
+    }
+
+    .footer-sleepy {
+      height: 52px;
+      width: auto;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    @media (max-width: 1120px) {
+      .sticker-santa-side, .sticker-bauble-side {
+        display: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 34px 12px 42px; }
+      .sticker-peek { width: 68px; top: -32px; left: 12px; }
+      .sticker-wreath { width: 74px; top: -28px; right: 12px; }
+      .stage-frame { min-height: 300px; aspect-ratio: 4 / 3; }
+      .sleigh-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="salon-backdrop"></div>
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Twinkling Top Christmas Fairy Light Strand -->
+  <div class="light-strand" aria-hidden="true">
+    <span class="bulb b-red"></span>
+    <span class="bulb b-gold"></span>
+    <span class="bulb b-green"></span>
+    <span class="bulb b-amber"></span>
+    <span class="bulb b-red"></span>
+    <span class="bulb b-gold"></span>
+    <span class="bulb b-green"></span>
+    <span class="bulb b-amber"></span>
+    <span class="bulb b-red"></span>
+    <span class="bulb b-gold"></span>
+    <span class="bulb b-green"></span>
+    <span class="bulb b-amber"></span>
+    <span class="bulb b-red"></span>
+    <span class="bulb b-gold"></span>
+    <span class="bulb b-green"></span>
+    <span class="bulb b-amber"></span>
+  </div>
+
+  <main>
+    <!-- Holiday Portal Header -->
+    <header>
+      <div class="brand-left">
+        <img class="reindeer-avatar" src="assets/christmas/04_reindeer_avatar.png" alt="驯鹿马楠" />
+        <div class="brand-text">
+          <h1>MAGAME <span class="xmas-pill">🎄 圣诞特别版</span></h1>
+          <p>马楠游戏合集 · 踏实做事，好好生活，圣诞快乐！</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <img class="sleigh-badge" src="assets/christmas/08_sleigh.png" alt="雪橇马楠" />
+        <button class="snow-toggle" id="btn-snow-toggle" type="button">❄️ 飘雪：开</button>
+      </div>
+    </header>
+
+    <!-- C-Position Hero: 3D MaNan Christmas Tree -->
+    <section class="hero-wrap">
+      <img class="sticker-peek" src="assets/christmas/03_card_peek.png" alt="探头马楠" />
+      <img class="sticker-wreath" src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" />
+      <img class="sticker-santa-side" src="assets/christmas/01_santa_wave.png" alt="圣诞挥手马楠" />
+      <img class="sticker-bauble-side" src="assets/christmas/06_christmas_bauble.png" alt="圣诞球马楠" />
+
+      <div class="stage-frame" id="stage">
+        <div class="stage-cover" id="stage-cover">
+          <div class="cover-manan-row">
+            <img src="assets/christmas/01_santa_wave.png" alt="圣诞马楠" />
+            <img src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" />
+            <img src="assets/christmas/02_gift_courier.png" alt="送礼马楠" />
+          </div>
+          <div class="cover-title">MaNanTree · 马楠圣诞星穹树</div>
+          <div class="cover-sub">5 款 3D 马楠齐聚翠绿松树，搭配星光金丝发光缎带、红珍珠珠链、220 颗点光彩灯与弹性拖拽互动。</div>
+          <button class="launch-btn" id="btn-launch-tree" type="button">🎄 点亮 3D 圣诞树</button>
+        </div>
+      </div>
+
+      <div class="hero-info">
+        <div>
+          <div class="hero-meta-tag">✦ C 位主推 · 圣诞限定 3D 互动</div>
+          <h2>马楠圣诞星穹树 · MaNanTree ATELIER IV</h2>
+        </div>
+        <p class="hero-desc">
+          5 款马楠 3D 模型组成的互动圣诞树：移动鼠标树身随风轻晃，按住任意马楠娃娃可弹性拉出并奏响五声音阶风铃，支持 6 种形态变换、8 套氛围配色与多声部音乐律动。
+        </p>
+        <div class="hero-btns">
+          <button class="btn-primary" id="btn-fullscreen" type="button" style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>全屏互动</button>
+          <a class="btn-outline" href="manan-tree/" target="_blank" rel="noopener">新页面打开 ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Games Collection Grid -->
+    <section class="more-section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <h3>🎁 马楠全系列游戏</h3>
+        </div>
+        <div class="section-companions" aria-hidden="true">
+          <img src="assets/christmas/02_gift_courier.png" alt="送礼马楠" title="送礼马楠" />
+          <img src="assets/christmas/05_gingerbread.png" alt="姜饼人马楠" title="姜饼人马楠" />
+          <img src="assets/christmas/09_snowman.png" alt="雪人马楠" title="雪人马楠" />
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <a class="game-card card-featured" href="06-game-company/">
+          <img class="card-mini-sticker" src="assets/christmas/02_gift_courier.png" alt="" />
+          <div class="card-no">06 · 人气主打</div>
+          <h4>马楠：通关游戏公司</h4>
+          <p>建模师兼地编马楠，拿着建模和地编工具一路打上楼。2D 像素动作肉鸽：武器背包与子弹时间切换、Boss 近身反击、天赋、评审会、隐藏关卡。</p>
+          <span class="card-tag">2D 像素动作肉鸽</span>
+        </a>
+
+        <a class="game-card" href="07-ghost-sword/">
+          <img class="card-mini-sticker" src="assets/christmas/05_gingerbread.png" alt="" />
+          <div class="card-no">07 · 试玩版</div>
+          <h4>马楠·鬼剑传</h4>
+          <p>五厢动作战斗、三套构筑与制作。直接网页试玩，浏览器存档；另保留完整开发版。</p>
+          <span class="card-tag">电脑 · 点击即玩</span>
+        </a>
+
+        <a class="game-card" href="08-frost-ark/">
+          <img class="card-mini-sticker" src="assets/christmas/09_snowman.png" alt="" />
+          <div class="card-no">08 · 试玩版</div>
+          <h4>马楠：霜云方舟</h4>
+          <p>在冰蓝云海里抛钩拾荒，扩建浮空甲板，点亮风雪中的方舟。</p>
+          <span class="card-tag">电脑 · 键盘 / 鼠标</span>
+        </a>
+
+        <a class="game-card" href="05-weekend-island-3d/">
+          <img class="card-mini-sticker" src="assets/christmas/06_christmas_bauble.png" alt="" />
+          <div class="card-no">05</div>
+          <h4>马楠的周末</h4>
+          <p>3D 小岛平台跳跃，五个区域，最后打败周一大魔王。</p>
+          <span class="card-tag">3D 平台跳跃</span>
+        </a>
+
+        <a class="game-card" href="04-run-home-3d/">
+          <img class="card-mini-sticker" src="assets/christmas/08_sleigh.png" alt="" />
+          <div class="card-no">04</div>
+          <h4>马楠下班跑 3D</h4>
+          <p>三车道跑回家：共享单车、外卖逆行、下雨水坑。</p>
+          <span class="card-tag">3D 跑酷</span>
+        </a>
+
+        <a class="game-card" href="03-steady-day/">
+          <img class="card-mini-sticker" src="assets/christmas/04_reindeer_avatar.png" alt="" />
+          <div class="card-no">03</div>
+          <h4>马楠的踏实一天</h4>
+          <p>一路往上跳过一整天，每段末尾一个 Boss。</p>
+          <span class="card-tag">竖屏跳跃</span>
+        </a>
+
+        <a class="game-card" href="02-escape-office/">
+          <img class="card-mini-sticker" src="assets/christmas/01_santa_wave.png" alt="" />
+          <div class="card-no">02</div>
+          <h4>偷偷下班 2 · 下班大逃亡</h4>
+          <p>12 层随机楼层，纸团引开领导，每层三选一升级。</p>
+          <span class="card-tag">2D 潜行 · 肉鸽</span>
+        </a>
+
+        <a class="game-card" href="01-sneak-off-work/">
+          <img class="card-mini-sticker" src="assets/christmas/03_card_peek.png" alt="" />
+          <div class="card-no">01</div>
+          <h4>马楠偷偷下班</h4>
+          <p>30 关办公室潜行，躲开领导的视线偷偷下班。含原版与升级版。</p>
+          <span class="card-tag">2D 潜行</span>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <span>🎄 MAGAME 圣诞特别入口页 · 每个游戏的详细说明见对应文件夹里的 README。</span>
+      <img class="footer-sleepy" src="assets/christmas/07_sleepy_santa.png" alt="打盹圣诞马楠" />
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. Live C-Position MaNanTree iframe loader (auto-loads on real http/https hosting; click-to-launch in offline preview)
+      const stage = document.getElementById('stage');
+      const stageCover = document.getElementById('stage-cover');
+      let treeFrame = null;
+
+      function mountTreeIframe() {
+        if (treeFrame) return treeFrame;
+        treeFrame = document.createElement('iframe');
+        treeFrame.src = 'manan-tree/';
+        treeFrame.title = '马楠圣诞星穹树 · MaNanTree ATELIER IV';
+        treeFrame.allow = 'fullscreen; autoplay';
+        treeFrame.setAttribute('allowfullscreen', '');
+        stageCover.classList.add('hidden');
+        stage.appendChild(treeFrame);
+        return treeFrame;
+      }
+
+      // Auto-load the live 3D Christmas Tree in C-position when served on GitHub Pages
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        mountTreeIframe();
+      }
+
+      document.getElementById('btn-launch-tree').addEventListener('click', () => {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          mountTreeIframe();
+        } else {
+          window.open('https://shangzhenyu-cr.github.io/MaGame/manan-tree/', '_blank', 'noopener');
+        }
+      });
+
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          mountTreeIframe();
+        }
+        const fn = stage.requestFullscreen || stage.webkitRequestFullscreen;
+        if (fn) fn.call(stage);
+      });
+
+      // 2. Gentle Falling Snowfall Canvas
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let snowEnabled = true;
+      let flakes = [];
+
+      function resizeSnow() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.min(95, Math.max(40, Math.floor(window.innerWidth / 16)));
+        flakes = [];
+        for (let i = 0; i < count; i++) {
+          flakes.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 1.2 + Math.random() * 2.8,
+            vy: 0.45 + Math.random() * 1.15,
+            vx: (Math.random() - 0.5) * 0.45,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.35 + Math.random() * 0.55
+          });
+        }
+      }
+
+      function drawSnow() {
+        requestAnimationFrame(drawSnow);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!snowEnabled) return;
+        const t = performance.now() * 0.001;
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(t + f.phase) * 0.35;
+          if (f.y > canvas.height + 6) {
+            f.y = -6;
+            f.x = Math.random() * canvas.width;
+          }
+          if (f.x > canvas.width + 6) f.x = -6;
+          if (f.x < -6) f.x = canvas.width + 6;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 246, 232, ' + f.alpha + ')';
+          ctx.fill();
+        }
+      }
+
+      document.getElementById('btn-snow-toggle').addEventListener('click', (e) => {
+        snowEnabled = !snowEnabled;
+        e.currentTarget.textContent = snowEnabled ? '❄️ 飘雪：开' : '❄️ 飘雪：关';
+      });
+
+      window.addEventListener('resize', resizeSnow);
+      resizeSnow();
+      drawSnow();
+    })();
+  </script>
+</body>
+</html>

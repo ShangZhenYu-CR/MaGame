@@ -3,22 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>MAGAME · 马楠圣诞游戏合集</title>
+  <title>MAGAME · 马楠圣诞游乐馆</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-deep: #120709;
-      --crimson: #c81e32;
-      --crimson-bright: #e62e45;
+      --bg-deep: #0d0507;
+      --crimson: #c21b30;
+      --crimson-glow: rgba(194, 27, 48, 0.36);
       --pine: #195634;
-      --gold: #f0ca78;
-      --gold-soft: rgba(240, 202, 120, 0.28);
-      --card-bg: rgba(28, 12, 16, 0.76);
-      --card-hover: rgba(42, 16, 22, 0.88);
-      --ink: #fdf6ea;
-      --sub: rgba(247, 232, 212, 0.72);
+      --gold: #efd08b;
+      --gold-bright: #ffebb8;
+      --gold-hairline: rgba(239, 208, 139, 0.24);
+      --gold-strong: rgba(239, 208, 139, 0.56);
+      --glass: rgba(22, 9, 12, 0.72);
+      --glass-strong: rgba(30, 11, 16, 0.84);
+      --ink: #fcf5e8;
+      --sub: rgba(246, 229, 205, 0.72);
+      --muted: rgba(246, 229, 205, 0.48);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,110 +32,114 @@
       color: var(--ink);
       font-family: 'Inter', system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Cozy Christmas Fireplace Salon Fixed Backdrop */
+    /* Atmospheric Cozy Fireplace Salon Backdrop */
     .salon-backdrop {
       position: fixed;
       inset: 0;
       z-index: 0;
       background:
-        radial-gradient(ellipse at 50% 24%, rgba(215, 72, 42, 0.16) 0%, rgba(16, 6, 8, 0.78) 62%, rgba(9, 3, 5, 0.94) 100%),
+        radial-gradient(ellipse 80% 55% at 50% 18%, rgba(224, 96, 48, 0.16) 0%, rgba(16, 6, 8, 0.76) 58%, rgba(8, 3, 5, 0.96) 100%),
         url('assets/christmas/fireplace-bg.jpg') center top / cover no-repeat;
       pointer-events: none;
     }
 
-    /* Falling Snow Canvas */
+    /* Subtle warm hearth glow at bottom */
+    .hearth-glow {
+      position: fixed;
+      left: 50%;
+      bottom: -140px;
+      transform: translateX(-50%);
+      width: 90vw;
+      height: 320px;
+      background: radial-gradient(ellipse at center, rgba(230, 112, 42, 0.2) 0%, rgba(180, 28, 42, 0.08) 45%, transparent 72%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
     #snow-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 2;
+      z-index: 3;
       pointer-events: none;
     }
 
-    /* Draped Festive Fairy Light String across Top */
-    .light-strand {
+    /* Draped SVG Evergreen Pine Garland + Teardrop Fairy Lights along Top Edge */
+    .garland-header-svg {
       position: fixed;
       top: 0;
       left: 0;
-      right: 0;
-      height: 44px;
-      z-index: 15;
+      width: 100%;
+      height: 54px;
+      z-index: 20;
       pointer-events: none;
-      display: flex;
-      justify-content: space-around;
-      align-items: flex-start;
-      padding: 0 12px;
-      background: linear-gradient(180deg, rgba(14, 5, 7, 0.75) 0%, rgba(14, 5, 7, 0) 100%);
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
     }
 
-    .light-strand::before {
-      content: "";
-      position: absolute;
-      top: 6px;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: rgba(65, 115, 78, 0.55);
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    .svg-bulb {
+      animation: bulbBreathe 2.8s ease-in-out infinite alternate;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .svg-bulb.d1 { animation-delay: 0.4s; }
+    .svg-bulb.d2 { animation-delay: 1.0s; }
+    .svg-bulb.d3 { animation-delay: 1.6s; }
+    .svg-bulb.d4 { animation-delay: 2.1s; }
+
+    @keyframes bulbBreathe {
+      0% { opacity: 0.55; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.12); }
     }
 
-    .bulb {
-      width: 10px;
-      height: 14px;
-      border-radius: 50% 50% 60% 60%;
-      margin-top: 8px;
-      position: relative;
-      animation: twinkle 2.4s ease-in-out infinite alternate;
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: rgba(28, 10, 14, 0.92);
+      border: 1px solid var(--gold-strong);
+      color: var(--gold-bright);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      white-space: nowrap;
     }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .bulb::before {
-      content: "";
-      position: absolute;
-      top: -4px;
-      left: 2px;
-      width: 6px;
-      height: 4px;
-      border-radius: 2px;
-      background: #2f4a36;
-    }
-
-    .bulb.b-red { background: #ff3852; box-shadow: 0 0 14px 3px rgba(255, 56, 82, 0.85); }
-    .bulb.b-gold { background: #ffd470; box-shadow: 0 0 14px 3px rgba(255, 212, 112, 0.85); animation-delay: 0.6s; }
-    .bulb.b-green { background: #3be07e; box-shadow: 0 0 14px 3px rgba(59, 224, 126, 0.78); animation-delay: 1.2s; }
-    .bulb.b-amber { background: #ff9c38; box-shadow: 0 0 14px 3px rgba(255, 156, 56, 0.85); animation-delay: 1.8s; }
-
-    @keyframes twinkle {
-      0% { opacity: 0.52; transform: scale(0.92); }
-      100% { opacity: 1; transform: scale(1.1); }
-    }
-
-    /* Main Layout */
+    /* Main Container */
     main {
       position: relative;
-      z-index: 5;
-      width: min(1420px, 100%);
+      z-index: 6;
+      width: min(1320px, 100%);
       margin: 0 auto;
-      padding: 36px 20px 56px;
+      padding: 48px 24px 64px;
     }
 
-    /* Festive Header */
+    /* Refined Salon Top Navigation Bar */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 18px;
-      padding: 12px 18px;
+      padding: 12px 20px;
       border-radius: 20px;
-      background: rgba(24, 10, 14, 0.68);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--gold-soft);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--gold-hairline);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 210, 0.08);
     }
 
     .brand-left {
@@ -141,149 +148,164 @@
       gap: 14px;
     }
 
-    .reindeer-avatar {
-      width: 54px;
-      height: 54px;
+    .avatar-medallion {
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, rgba(240, 202, 120, 0.35), rgba(200, 30, 50, 0.25));
-      border: 2px solid var(--gold);
       padding: 3px;
-      object-fit: contain;
-      box-shadow: 0 0 16px rgba(240, 202, 120, 0.4);
+      background: linear-gradient(135deg, #ffe7a8, #b5802d);
+      box-shadow: 0 0 18px rgba(239, 208, 139, 0.36);
       flex-shrink: 0;
     }
 
-    .brand-text h1 {
+    .avatar-medallion img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: contain;
+      background: radial-gradient(circle at 50% 45%, #3d121a, #170609);
+      display: block;
+    }
+
+    .brand-titles h1 {
       font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
-      font-size: clamp(24px, 3vw, 32px);
-      letter-spacing: 2px;
-      color: var(--gold);
+      font-size: clamp(22px, 2.6vw, 30px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 10px;
       line-height: 1.1;
+    }
+
+    .season-badge {
+      font-family: 'Inter', sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d61c34, #8c0d1e);
+      color: #fff3d6;
+      border: 1px solid rgba(239, 208, 139, 0.52);
+    }
+
+    .brand-titles p {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--sub);
+      letter-spacing: 0.04em;
+    }
+
+    .header-controls {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
 
-    .xmas-pill {
-      font-family: 'Inter', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #d91c34, #a81024);
-      color: #fff3d6;
-      border: 1px solid rgba(240, 202, 120, 0.55);
-      box-shadow: 0 0 12px rgba(217, 28, 52, 0.45);
-    }
-
-    .brand-text p {
-      margin-top: 4px;
-      color: var(--sub);
-      font-size: 13.5px;
-    }
-
-    .header-actions {
-      display: flex;
+    .pill-ctrl {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-    }
-
-    .sleigh-badge {
-      height: 48px;
-      width: auto;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
-      animation: floatGentle 3.6s ease-in-out infinite;
-    }
-
-    .snow-toggle {
+      gap: 6px;
       padding: 7px 14px;
       border-radius: 999px;
-      border: 1px solid var(--gold-soft);
-      background: rgba(240, 202, 120, 0.12);
+      border: 1px solid var(--gold-hairline);
+      background: rgba(239, 208, 139, 0.08);
       color: var(--gold);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.22s ease;
     }
 
-    .snow-toggle:hover {
-      background: rgba(240, 202, 120, 0.24);
+    .pill-ctrl:hover, .pill-ctrl.active {
+      background: rgba(239, 208, 139, 0.2);
       border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(239, 208, 139, 0.22);
     }
 
-    @keyframes floatGentle {
+    .pill-ctrl svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* C-Position Hero Stage */
+    .hero-section {
+      position: relative;
+      width: min(100%, 1140px);
+      margin: 34px auto 0;
+    }
+
+    /* Clean, Restraint-Driven MaNan Corner Companions */
+    .corner-peek {
+      position: absolute;
+      top: -42px;
+      left: 26px;
+      width: 84px;
+      z-index: 12;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
+    }
+
+    .corner-wreath {
+      position: absolute;
+      top: -36px;
+      right: 22px;
+      width: 96px;
+      z-index: 12;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.68));
+      animation: floatSoft 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatSoft {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(-5px); }
     }
 
-    /* C-Position Hero: MaNan Christmas Tree */
-    .hero-wrap {
+    /* Museum-Grade Double Brass Frame */
+    .stage-outer {
       position: relative;
-      width: min(100%, 1180px);
-      margin: 26px auto 0;
+      padding: 6px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(255, 232, 168, 0.48), rgba(194, 27, 48, 0.35), rgba(239, 208, 139, 0.42));
+      box-shadow:
+        0 26px 70px rgba(0, 0, 0, 0.72),
+        0 0 54px rgba(200, 32, 52, 0.24);
     }
 
-    /* Peeking Christmas MaNan Stickers framing the Hero Stage */
-    .sticker-peek {
+    /* Delicate Filigree Brass Corner Accents */
+    .filigree {
       position: absolute;
-      top: -46px;
-      left: 28px;
-      width: 96px;
-      z-index: 8;
+      width: 28px;
+      height: 28px;
+      z-index: 10;
       pointer-events: none;
-      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+      color: var(--gold-bright);
+      opacity: 0.82;
     }
-
-    .sticker-wreath {
-      position: absolute;
-      top: -38px;
-      right: 22px;
-      width: 108px;
-      z-index: 8;
-      pointer-events: none;
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
-      animation: floatGentle 4.2s ease-in-out infinite;
-    }
-
-    .sticker-santa-side {
-      position: absolute;
-      bottom: 72px;
-      left: -46px;
-      width: 126px;
-      z-index: 9;
-      pointer-events: none;
-      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
-      animation: floatGentle 3.8s ease-in-out infinite;
-    }
-
-    .sticker-bauble-side {
-      position: absolute;
-      bottom: 78px;
-      right: -36px;
-      width: 104px;
-      z-index: 9;
-      pointer-events: none;
-      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
-      animation: floatGentle 4.5s ease-in-out infinite reverse;
-    }
+    .filigree.tl { top: 10px; left: 10px; }
+    .filigree.tr { top: 10px; right: 10px; transform: scaleX(-1); }
+    .filigree.bl { bottom: 10px; left: 10px; transform: scaleY(-1); }
+    .filigree.br { bottom: 10px; right: 10px; transform: scale(-1); }
 
     .stage-frame {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
       min-height: 360px;
-      max-height: 70vh;
-      border-radius: 22px;
+      max-height: 68vh;
+      border-radius: 20px;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #24090f 0%, #0a0305 70%);
-      border: 2px solid rgba(240, 202, 120, 0.48);
-      box-shadow:
-        0 20px 60px rgba(0, 0, 0, 0.65),
-        0 0 40px rgba(200, 30, 50, 0.25),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: radial-gradient(circle at 50% 42%, #24080e 0%, #090305 72%);
     }
 
     .stage-frame iframe {
@@ -295,7 +317,7 @@
       display: block;
     }
 
-    /* Fallback preview cover (used when iframe is not yet loaded or in standalone preview) */
+    /* Elegant Cover shown before iframe mount / in standalone preview */
     .stage-cover {
       position: absolute;
       inset: 0;
@@ -303,116 +325,132 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
-      background:
-        radial-gradient(circle at 50% 45%, rgba(217, 28, 52, 0.22), rgba(10, 3, 5, 0.84)),
-        url('assets/christmas/fireplace-bg.jpg') center / cover no-repeat;
+      gap: 14px;
+      padding: 28px;
       text-align: center;
-      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(212, 42, 60, 0.18) 0%, rgba(11, 4, 6, 0.78) 68%, rgba(7, 2, 4, 0.92) 100%),
+        url('assets/christmas/fireplace-bg.jpg') center / cover no-repeat;
     }
-
     .stage-cover.hidden { display: none; }
 
-    .cover-manan-row {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 14px;
+    .cover-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 208, 139, 0.4);
+      background: rgba(20, 7, 10, 0.65);
     }
 
-    .cover-manan-row img {
-      height: clamp(82px, 13vw, 138px);
+    .cover-centerpiece {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 4px 0;
+    }
+
+    .cover-centerpiece img {
+      height: clamp(86px, 12vw, 132px);
       width: auto;
-      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7));
     }
 
     .cover-title {
       font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
-      font-size: clamp(24px, 3.2vw, 38px);
-      color: var(--gold);
-      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8);
+      font-size: clamp(26px, 3.6vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
     }
 
     .cover-sub {
       font-size: 14px;
-      color: #f9ead3;
-      max-width: 520px;
-      line-height: 1.6;
+      color: rgba(252, 240, 222, 0.86);
+      max-width: 540px;
+      line-height: 1.65;
     }
 
     .launch-btn {
+      margin-top: 6px;
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 12px 28px;
+      padding: 12px 30px;
       border-radius: 999px;
-      border: 1.5px solid var(--gold);
-      background: linear-gradient(135deg, #e0243c, #a51125);
+      border: 1.5px solid var(--gold-bright);
+      background: linear-gradient(135deg, #df2038, #9c0e21);
       color: #fff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
+      letter-spacing: 0.04em;
       cursor: pointer;
-      box-shadow: 0 8px 26px rgba(217, 28, 52, 0.55);
+      box-shadow: 0 10px 28px rgba(212, 26, 48, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .launch-btn:hover {
       transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 12px 32px rgba(240, 202, 120, 0.45);
+      box-shadow: 0 14px 34px rgba(239, 208, 139, 0.35);
     }
 
-    /* Hero Info Bar */
-    .hero-info {
+    /* Refined Hero Caption Bar */
+    .hero-caption {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 18px;
       flex-wrap: wrap;
       margin-top: 14px;
-      padding: 16px 20px;
+      padding: 16px 22px;
       border-radius: 18px;
-      background: var(--card-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--gold-soft);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--gold-hairline);
     }
 
-    .hero-meta-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--gold);
-      font-size: 12px;
+    .hero-caption-title .kicker {
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.16em;
+      color: var(--gold);
       text-transform: uppercase;
     }
 
-    .hero-info h2 {
+    .hero-caption-title h2 {
       font-family: 'Noto Serif SC', serif;
-      font-size: 22px;
-      margin-top: 4px;
-      color: #fff6e6;
+      font-size: 20px;
+      margin-top: 3px;
+      color: var(--ink);
     }
 
-    .hero-desc {
+    .hero-caption-desc {
       flex: 1;
       min-width: 240px;
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1.65;
       color: var(--sub);
     }
 
-    .hero-btns {
+    .hero-actions {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
 
-    .btn-primary, .btn-outline {
+    .btn-gold-solid, .btn-gold-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       padding: 9px 18px;
       border-radius: 999px;
@@ -422,76 +460,45 @@
       transition: all 0.2s ease;
     }
 
-    .btn-primary {
-      border: 1.5px solid var(--gold);
-      background: linear-gradient(135deg, #df223a, #a61024);
+    .btn-gold-solid {
+      border: 1px solid var(--gold-bright);
+      background: linear-gradient(135deg, #d81e36, #960f22);
       color: #fff;
-      box-shadow: 0 4px 16px rgba(217, 28, 52, 0.4);
+      box-shadow: 0 4px 16px rgba(216, 30, 54, 0.4);
     }
+    .btn-gold-solid:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239, 208, 139, 0.28); }
 
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 22px rgba(240, 202, 120, 0.35);
+    .btn-gold-ghost {
+      border: 1px solid var(--gold-strong);
+      background: rgba(239, 208, 139, 0.08);
+      color: var(--gold-bright);
     }
+    .btn-gold-ghost:hover { background: rgba(239, 208, 139, 0.2); }
 
-    .btn-outline {
-      border: 1.5px solid rgba(240, 202, 120, 0.55);
-      background: rgba(240, 202, 120, 0.08);
-      color: var(--gold);
-    }
-
-    .btn-outline:hover {
-      background: rgba(240, 202, 120, 0.2);
-    }
-
-    /* Section Header with MaNan Holiday Companions */
-    .more-section {
-      margin-top: 38px;
-    }
-
-    .section-head {
+    /* Decorative Section Divider */
+    .festive-divider {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 16px;
+      margin: 44px 0 20px;
     }
-
-    .section-title-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .festive-divider .line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-hairline), transparent);
     }
-
-    .section-title-group h3 {
+    .festive-divider h3 {
       font-family: 'Noto Serif SC', serif;
-      font-size: 19px;
-      color: var(--gold);
-      letter-spacing: 0.06em;
+      font-size: 18px;
+      letter-spacing: 0.14em;
+      color: var(--gold-bright);
+      white-space: nowrap;
     }
 
-    .section-companions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .section-companions img {
-      height: 44px;
-      width: auto;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
-      transition: transform 0.25s ease;
-    }
-
-    .section-companions img:hover {
-      transform: translateY(-4px) scale(1.1);
-    }
-
-    /* Game Cards Grid */
-    .cards-grid {
+    /* Collectible Holiday Game Cards Grid */
+    .games-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
     }
 
@@ -499,287 +506,456 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      padding: 18px 18px 16px;
+      padding: 18px;
       border-radius: 18px;
       text-decoration: none;
       color: inherit;
-      background: var(--card-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1.5px solid rgba(240, 202, 120, 0.2);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
-      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-hairline);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 240, 210, 0.06);
+      transition: transform 0.24s ease, border-color 0.24s ease, background 0.24s ease, box-shadow 0.24s ease;
       overflow: hidden;
     }
 
-    a.game-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, rgba(200, 30, 50, 0.8), rgba(240, 202, 120, 0.9), rgba(25, 86, 52, 0.85));
-      opacity: 0.65;
-      transition: opacity 0.22s ease;
-    }
-
     a.game-card:hover {
-      transform: translateY(-4px);
-      background: var(--card-hover);
-      border-color: var(--gold);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(240, 202, 120, 0.16);
+      transform: translateY(-5px);
+      background: var(--glass-strong);
+      border-color: var(--gold-strong);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.52), 0 0 24px rgba(239, 208, 139, 0.14);
     }
 
-    a.game-card:hover::before {
-      opacity: 1;
+    /* Featured 2-column Wide Card for 06 */
+    a.game-card.featured {
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(64, 16, 24, 0.86) 0%, rgba(24, 9, 13, 0.86) 100%);
+      border-color: rgba(239, 208, 139, 0.44);
     }
 
-    .card-featured {
-      border-color: rgba(240, 202, 120, 0.48) !important;
-      background: linear-gradient(160deg, rgba(56, 16, 24, 0.84), rgba(24, 10, 14, 0.84)) !important;
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
     }
 
     .card-no {
-      color: var(--gold);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .card-medallion {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      padding: 4px;
+      background: radial-gradient(circle at 35% 30%, rgba(239, 208, 139, 0.28), rgba(20, 7, 10, 0.85));
+      border: 1px solid rgba(239, 208, 139, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    a.game-card:hover .card-medallion {
+      transform: scale(1.1) rotate(-4deg);
+      border-color: var(--gold-bright);
+    }
+
+    .card-medallion img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     .game-card h4 {
-      margin: 6px 0 8px;
+      font-family: 'Noto Serif SC', serif;
       font-size: 17px;
-      color: #fff6e6;
-      padding-right: 42px;
+      color: #fff7ea;
+      margin-bottom: 8px;
+      line-height: 1.3;
     }
 
     .game-card p {
-      font-size: 13px;
-      line-height: 1.6;
+      font-size: 12.8px;
+      line-height: 1.62;
       color: var(--sub);
       flex: 1;
     }
 
+    .card-foot {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .card-tag {
-      align-self: flex-start;
-      margin-top: 12px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(240, 202, 120, 0.12);
-      border: 1px solid rgba(240, 202, 120, 0.24);
+      background: rgba(239, 208, 139, 0.1);
+      border: 1px solid rgba(239, 208, 139, 0.24);
       color: var(--gold);
     }
 
-    .card-mini-sticker {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
-      pointer-events: none;
+    .card-arrow {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+    a.game-card:hover .card-arrow { color: var(--gold-bright); transform: translateX(3px); }
+
+    /* Interactive 10-Sticker Holiday Gallery Shelf */
+    .sticker-shelf {
+      margin-top: 14px;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-hairline);
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 10px;
     }
 
-    /* Cozy Holiday Footer with Sleepy Santa MaNan */
+    .sticker-globe {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px 8px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: rgba(255, 240, 215, 0.03);
+      cursor: pointer;
+      color: var(--sub);
+      font-size: 11px;
+      transition: all 0.22s ease;
+    }
+
+    .sticker-globe:hover {
+      background: rgba(239, 208, 139, 0.12);
+      border-color: var(--gold-strong);
+      color: var(--gold-bright);
+      transform: translateY(-4px);
+    }
+
+    .sticker-globe img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Cozy Hearth Footer */
     footer {
-      position: relative;
-      margin-top: 44px;
-      padding: 18px 22px;
+      margin-top: 38px;
+      padding: 16px 24px;
       border-radius: 18px;
-      background: rgba(20, 8, 12, 0.72);
-      border: 1px solid rgba(240, 202, 120, 0.2);
+      background: rgba(18, 7, 10, 0.78);
+      border: 1px solid var(--gold-hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--sub);
     }
 
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .footer-sleepy {
-      height: 52px;
+      height: 46px;
       width: auto;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
     }
 
-    @media (max-width: 1120px) {
-      .sticker-santa-side, .sticker-bauble-side {
-        display: none;
-      }
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sticker-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
 
-    @media (max-width: 720px) {
-      main { padding: 34px 12px 42px; }
-      .sticker-peek { width: 68px; top: -32px; left: 12px; }
-      .sticker-wreath { width: 74px; top: -28px; right: 12px; }
-      .stage-frame { min-height: 300px; aspect-ratio: 4 / 3; }
-      .sleigh-badge { display: none; }
+    @media (max-width: 680px) {
+      main { padding: 44px 14px 48px; }
+      .games-grid { grid-template-columns: 1fr; }
+      a.game-card.featured { grid-column: span 1; }
+      .sticker-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 12px; }
+      .sticker-globe img { width: 42px; height: 42px; }
+      .corner-peek { width: 64px; top: -32px; left: 12px; }
+      .corner-wreath { width: 70px; top: -28px; right: 12px; }
+      .stage-frame { min-height: 290px; aspect-ratio: 4 / 3; }
     }
   </style>
 </head>
 <body>
   <div class="salon-backdrop"></div>
+  <div class="hearth-glow"></div>
   <canvas id="snow-canvas"></canvas>
+  <div id="toast"></div>
 
-  <!-- Twinkling Top Christmas Fairy Light Strand -->
-  <div class="light-strand" aria-hidden="true">
-    <span class="bulb b-red"></span>
-    <span class="bulb b-gold"></span>
-    <span class="bulb b-green"></span>
-    <span class="bulb b-amber"></span>
-    <span class="bulb b-red"></span>
-    <span class="bulb b-gold"></span>
-    <span class="bulb b-green"></span>
-    <span class="bulb b-amber"></span>
-    <span class="bulb b-red"></span>
-    <span class="bulb b-gold"></span>
-    <span class="bulb b-green"></span>
-    <span class="bulb b-amber"></span>
-    <span class="bulb b-red"></span>
-    <span class="bulb b-gold"></span>
-    <span class="bulb b-green"></span>
-    <span class="bulb b-amber"></span>
-  </div>
+  <!-- Ornate Scalloped Evergreen Pine & Fairy Light Garland along Top Edge -->
+  <svg class="garland-header-svg" viewBox="0 0 1440 54" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <filter id="bulbGlow" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="3.2" result="blur" />
+        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </defs>
+    <!-- Draped pine bough swags -->
+    <path d="M0,4 Q120,34 240,6 Q360,34 480,6 Q600,34 720,6 Q840,34 960,6 Q1080,34 1200,6 Q1320,34 1440,4" fill="none" stroke="#15472a" stroke-width="11" stroke-linecap="round" />
+    <path d="M0,4 Q120,34 240,6 Q360,34 480,6 Q600,34 720,6 Q840,34 960,6 Q1080,34 1200,6 Q1320,34 1440,4" fill="none" stroke="#256f42" stroke-width="5" stroke-dasharray="6 7" stroke-linecap="round" />
+    <path d="M0,4 Q120,34 240,6 Q360,34 480,6 Q600,34 720,6 Q840,34 960,6 Q1080,34 1200,6 Q1320,34 1440,4" fill="none" stroke="#efd08b" stroke-width="1.4" opacity="0.65" />
+    <!-- Glowing teardrop fairy bulbs -->
+    <g filter="url(#bulbGlow)">
+      <circle class="svg-bulb" cx="60" cy="18" r="4.5" fill="#ff334b" />
+      <circle class="svg-bulb d1" cx="120" cy="24" r="5" fill="#ffd978" />
+      <circle class="svg-bulb d2" cx="180" cy="18" r="4.5" fill="#3ae07e" />
+      <circle class="svg-bulb d3" cx="300" cy="18" r="4.5" fill="#ffd978" />
+      <circle class="svg-bulb d4" cx="360" cy="24" r="5" fill="#ff334b" />
+      <circle class="svg-bulb" cx="420" cy="18" r="4.5" fill="#ff9e3d" />
+      <circle class="svg-bulb d1" cx="540" cy="18" r="4.5" fill="#3ae07e" />
+      <circle class="svg-bulb d2" cx="600" cy="24" r="5" fill="#ffd978" />
+      <circle class="svg-bulb d3" cx="660" cy="18" r="4.5" fill="#ff334b" />
+      <circle class="svg-bulb d4" cx="780" cy="18" r="4.5" fill="#ffd978" />
+      <circle class="svg-bulb" cx="840" cy="24" r="5" fill="#ff334b" />
+      <circle class="svg-bulb d1" cx="900" cy="18" r="4.5" fill="#3ae07e" />
+      <circle class="svg-bulb d2" cx="1020" cy="18" r="4.5" fill="#ff9e3d" />
+      <circle class="svg-bulb d3" cx="1080" cy="24" r="5" fill="#ffd978" />
+      <circle class="svg-bulb d4" cx="1140" cy="18" r="4.5" fill="#ff334b" />
+      <circle class="svg-bulb" cx="1260" cy="18" r="4.5" fill="#3ae07e" />
+      <circle class="svg-bulb d1" cx="1320" cy="24" r="5" fill="#ffd978" />
+      <circle class="svg-bulb d2" cx="1380" cy="18" r="4.5" fill="#ff334b" />
+    </g>
+    <!-- Red holly berry bow knots at swag peaks -->
+    <g fill="#d91b34">
+      <circle cx="240" cy="8" r="4" /><circle cx="480" cy="8" r="4" /><circle cx="720" cy="8" r="4" />
+      <circle cx="960" cy="8" r="4" /><circle cx="1200" cy="8" r="4" />
+    </g>
+  </svg>
 
   <main>
-    <!-- Holiday Portal Header -->
+    <!-- Salon Header -->
     <header>
       <div class="brand-left">
-        <img class="reindeer-avatar" src="assets/christmas/04_reindeer_avatar.png" alt="驯鹿马楠" />
-        <div class="brand-text">
-          <h1>MAGAME <span class="xmas-pill">🎄 圣诞特别版</span></h1>
-          <p>马楠游戏合集 · 踏实做事，好好生活，圣诞快乐！</p>
+        <div class="avatar-medallion">
+          <img src="assets/christmas/04_reindeer_avatar.png" alt="驯鹿马楠" />
+        </div>
+        <div class="brand-titles">
+          <h1>MAGAME <span class="season-badge">MERRY CHRISTMAS</span></h1>
+          <p>马楠圣诞游乐馆 · 踏实做事，好好生活，温暖过冬</p>
         </div>
       </div>
-      <div class="header-actions">
-        <img class="sleigh-badge" src="assets/christmas/08_sleigh.png" alt="雪橇马楠" />
-        <button class="snow-toggle" id="btn-snow-toggle" type="button">❄️ 飘雪：开</button>
+      <div class="header-controls">
+        <button class="pill-ctrl" id="btn-music" type="button">
+          <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span id="music-label">圣诞八音盒</span>
+        </button>
+        <button class="pill-ctrl active" id="btn-snow-toggle" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07L19.07 4.93"/></svg>
+          <span id="snow-label">飘雪已开</span>
+        </button>
       </div>
     </header>
 
     <!-- C-Position Hero: 3D MaNan Christmas Tree -->
-    <section class="hero-wrap">
-      <img class="sticker-peek" src="assets/christmas/03_card_peek.png" alt="探头马楠" />
-      <img class="sticker-wreath" src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" />
-      <img class="sticker-santa-side" src="assets/christmas/01_santa_wave.png" alt="圣诞挥手马楠" />
-      <img class="sticker-bauble-side" src="assets/christmas/06_christmas_bauble.png" alt="圣诞球马楠" />
+    <section class="hero-section">
+      <img class="corner-peek" src="assets/christmas/03_card_peek.png" alt="探头马楠" />
+      <img class="corner-wreath" src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" />
 
-      <div class="stage-frame" id="stage">
-        <div class="stage-cover" id="stage-cover">
-          <div class="cover-manan-row">
-            <img src="assets/christmas/01_santa_wave.png" alt="圣诞马楠" />
-            <img src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" />
-            <img src="assets/christmas/02_gift_courier.png" alt="送礼马楠" />
+      <div class="stage-outer">
+        <!-- Filigree Brass Corner Flourishes -->
+        <svg class="filigree tl" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 28V6a4 4 0 0 1 4-4h22"/><path d="M7 22V9a2 2 0 0 1 2-2h13" opacity="0.55"/></svg>
+        <svg class="filigree tr" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 28V6a4 4 0 0 1 4-4h22"/><path d="M7 22V9a2 2 0 0 1 2-2h13" opacity="0.55"/></svg>
+        <svg class="filigree bl" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 28V6a4 4 0 0 1 4-4h22"/><path d="M7 22V9a2 2 0 0 1 2-2h13" opacity="0.55"/></svg>
+        <svg class="filigree br" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 28V6a4 4 0 0 1 4-4h22"/><path d="M7 22V9a2 2 0 0 1 2-2h13" opacity="0.55"/></svg>
+
+        <div class="stage-frame" id="stage">
+          <div class="stage-cover" id="stage-cover">
+            <div class="cover-eyebrow">ATELIER IV · 圣诞 C 位主推</div>
+            <div class="cover-centerpiece">
+              <img src="assets/christmas/01_santa_wave.png" alt="圣诞挥手马楠" />
+              <img src="assets/christmas/02_gift_courier.png" alt="送礼马楠" />
+            </div>
+            <div class="cover-title">MaNanTree · 马楠圣诞星穹树</div>
+            <div class="cover-sub">5 款 3D 马楠齐聚立体翠绿松树，缀满星光金丝发光缎带、红珍珠珠链、彩绘金帽圣诞球与 220 颗点光小彩灯。</div>
+            <button class="launch-btn" id="btn-launch-tree" type="button">✦ 点亮 3D 圣诞树</button>
           </div>
-          <div class="cover-title">MaNanTree · 马楠圣诞星穹树</div>
-          <div class="cover-sub">5 款 3D 马楠齐聚翠绿松树，搭配星光金丝发光缎带、红珍珠珠链、220 颗点光彩灯与弹性拖拽互动。</div>
-          <button class="launch-btn" id="btn-launch-tree" type="button">🎄 点亮 3D 圣诞树</button>
         </div>
       </div>
 
-      <div class="hero-info">
-        <div>
-          <div class="hero-meta-tag">✦ C 位主推 · 圣诞限定 3D 互动</div>
+      <div class="hero-caption">
+        <div class="hero-caption-title">
+          <div class="kicker">✦ HOLIDAY CENTERPIECE · 3D 互动展示</div>
           <h2>马楠圣诞星穹树 · MaNanTree ATELIER IV</h2>
         </div>
-        <p class="hero-desc">
-          5 款马楠 3D 模型组成的互动圣诞树：移动鼠标树身随风轻晃，按住任意马楠娃娃可弹性拉出并奏响五声音阶风铃，支持 6 种形态变换、8 套氛围配色与多声部音乐律动。
+        <p class="hero-caption-desc">
+          移动鼠标让树身随风轻晃，按住任意马楠娃娃即可弹性拽出并奏响五声音阶风铃；支持 6 种几何形态变换、8 套氛围配色与多声部音乐律动。
         </p>
-        <div class="hero-btns">
-          <button class="btn-primary" id="btn-fullscreen" type="button" style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>全屏互动</button>
-          <a class="btn-outline" href="manan-tree/" target="_blank" rel="noopener">新页面打开 ↗</a>
+        <div class="hero-actions">
+          <button class="btn-gold-solid" id="btn-fullscreen" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            全屏互动
+          </button>
+          <a class="btn-gold-ghost" href="manan-tree/" target="_blank" rel="noopener">新页面打开 ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- Games Collection Grid -->
-    <section class="more-section">
-      <div class="section-head">
-        <div class="section-title-group">
-          <h3>🎁 马楠全系列游戏</h3>
-        </div>
-        <div class="section-companions" aria-hidden="true">
-          <img src="assets/christmas/02_gift_courier.png" alt="送礼马楠" title="送礼马楠" />
-          <img src="assets/christmas/05_gingerbread.png" alt="姜饼人马楠" title="姜饼人马楠" />
-          <img src="assets/christmas/09_snowman.png" alt="雪人马楠" title="雪人马楠" />
-        </div>
-      </div>
+    <!-- Games Collection -->
+    <div class="festive-divider">
+      <span class="line"></span>
+      <h3>✦ 马楠全系列游戏 · HOLIDAY COLLECTION ✦</h3>
+      <span class="line"></span>
+    </div>
 
-      <div class="cards-grid">
-        <a class="game-card card-featured" href="06-game-company/">
-          <img class="card-mini-sticker" src="assets/christmas/02_gift_courier.png" alt="" />
-          <div class="card-no">06 · 人气主打</div>
-          <h4>马楠：通关游戏公司</h4>
-          <p>建模师兼地编马楠，拿着建模和地编工具一路打上楼。2D 像素动作肉鸽：武器背包与子弹时间切换、Boss 近身反击、天赋、评审会、隐藏关卡。</p>
+    <section class="games-grid">
+      <a class="game-card featured" href="06-game-company/">
+        <div class="card-top-row">
+          <span class="card-no">06 · 人气主打</span>
+          <div class="card-medallion"><img src="assets/christmas/02_gift_courier.png" alt="送礼马楠" /></div>
+        </div>
+        <h4>马楠：通关游戏公司</h4>
+        <p>建模师兼地编马楠，拿着建模和地编工具一路打上楼。2D 像素动作肉鸽：武器背包与子弹时间切换、Boss 近身反击、天赋、评审会、隐藏关卡。电脑键盘或手柄。</p>
+        <div class="card-foot">
           <span class="card-tag">2D 像素动作肉鸽</span>
-        </a>
+          <span class="card-arrow">进入游戏 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="07-ghost-sword/">
-          <img class="card-mini-sticker" src="assets/christmas/05_gingerbread.png" alt="" />
-          <div class="card-no">07 · 试玩版</div>
-          <h4>马楠·鬼剑传</h4>
-          <p>五厢动作战斗、三套构筑与制作。直接网页试玩，浏览器存档；另保留完整开发版。</p>
+      <a class="game-card" href="07-ghost-sword/">
+        <div class="card-top-row">
+          <span class="card-no">07 · 试玩版</span>
+          <div class="card-medallion"><img src="assets/christmas/05_gingerbread.png" alt="姜饼人马楠" /></div>
+        </div>
+        <h4>马楠·鬼剑传</h4>
+        <p>五厢动作战斗、三套构筑与制作。直接网页试玩，浏览器存档；另保留完整开发版。</p>
+        <div class="card-foot">
           <span class="card-tag">电脑 · 点击即玩</span>
-        </a>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="08-frost-ark/">
-          <img class="card-mini-sticker" src="assets/christmas/09_snowman.png" alt="" />
-          <div class="card-no">08 · 试玩版</div>
-          <h4>马楠：霜云方舟</h4>
-          <p>在冰蓝云海里抛钩拾荒，扩建浮空甲板，点亮风雪中的方舟。</p>
+      <a class="game-card" href="08-frost-ark/">
+        <div class="card-top-row">
+          <span class="card-no">08 · 试玩版</span>
+          <div class="card-medallion"><img src="assets/christmas/09_snowman.png" alt="雪人马楠" /></div>
+        </div>
+        <h4>马楠：霜云方舟</h4>
+        <p>在冰蓝云海里抛钩拾荒，扩建浮空甲板，点亮风雪中的方舟。</p>
+        <div class="card-foot">
           <span class="card-tag">电脑 · 键盘 / 鼠标</span>
-        </a>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="05-weekend-island-3d/">
-          <img class="card-mini-sticker" src="assets/christmas/06_christmas_bauble.png" alt="" />
-          <div class="card-no">05</div>
-          <h4>马楠的周末</h4>
-          <p>3D 小岛平台跳跃，五个区域，最后打败周一大魔王。</p>
+      <a class="game-card" href="05-weekend-island-3d/">
+        <div class="card-top-row">
+          <span class="card-no">05</span>
+          <div class="card-medallion"><img src="assets/christmas/06_christmas_bauble.png" alt="圣诞球马楠" /></div>
+        </div>
+        <h4>马楠的周末</h4>
+        <p>3D 小岛平台跳跃，五个区域，最后打败周一大魔王。</p>
+        <div class="card-foot">
           <span class="card-tag">3D 平台跳跃</span>
-        </a>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="04-run-home-3d/">
-          <img class="card-mini-sticker" src="assets/christmas/08_sleigh.png" alt="" />
-          <div class="card-no">04</div>
-          <h4>马楠下班跑 3D</h4>
-          <p>三车道跑回家：共享单车、外卖逆行、下雨水坑。</p>
+      <a class="game-card" href="04-run-home-3d/">
+        <div class="card-top-row">
+          <span class="card-no">04</span>
+          <div class="card-medallion"><img src="assets/christmas/08_sleigh.png" alt="雪橇马楠" /></div>
+        </div>
+        <h4>马楠下班跑 3D</h4>
+        <p>三车道跑回家：共享单车、外卖逆行、下雨水坑。</p>
+        <div class="card-foot">
           <span class="card-tag">3D 跑酷</span>
-        </a>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="03-steady-day/">
-          <img class="card-mini-sticker" src="assets/christmas/04_reindeer_avatar.png" alt="" />
-          <div class="card-no">03</div>
-          <h4>马楠的踏实一天</h4>
-          <p>一路往上跳过一整天，每段末尾一个 Boss。</p>
+      <a class="game-card" href="03-steady-day/">
+        <div class="card-top-row">
+          <span class="card-no">03</span>
+          <div class="card-medallion"><img src="assets/christmas/04_reindeer_avatar.png" alt="驯鹿马楠" /></div>
+        </div>
+        <h4>马楠的踏实一天</h4>
+        <p>一路往上跳过一整天，每段末尾一个 Boss。</p>
+        <div class="card-foot">
           <span class="card-tag">竖屏跳跃</span>
-        </a>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="02-escape-office/">
-          <img class="card-mini-sticker" src="assets/christmas/01_santa_wave.png" alt="" />
-          <div class="card-no">02</div>
-          <h4>偷偷下班 2 · 下班大逃亡</h4>
-          <p>12 层随机楼层，纸团引开领导，每层三选一升级。</p>
+      <a class="game-card" href="02-escape-office/">
+        <div class="card-top-row">
+          <span class="card-no">02</span>
+          <div class="card-medallion"><img src="assets/christmas/01_santa_wave.png" alt="圣诞挥手马楠" /></div>
+        </div>
+        <h4>偷偷下班 2 · 下班大逃亡</h4>
+        <p>12 层随机楼层，纸团引开领导，每层三选一升级。</p>
+        <div class="card-foot">
           <span class="card-tag">2D 潜行 · 肉鸽</span>
-        </a>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
 
-        <a class="game-card" href="01-sneak-off-work/">
-          <img class="card-mini-sticker" src="assets/christmas/03_card_peek.png" alt="" />
-          <div class="card-no">01</div>
-          <h4>马楠偷偷下班</h4>
-          <p>30 关办公室潜行，躲开领导的视线偷偷下班。含原版与升级版。</p>
+      <a class="game-card" href="01-sneak-off-work/">
+        <div class="card-top-row">
+          <span class="card-no">01</span>
+          <div class="card-medallion"><img src="assets/christmas/03_card_peek.png" alt="探头马楠" /></div>
+        </div>
+        <h4>马楠偷偷下班</h4>
+        <p>30 关办公室潜行，躲开领导的视线偷偷下班。含原版与升级版。</p>
+        <div class="card-foot">
           <span class="card-tag">2D 潜行</span>
-        </a>
-      </div>
+          <span class="card-arrow">进入 →</span>
+        </div>
+      </a>
     </section>
 
+    <!-- 10 Christmas MaNan Collectible Sticker Gallery -->
+    <div class="festive-divider">
+      <span class="line"></span>
+      <h3>✦ 圣诞马楠限定图鉴（点击收祝福）✦</h3>
+      <span class="line"></span>
+    </div>
+
+    <section class="sticker-shelf" id="sticker-shelf">
+      <button class="sticker-globe" type="button" data-wish="🎅 圣诞马楠挥手：祝你圣诞快乐，平安顺遂！"><img src="assets/christmas/01_santa_wave.png" alt="挥手圣诞" /><span>挥手圣诞</span></button>
+      <button class="sticker-globe" type="button" data-wish="🎁 快递员马楠：你的圣诞好运大礼包已签收！"><img src="assets/christmas/02_gift_courier.png" alt="送礼快递" /><span>送礼快递</span></button>
+      <button class="sticker-globe" type="button" data-wish="👀 探头马楠：偷偷告诉你，今晚不加班！"><img src="assets/christmas/03_card_peek.png" alt="悄悄探头" /><span>悄悄探头</span></button>
+      <button class="sticker-globe" type="button" data-wish="🦌 驯鹿马楠：鹿角闪闪发光，带你奔向好心情！"><img src="assets/christmas/04_reindeer_avatar.png" alt="驯鹿头像" /><span>驯鹿马楠</span></button>
+      <button class="sticker-globe" type="button" data-wish="🍪 姜饼马楠：甜度满分，把所有烦恼统统烤化！"><img src="assets/christmas/05_gingerbread.png" alt="姜饼人" /><span>姜饼马楠</span></button>
+      <button class="sticker-globe" type="button" data-wish="🔮 圣诞球马楠：挂在树梢最亮眼的位置守护你！"><img src="assets/christmas/06_christmas_bauble.png" alt="圣诞彩球" /><span>圣诞彩球</span></button>
+      <button class="sticker-globe" type="button" data-wish="😴 打盹马楠：冬夜暖炉旁，祝你每晚都睡个好觉！"><img src="assets/christmas/07_sleepy_santa.png" alt="暖炉打盹" /><span>暖炉打盹</span></button>
+      <button class="sticker-globe" type="button" data-wish="🛷 雪橇马楠：铃儿响叮当，全速驶向快乐周末！"><img src="assets/christmas/08_sleigh.png" alt="圣诞雪橇" /><span>圣诞雪橇</span></button>
+      <button class="sticker-globe" type="button" data-wish="⛄ 雪人马楠：下雪啦，记得添衣保暖喝杯热可可！"><img src="assets/christmas/09_snowman.png" alt="冬日雪人" /><span>冬日雪人</span></button>
+      <button class="sticker-globe" type="button" data-wish="🎀 花环马楠：把一整年的幸运都编进圣诞花环里！"><img src="assets/christmas/10_wreath.png" alt="圣诞花环" /><span>圣诞花环</span></button>
+    </section>
+
+    <!-- Cozy Footer -->
     <footer>
-      <span>🎄 MAGAME 圣诞特别入口页 · 每个游戏的详细说明见对应文件夹里的 README。</span>
-      <img class="footer-sleepy" src="assets/christmas/07_sleepy_santa.png" alt="打盹圣诞马楠" />
+      <span>MAGAME · 马楠圣诞游乐馆 · 每个游戏的详细说明见对应文件夹里的 README。</span>
+      <div class="footer-right">
+        <img class="footer-sleepy" src="assets/christmas/07_sleepy_santa.png" alt="打盹圣诞马楠" />
+      </div>
     </footer>
   </main>
 
@@ -787,7 +963,17 @@
     (function () {
       'use strict';
 
-      // 1. Live C-Position MaNanTree iframe loader (auto-loads on real http/https hosting; click-to-launch in offline preview)
+      // Toast Helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      // Live C-Position MaNanTree iframe mount
       const stage = document.getElementById('stage');
       const stageCover = document.getElementById('stage-cover');
       let treeFrame = null;
@@ -804,7 +990,6 @@
         return treeFrame;
       }
 
-      // Auto-load the live 3D Christmas Tree in C-position when served on GitHub Pages
       if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
         mountTreeIframe();
       }
@@ -825,7 +1010,79 @@
         if (fn) fn.call(stage);
       });
 
-      // 2. Gentle Falling Snowfall Canvas
+      // Gentle Christmas Music Box (Web Audio API — Jingle Bells / Cozy Chime)
+      let audioCtx = null;
+      let musicOn = false;
+      let musicTimer = null;
+      const melody = [
+        659.25, 659.25, 659.25, 0,
+        659.25, 659.25, 659.25, 0,
+        659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+        698.46, 698.46, 698.46, 698.46,
+        698.46, 659.25, 659.25, 659.25,
+        659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0
+      ];
+      let mIdx = 0;
+
+      function playBell(freq, vol) {
+        if (!freq) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const ov = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          const og = audioCtx.createGain();
+          osc.type = 'sine';
+          ov.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          ov.frequency.setValueAtTime(freq * 2, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(vol || 0.05, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+          og.gain.setValueAtTime(0.16, now);
+          osc.connect(g);
+          ov.connect(og);
+          og.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          ov.start(now);
+          osc.stop(now + 1.15);
+          ov.stop(now + 1.15);
+        } catch (e) {}
+      }
+
+      document.getElementById('btn-music').addEventListener('click', (e) => {
+        musicOn = !musicOn;
+        e.currentTarget.classList.toggle('active', musicOn);
+        document.getElementById('music-label').textContent = musicOn ? '八音盒：播放中' : '圣诞八音盒';
+        clearInterval(musicTimer);
+        if (musicOn) {
+          playBell(melody[mIdx % melody.length], 0.05);
+          mIdx++;
+          musicTimer = setInterval(() => {
+            playBell(melody[mIdx % melody.length], 0.045);
+            mIdx++;
+          }, 360);
+          showToast('🎵 圣诞八音盒已开启');
+        }
+      });
+
+      // Interactive Sticker Shelf Blessings + Chime
+      const chimePitches = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      document.querySelectorAll('.sticker-globe').forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          playBell(chimePitches[idx % chimePitches.length], 0.065);
+          showToast(btn.dataset.wish || '🎄 圣诞快乐！');
+        });
+      });
+
+      // Soft Depth-Layered Snowfall Canvas (Bokeh + Crisp Flakes)
       const canvas = document.getElementById('snow-canvas');
       const ctx = canvas.getContext('2d');
       let snowEnabled = true;
@@ -834,17 +1091,18 @@
       function resizeSnow() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-        const count = Math.min(95, Math.max(40, Math.floor(window.innerWidth / 16)));
+        const count = Math.min(85, Math.max(36, Math.floor(window.innerWidth / 18)));
         flakes = [];
         for (let i = 0; i < count; i++) {
           flakes.push({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,
-            r: 1.2 + Math.random() * 2.8,
-            vy: 0.45 + Math.random() * 1.15,
-            vx: (Math.random() - 0.5) * 0.45,
+            r: 1.1 + Math.random() * 2.6,
+            vy: 0.35 + Math.random() * 0.95,
+            vx: (Math.random() - 0.5) * 0.35,
             phase: Math.random() * Math.PI * 2,
-            alpha: 0.35 + Math.random() * 0.55
+            alpha: 0.25 + Math.random() * 0.55,
+            warm: i % 5 === 0
           });
         }
       }
@@ -853,27 +1111,27 @@
         requestAnimationFrame(drawSnow);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (!snowEnabled) return;
-        const t = performance.now() * 0.001;
+        const t = performance.now() * 0.0008;
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
           f.y += f.vy;
-          f.x += f.vx + Math.sin(t + f.phase) * 0.35;
-          if (f.y > canvas.height + 6) {
-            f.y = -6;
-            f.x = Math.random() * canvas.width;
-          }
+          f.x += f.vx + Math.sin(t + f.phase) * 0.28;
+          if (f.y > canvas.height + 6) { f.y = -6; f.x = Math.random() * canvas.width; }
           if (f.x > canvas.width + 6) f.x = -6;
           if (f.x < -6) f.x = canvas.width + 6;
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255, 246, 232, ' + f.alpha + ')';
+          ctx.fillStyle = f.warm
+            ? 'rgba(255, 224, 150, ' + (f.alpha * 0.85) + ')'
+            : 'rgba(255, 248, 238, ' + f.alpha + ')';
           ctx.fill();
         }
       }
 
       document.getElementById('btn-snow-toggle').addEventListener('click', (e) => {
         snowEnabled = !snowEnabled;
-        e.currentTarget.textContent = snowEnabled ? '❄️ 飘雪：开' : '❄️ 飘雪：关';
+        e.currentTarget.classList.toggle('active', snowEnabled);
+        document.getElementById('snow-label').textContent = snowEnabled ? '飘雪已开' : '飘雪已关';
       });
 
       window.addEventListener('resize', resizeSnow);

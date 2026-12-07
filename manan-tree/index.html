@@ -1387,7 +1387,6 @@
       });
       const tetherLine = new THREE.Line(tetherGeo, tetherMat);
       tetherLine.visible = false;
-      treeRoot.add(tetherLine);
 
       // Interactive chime pool (works even when background music loop is off!)
       let chimeCtx = null;
@@ -1664,6 +1663,7 @@
       // Root group for scaling/swaying
       const treeRoot = new THREE.Group();
       scene.add(treeRoot);
+      treeRoot.add(tetherLine);
 
       // ==========================================
       // 3. Base Pedestal Ring & Subtle Floor Reflections

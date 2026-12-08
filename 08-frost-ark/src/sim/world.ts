@@ -110,7 +110,7 @@ export function createInitialWorld(seed = 202608): WorldState {
           gy: center - 1,
           hp: 400,
           maxHp: 400,
-          fuel: 120,
+          fuel: 90,
           level: 1,
           frozen: false,
         },

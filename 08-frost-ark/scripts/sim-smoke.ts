@@ -1805,3 +1805,13 @@ import { spinSpeed } from '../src/render/grapple-aim-view';
   assert.equal(w.player.roll.stamina,100-ROLL_COST);
  }
 }
+
+// OPT-01: new voyage starts with hearth fuel < max so player can refuel immediately for Chapter 1
+{
+  const freshOpt = createInitialWorld();
+  const hOpt = primaryHearth(freshOpt)!;
+  assert.ok(hOpt.fuel > 0 && hOpt.fuel < 120, 'initial hearth has room for immediate refuel');
+  assert.equal(addFuel(freshOpt), null, 'player can immediately refuel on Day 1 without waiting');
+  assert.ok(hasChapter(freshOpt, 'fuel'), 'Chapter 1 completes immediately after first refuel');
+  console.log('[sim-smoke:OPT-01] OK: immediate Day-1 refuel and Chapter-1 completion');
+}

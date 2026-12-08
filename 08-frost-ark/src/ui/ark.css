@@ -524,3 +524,10 @@ button[aria-disabled=true]{opacity:.62}
   max-height:calc(100dvh - var(--industry-top) - 102px);
  }
 }
+
+/* OPT-01: HUD calm & de-clutter */
+.quickdock button[data-empty=true]{opacity:.46;border-style:dashed}
+.quickdock button[data-empty=true]:hover,.quickdock button[data-empty=true]:focus-visible{opacity:.88}
+.quickdock button[data-dup-hook=true]{opacity:.72}
+.m2-tools{gap:3px}
+.m2-tools button{padding:4px 7px;min-height:28px;font-size:11px;letter-spacing:.01em}

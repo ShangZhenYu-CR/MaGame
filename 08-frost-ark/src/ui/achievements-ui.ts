@@ -1,8 +1,8 @@
 import { achievementView,takeAchievement } from '../sim/achievements';
 import type { WorldState } from '../sim/types';
 
-const images=import.meta.glob<string>('../assets/art/badge-*.png',{eager:true,query:'?inline',import:'default'});
-const src=(id:string)=>images['../assets/art/'+id+'.png'];
+const images=import.meta.glob<string>('../assets/art/badge-*.{png,webp}',{eager:true,query:'?inline',import:'default'});
+const src=(id:string)=>images['../assets/art/'+id+'.webp']??images['../assets/art/'+id+'.png'];
 type Hooks={state:()=>WorldState;prepare:()=>void};
 export function achievementsUi(h:Hooks){
  const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as T;

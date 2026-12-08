@@ -6,7 +6,7 @@ import { incapacitated } from './rescue';
 import type { WorldState } from './types';
 
 export const chapters=[
- {id:'fuel',name:'点亮余烬',guide:'炉边按 R 添一次柴。炉火让马楠回温；燃料满了就等它烧掉一点。',reward:[{itemId:'driftwood',count:2}]},
+ {id:'fuel',name:'点亮余烬',guide:'炉边按 R 添一次柴，让主炉烧旺；马楠在暖区会自动回温。',reward:[{itemId:'driftwood',count:2}]},
  {id:'hook',name:'初试抛钩',guide:'换抓钩 Q，长按左键看射程，松开对准飘过的残骸。收线后看背包。',reward:[{itemId:'rope',count:2}]},
  {id:'room',name:'建起暖屋',guide:'用墙和防风门围住几格甲板。关门、走进 ≥15°C 的暖房验证。',reward:[{itemId:'coal_chunk',count:2}]},
  {id:'island',name:'首次登岛',guide:'到舵轮按 N 选浮岛，E 出航。靠泊后到舷边按 E 搭跳板，走上岛。',reward:[{itemId:'ice_shard',count:2}]},

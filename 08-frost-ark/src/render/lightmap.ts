@@ -55,20 +55,21 @@ export class Lightmap {
       groundY:p.y/4,radius:tile*1.16/4,small:true});
 
     let xl=sw,yt=sh,xr=0,yb=0;
-    for(const [i,e] of sources.entries()){
-      const {x,y}=e, tt=world.tick;
+    const tt=world.tick;
+    g.globalCompositeOperation='destination-out';
+    for(let i=0;i<sources.length;i++){
+      const e=sources[i], {x,y}=e;
       const flicker=1+Math.sin(tt*.25+i)*.07+Math.sin(tt*.73+i*1.13)*.028;
       const r=e.radius*flicker;
       xl=Math.min(xl,Math.floor(x-r));xr=Math.max(xr,Math.ceil(x+r));
       yt=Math.min(yt,Math.floor(Math.min(y-r*.68,e.groundY-r*.40)));
       yb=Math.max(yb,Math.ceil(Math.max(y+r*.68,e.groundY+r*.58)));
-      g.globalCompositeOperation='destination-out';
       g.drawImage(e.small?this.small:this.hole,x-r,y-r,r*2,r*2);
-      g.globalCompositeOperation='source-over';
-      l.globalAlpha=Math.min(1,(.66+darkness*.55)*flicker/1.22);
+      l.globalAlpha=Math.min(1,(.74+darkness*.58)*flicker/1.22);
       l.drawImage(this.reflection,x-r,e.groundY+r*.09-r*.48,r*2,r*.96);
       const top=r*.68;l.drawImage(this.bloom,x-top,y-top,top*2,top*2);
     }
+    g.globalCompositeOperation='source-over';
     target.save();
     target.imageSmoothingEnabled=true;target.imageSmoothingQuality='low';
     target.drawImage(this.shade,0,0,width,height);
@@ -79,8 +80,6 @@ export class Lightmap {
     if(dw>0&&dh>0){
       const px=x*width/sw,py=y*height/sh,ww=dw*width/sw,hh=dh*height/sh;
       target.globalCompositeOperation='screen';target.drawImage(this.warm,x,y,dw,dh,px,py,ww,hh);
-      target.globalCompositeOperation='lighter';target.globalAlpha=.13;
-      target.drawImage(this.warm,x,y,dw,dh,px,py,ww,hh);
     }
     target.restore();
   }

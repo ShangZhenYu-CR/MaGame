@@ -665,25 +665,33 @@ export class ArkView {
       for(let cx=Math.floor(Math.max(minX,bounds.left)/chunk)*chunk;cx<Math.min(maxX,bounds.right+1);cx+=chunk){
         const corner=this.screen(cx,cy);
         if(corner.x>c.canvas.width||corner.y>c.canvas.height||corner.x+chunk*s<0||corner.y+chunk*s<0)continue;
-        const coords=cx+':'+cy,parts:Cell[]=[];
-        let floorKey='',iceKey='';
+        const coords=cx+':'+cy;
+        let floorKey='',iceKey='',hasTile=false;
         for(let y=cy;y<cy+chunk&&y<w.ark.size;y++)for(let x=cx;x<cx+chunk&&x<w.ark.size;x++){
-          const i=y*w.ark.size+x;
-          if(!w.ark.decks[i])continue;
-          const mask=hull.edges[i],floor=floors.has(i);
-          const level=Math.round(clamp((8-(w.ark.heatGrid[i]??w.ambientTemp)-(thawed?.has(i)?9:0))/28)*14);
-          floorKey+=floor?'i':'w';iceKey+=level.toString(16);
-          parts.push({x,y,hash:hash(x,y),iron:w.ark.decks[i]===2,insulated:floor,temperature:8-level*2,
-            left:!!(mask&HULL_WEST),right:!!(mask&HULL_EAST),front:!!(mask&HULL_SOUTH),back:!!(mask&HULL_NORTH)});
+          const i=y*w.ark.size+x,dk=w.ark.decks[i];
+          if(!dk)continue;
+          hasTile=true;
+          const floor=floors.has(i);
+          const level=Math.round(clamp((8-(w.ark.heatGrid[i]??w.ambientTemp)-(thawed?.has(i)?9:0))/28)*6);
+          floorKey+=(dk===2?'2':'1')+(floor?'i':'w');iceKey+=level.toString(16);
         }
-        if(!parts.length)continue;
+        if(!hasTile)continue;
         const base=get(this.deckChunks,coords,floorKey),overlay=get(this.frostChunks,coords,iceKey);
-        if(base.changed){
-          const d=base.e.layer.getContext('2d')!;d.clearRect(0,0,chunk*s,chunk*s);
-          for(const tile of parts)this.paintFloor(d,tile,{x:(tile.x-cx)*s,y:(tile.y-cy)*s});
-          base.e.key=floorKey;
-        }
-        if(overlay.changed||base.changed){
+        if(base.changed||overlay.changed){
+          const parts:Cell[]=[];
+          for(let y=cy;y<cy+chunk&&y<w.ark.size;y++)for(let x=cx;x<cx+chunk&&x<w.ark.size;x++){
+            const i=y*w.ark.size+x,dk=w.ark.decks[i];
+            if(!dk)continue;
+            const mask=hull.edges[i],floor=floors.has(i);
+            const level=Math.round(clamp((8-(w.ark.heatGrid[i]??w.ambientTemp)-(thawed?.has(i)?9:0))/28)*6);
+            parts.push({x,y,hash:hash(x,y),iron:dk===2,insulated:floor,temperature:8-level*4.6,
+              left:!!(mask&HULL_WEST),right:!!(mask&HULL_EAST),front:!!(mask&HULL_SOUTH),back:!!(mask&HULL_NORTH)});
+          }
+          if(base.changed){
+            const d=base.e.layer.getContext('2d')!;d.clearRect(0,0,chunk*s,chunk*s);
+            for(const tile of parts)this.paintFloor(d,tile,{x:(tile.x-cx)*s,y:(tile.y-cy)*s});
+            base.e.key=floorKey;
+          }
           const d=overlay.e.layer.getContext('2d')!;d.clearRect(0,0,chunk*s,chunk*s);
           d.drawImage(base.e.layer,0,0);
           for(const tile of parts)this.frost(d,tile,{x:(tile.x-cx)*s,y:(tile.y-cy)*s});

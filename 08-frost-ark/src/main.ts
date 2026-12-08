@@ -61,7 +61,7 @@ const portrait=el<HTMLImageElement>('manan-portrait');
 const portraits=[0,1,2,3].map(n=>`../assets/character/head-${n}.png`);
 portrait.src=portraits[0];
 const latteCare=el('latte-care');
-const latteArt=import.meta.glob<string>('./assets/art/latte-*.png',{eager:true,query:'?inline',import:'default'});
+const latteArt=import.meta.glob<string>('./assets/art/latte-*.{png,webp}',{eager:true,query:'?inline',import:'default'});
 const latteNames={classic:'原装',scarf:'暖红围巾',goggles:'云海护目镜',cape:'太阳小披风'};
 function showLatte(open:boolean){
  if(open){
@@ -89,7 +89,7 @@ function paintLatte(){
  put('latte-skill',p.level>=4?'已习得 寻宝直觉、暖心喵鸣':p.level>=3?'寻宝直觉：金光标出远处稀有货箱与遗迹。':'抚摸、喂鱼、拾荒会增加成长。');
  const prog=el<HTMLProgressElement>('latte-exp');prog.max=p.next;prog.value=p.xp;
  const preview=el<HTMLImageElement>('latte-dress-preview'),name=p.outfit==='classic'?'latte-alert':`latte-${p.outfit}-alert`;
- if(preview.dataset.art!==name){preview.src=latteArt[`./assets/art/${name}.png`];preview.dataset.art=name;}
+ if(preview.dataset.art!==name){preview.src=latteArt[`./assets/art/${name}.webp`]??latteArt[`./assets/art/${name}.png`];preview.dataset.art=name;}
  el<HTMLButtonElement>('latte-pet').disabled=p.petWait>0;
  el<HTMLButtonElement>('latte-feed').disabled=p.feedWait>0;
  for(const [i,style] of outfits.entries()){
@@ -306,8 +306,8 @@ pace.onchange=()=>{
 
 let messageUntil=0, caught:string|null=null, catchName='', countAtCatch=0, catchLootId='';
 let stackSignature='', toolbarSignature='', message='', lastAmbient=0;
-const icons=import.meta.glob<string>('./assets/art/icon-*.png',{eager:true,query:'?inline',import:'default'});
-const iconPath=(id:string):string|undefined=>icons['./assets/art/icon-'+id+'.png'];
+const icons=import.meta.glob<string>('./assets/art/icon-*.{png,webp}',{eager:true,query:'?inline',import:'default'});
+const iconPath=(id:string):string|undefined=>icons['./assets/art/icon-'+id+'.webp']??icons['./assets/art/icon-'+id+'.png'];
 const itemIcons:Record<string,string>={grapple_hook:'hook',driftwood:'driftwood',frost_iron_scrap:'iron',rope:'rope',torch_item:'torch'};
 const toolbar=([
   ['hook','hook'],['build-deck','deck'],['build-torch','torch'],['build-wall','wall'],['bag','bag'],
@@ -330,8 +330,8 @@ const expedition=expeditionUi({state:()=>w,message:finishAction});
 const toolUi=expeditionToolsUi({state:()=>w,icon:iconPath,message:finishAction});
 const finale=finaleUi({state:()=>w,say:finishAction,sound:x=>audio.play(x),icon:iconPath,
   prepare:()=>{keys.clear();cancelCharge(w);expedition.cancel();chart.hide();closeOtherPanels('catalog');industry.showCatalog(false);}});
-const beastSprites=import.meta.glob<string>('./assets/art/beast-*.png',{eager:true,query:'?inline',import:'default'});
-const beastArt=(id:string)=>beastSprites['./assets/art/beast-'+id.replaceAll('_','-')+'.png'];
+const beastSprites=import.meta.glob<string>('./assets/art/beast-*.{png,webp}',{eager:true,query:'?inline',import:'default'});
+const beastArt=(id:string)=>beastSprites['./assets/art/beast-'+id.replaceAll('_','-')+'.webp']??beastSprites['./assets/art/beast-'+id.replaceAll('_','-')+'.png'];
 const medals=achievementsUi({state:()=>w,prepare:()=>{closeOtherPanels('medals');chart.hide(false);finale.showCodex(false);keys.clear();cancelCharge(w);}});
 const journal=journalUi({state:()=>w,say:finishAction});
 const beasts=beastUi({state:()=>w,msg:finishAction,icon:iconPath,art:beastArt});
@@ -1120,7 +1120,7 @@ function frame(now:number):void {
   const level=h?.level??0, upgrade=el<HTMLButtonElement>('upgrade-hearth');
   const upgradeTitle=level<2?itemList(HEARTH_UPGRADE):level===2?itemList(PRESSURE_HEARTH_UPGRADE):HEARTH_NAMES[level]??'';
   if(upgrade.title!==upgradeTitle)upgrade.title=upgradeTitle;
-  const report=`${phase} · 主炉 Lv.${level}${level===3?' 硫磺高压炉':''} · 燃料 ${Math.ceil(h?.fuel??0)}`;
+  const report=`${phase} · 主炉 Lv.${level}${level===3?' 硫磺高压炉':''}`;
   if(briefing.textContent!==report)briefing.textContent=report;
   const cat=w.latte.mood==='alert'?'拿铁 · 炸毛警戒':w.latte.mood==='hungry_hearth'?'拿铁 · 提醒添柴':'拿铁 · 炉边打呼';
   paintLatte();

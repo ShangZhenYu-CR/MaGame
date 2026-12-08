@@ -106,7 +106,7 @@ export function setupHotbar(h:{state:()=>WorldState;mode:()=>string;icon:(s:stri
      (mode==='weapon'&&a.kind==='weapon'&&w.player.weapon===a.id)||(mode==='tool'&&a.kind==='tool'&&heldTool(w)===a.id))));
     button.setAttribute('aria-label',`${i+1} · ${a.name}`);
     button.title=a.name==='未绑定'?'在背包编排，或拖入道具':a.name+' · '+(i+1);
-    button.dataset.ready=String(a.ready);
+    button.dataset.ready=String(a.ready);button.dataset.empty=String(a.kind==='empty');button.dataset.dupHook=String(a.kind==='hook');
    }
   },
  };

@@ -551,7 +551,7 @@ button[aria-disabled=true]{opacity:.62}
 @media (min-width:1480px) and (min-height:820px){:root{--ui-scale:1.15}}
 @media (min-width:1860px) and (min-height:960px){:root{--ui-scale:1.30}}
 @media (min-width:2280px) and (min-height:1120px){:root{--ui-scale:1.48}}
-#app > :not(#game-canvas):not(#touch-pad){zoom:var(--ui-scale)}
+#app > :not(#game-canvas):not(#touch-pad):not(#world-prompt){zoom:var(--ui-scale)}
 @media (min-width:1480px){
   .inventory{width:min(336px,calc(100% - 24px))}
   .build-catalog{width:min(368px,calc(100% - 24px))}
@@ -589,3 +589,7 @@ button[aria-disabled=true]{opacity:.62}
 #combat-status-stack:not(:has(>.raid-alert:not([hidden]),>.island-guardian:not([hidden]))):has(>#rescue-status[data-phase=shield]){top:64px}
 #rescue-status[data-phase=shield]{display:flex;align-items:center;justify-content:center;gap:10px;padding:.38rem .85rem;min-width:0}
 #rescue-status[data-phase=shield] strong{font-size:.86rem}
+
+/* UX-05: In-world floating [E] interaction prompt */
+.world-prompt{position:fixed;z-index:3;transform:translate(-50%,-100%);pointer-events:none;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(15,27,39,.88);border:1px solid rgba(255,208,138,.55);color:#f3e5cc;font-size:12px;box-shadow:0 4px 12px rgba(5,12,20,.45);white-space:nowrap}
+.world-prompt kbd{background:rgba(234,122,48,.28);color:#ffd08a;padding:1px 5px;border-radius:3px;font-size:11px;font-weight:700;margin:0}

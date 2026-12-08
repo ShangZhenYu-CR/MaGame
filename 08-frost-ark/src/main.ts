@@ -952,11 +952,27 @@ addEventListener('keydown',e=>{
   else if(k==='i'){ e.preventDefault();toggleBag(); }
 });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const dragBuildable=new Set(['wood_deck','iron_deck','wind_wall','warm_wall','heat_pipe','insulated_floor','ice_barricade','steam_chute','torch_post']);
+let dragOp:{mode:string;last:string}|null=null;
+const stopDrag=()=>{dragOp=null;};
 canvas.addEventListener('pointermove',e=>{
   pointer={x:e.clientX,y:e.clientY};
-  aim(w,view.world(e.clientX,e.clientY));
+  const at=view.world(e.clientX,e.clientY);
+  aim(w,at);
+  if(!dragOp||!(e.buttons&1)||dragOp.mode!==mode||incapacitated(w)||rolling(w)){dragOp=null;return;}
+  const tx=Math.floor(at.x),ty=Math.floor(at.y),key=tx+':'+ty;
+  if(key===dragOp.last)return;
+  dragOp.last=key;
+  if(mode==='dismantle'){
+    const issue=dismantle(w,tx,ty);
+    if(!issue){audio.play('dismantle');void saveNow();}
+  } else if(dragBuildable.has(mode)){
+    const kind=mode as BuildKind;
+    if(!buildIssue(w,kind,tx,ty)&&build(w,kind,tx,ty)){audio.play('place');void saveNow();}
+  }
 });
-canvas.addEventListener('pointerleave',()=>{pointer=null;});
+canvas.addEventListener('pointerleave',()=>{pointer=null;stopDrag();});
+addEventListener('blur',stopDrag);
 canvas.addEventListener('pointerdown',e=>{
   if(!active||switching||medals.open()||!titlePanel.hidden&&!provisional||!mixPanel.hidden||!latteCare.hidden||incapacitated(w)||rolling(w)||skyEvents.open()||fishingPanel(w)||chart.open()||finale.open()||finale.blocking())return;
   if(e.button===2){
@@ -984,9 +1000,11 @@ canvas.addEventListener('pointerdown',e=>{
     if(hit&&['beast_den','feed_trough','incubator'].includes(hit.defId)&&industryDistance(w,hit)<=1.4){toggleBeastRoster(true);return;}
     if(startCharge(w,at))canvas.setPointerCapture(e.pointerId);
   } else if(mode==='dismantle'){
-    finishAction(dismantle(w,x,y),'已拆除。可在 4 秒内撤销。','dismantle');
+    dragOp={mode,last:x+':'+y};
+    finishAction(dismantle(w,x,y),'已拆除。按住拖动可连续拆除（4 秒内可撤销）。','dismantle');
   } else {
     const kind=mode, issue=buildIssue(w,kind,x,y);
+    if(dragBuildable.has(kind))dragOp={mode:kind,last:x+':'+y};
     if(!issue&&build(w,kind,x,y)){
       const text=kind==='wood_deck'?'甲板已拼接，可以走上去。':kind==='torch_post'?'防风火把已点亮。':
         kind==='wind_wall'?'挡风墙已放好，附近热量散得更慢。':`${buildDefinitions[kind].name}已放好。`;
@@ -995,10 +1013,11 @@ canvas.addEventListener('pointerdown',e=>{
   }
 });
 canvas.addEventListener('pointerup',e=>{
+  stopDrag();
   if(e.button!==0)return;
   const charged=w.player.grapple.charging;aim(w,view.world(e.clientX,e.clientY));fire(w);if(charged)audio.play('hook');
 });
-canvas.addEventListener('pointercancel',()=>cancelCharge(w));
+canvas.addEventListener('pointercancel',()=>{stopDrag();cancelCharge(w);});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
 
@@ -1165,6 +1184,30 @@ function frame(now:number):void {
   feedKey.hidden=context.kind!=='feed';
   beasts.update(now,overlay);m5Ui.update(now,overlay);
   canvas.dataset.primaryInteraction=context.kind;
+  {
+    const badge=document.getElementById('world-prompt');
+    if(badge){
+      let label='';
+      let wx=w.player.x, wy=w.player.y-1.15;
+      if(!overlay&&!finale.open()&&!finale.blocking()){
+        if(context.kind==='storage'){const b=nearestStorage(w);if(b){wx=b.gx+.5;wy=b.gy-.35;}label='储物箱';}
+        else if(context.kind==='station'){const b=w.ark.buildings.find(x=>x.id===context.id);if(b){wx=b.gx+.5;wy=b.gy-.35;}label=context.label;}
+        else if(context.kind==='door'){const b=w.ark.buildings.find(x=>x.id===context.id);if(b){wx=b.gx+.5;wy=b.gy-.35;}label=context.open?'关门':'开门';}
+        else if(context.kind==='pet'){const b=w.beasts.find(x=>x.id===context.id);if(b){wx=b.x;wy=b.y-.9;}label='抚摸';}
+        else if(context.kind==='beasts'){label='云兽设施';}
+        else if(context.kind==='fishing'){label='云海垂钓';}
+        else if(context.kind==='trader'){label='游商交易';}
+      }
+      if(label){
+        const pt=view.screen(wx,wy);
+        badge.style.left=Math.round(pt.x)+'px';
+        badge.style.top=Math.round(pt.y)+'px';
+        const span=badge.querySelector('span');
+        if(span&&span.textContent!==label)span.textContent=label;
+        badge.hidden=false;
+      } else badge.hidden=true;
+    }
+  }
   paintFishing(overlay||finale.arena(),context.kind==='fishing');
   paintCompanionAbility(overlay);
   skyEvents.frame(down||finale.arena(),context.kind==='trader');

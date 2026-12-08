@@ -109,7 +109,7 @@ export function advanceClimate(w:WorldState):void{
   w.ambientTemp=whiteout?-55:part==='暴雪夜'?-22:part==='黄昏'?Math.round(-4-18*(t-.59)/.15):-4;
   w.ambientTemp+=eventClimate(w)+endlessTemperature(w)+challenge(w).ambient;
   const hearth=primaryHearth(w);
-  if(hearth&&hearth.fuel>0)hearth.fuel=Math.max(0,hearth.fuel-(whiteout?(hearth.level>=3?.034:.05):part==='暴雪夜'?.023:.013));
+  if(hearth&&hearth.fuel>0)hearth.fuel=Math.max(0,hearth.fuel-(whiteout?(hearth.level>=3?.034:.05):part==='暴雪夜'?.023:.013)*(w.day===1?.78:1));
 }
 
 const fixedRadial=new Map<number,ReadonlyArray<readonly[number,number,number]>>();
@@ -204,7 +204,7 @@ export function stepHeat(w:WorldState):void{
   solveHeat(w);
   const p=w.player, gear=gearModifiers(w), t=heatAt(w,p.x,p.y)+gear.personalHeat, before=p.warmth;
   const trend=t>=15?Math.min(11,4+(t-15)*.28):t<0?Math.max(-18,-1.8+t*.34):0;
-  const protectedTrend=trend<0?trend*(1-gear.cold)*(mealRemaining(w)?.52:1):trend;
+  const protectedTrend=trend<0?trend*(1-gear.cold)*(mealRemaining(w)?.52:1)*(w.day===1&&w.weather!=='whiteout'?.84:1):trend;
   p.warmth=clamp(p.warmth+(protectedTrend+roomComfort(w)*.32)/HEAT_HZ,0,p.maxWarmth);
   if(p.warmth===0)damagePlayer(w,(t< -20?6:3)/HEAT_HZ,'cold');
   else if(t>=15&&p.warmth>50)healPlayer(w,.3/HEAT_HZ);

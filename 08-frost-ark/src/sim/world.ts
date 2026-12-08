@@ -155,7 +155,7 @@ export function stepWorld(world: WorldState, ticks = 1, direction: Vec2 = {x: 0,
     stepSkyEvents(world);
     stepCloud(world);
     advanceClimate(world);
-    if(world.tick%30===0)stepEndless(world);
+    if(world.tick%30===5)stepEndless(world);
     stepHeat(world);
     stepLandmarks(world);
     stepCave(world);
@@ -169,7 +169,8 @@ export function stepWorld(world: WorldState, ticks = 1, direction: Vec2 = {x: 0,
     stepM5(world);
     stepRescue(world);
     stepRoll(world);
-    if(world.tick%30===0){observeCodex(world);stepJournal(world);stepAchievements(world);}
+    if(world.tick%30===11)observeCodex(world);
+    if(world.tick%30===21){stepJournal(world);stepAchievements(world);}
     cleanElements(world);
   }
 }

@@ -531,3 +531,7 @@ button[aria-disabled=true]{opacity:.62}
 .quickdock button[data-dup-hook=true]{opacity:.72}
 .m2-tools{gap:3px}
 .m2-tools button{padding:4px 7px;min-height:28px;font-size:11px;letter-spacing:.01em}
+
+/* OPT-01b: visual hierarchy between primary gameplay tools and secondary meta buttons */
+#achievements-toggle,#journal-toggle,#audio-mix-toggle,#audio-toggle,#codex-toggle{background:rgba(16,28,39,.72);color:#9eb2c2;border-color:rgba(143,174,196,.22)}
+#achievements-toggle:hover,#journal-toggle:hover,#audio-mix-toggle:hover,#audio-toggle:hover,#codex-toggle:hover{color:#e6eef4;background:rgba(24,42,58,.92)}

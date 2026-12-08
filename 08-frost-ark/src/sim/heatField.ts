@@ -26,7 +26,6 @@ export const HEAT_HZ=4;
 export const FUEL_MAX=[0,120,180,260,360];
 const definitions=new Map(data.map(d=>[d.id,d]));
 const fuelValues=new Map(items.filter(i=>i.fuelValue).map(i=>[i.id,i.fuelValue!]));
-const offsets:Vec2[]=[{x:-1,y:0},{x:1,y:0},{x:0,y:-1},{x:0,y:1}];
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export const partOfDay=(t:number):'白昼'|'黄昏'|'暴雪夜'=>t>=.74?'暴雪夜':t>=.59?'黄昏':'白昼';
 export const primaryHearth=(w:WorldState)=>w.ark.buildings.find(b=>b.defId==='hearth_core');
@@ -124,16 +123,16 @@ const stationaryOffsets=(radius:number)=>{
   if(fixedRadial.size>=32)fixedRadial.delete(fixedRadial.keys().next().value!);
   fixedRadial.set(radius,entries);return entries;
 };
-const heatScratch=new WeakMap<WorldState,{insulation:Float32Array;radiance:Float64Array}>();
+const heatScratch=new WeakMap<WorldState,{insulation:Float32Array;radiance:Float64Array;next:Float64Array}>();
 export function solveHeat(w:WorldState):void{
   const {size,decks,heatGrid,buildings}=w.ark;
   const length=size*size;
   let buffers=heatScratch.get(w);
   if(!buffers||buffers.insulation.length!==length){
-    buffers={insulation:new Float32Array(length),radiance:new Float64Array(length)};
+    buffers={insulation:new Float32Array(length),radiance:new Float64Array(length),next:new Float64Array(length)};
     heatScratch.set(w,buffers);
   }
-  const {insulation,radiance}=buffers,sealed=indoor(w).inside,ice=seaWhale(w)?.ice;
+  const {insulation,radiance,next}=buffers,sealed=indoor(w).inside,ice=seaWhale(w)?.ice;
   insulation.fill(0);radiance.fill(0);
   for(const b of buildings){
     const d=definitions.get(b.defId);
@@ -166,30 +165,33 @@ export function solveHeat(w:WorldState):void{
       radiance[i]+=power*Math.pow(1-Math.hypot(dx,dy)/e.radius,1.65);
     }
   }
-  const next=new Array<number>(size*size).fill(w.ambientTemp);
-  for(let i=0;i<decks.length;i++){
-    if(!decks[i])continue;
-    const x=i%size,y=Math.floor(i/size);
-    let radiation=radiance[i],flow=0,shield=insulation[i];
-    if((ice?.[i]??0)>w.tick)radiation-=60;
-    for(const e of siphons){
-      const dx=x+.5-e.x,dy=y+.5-e.y;
-      if(Math.abs(dx)<3.2&&Math.abs(dy)<3.2)
+  const amb=w.ambientTemp, tick=w.tick, hasSiphons=siphons.length>0;
+  for(let i=0;i<length;i++){
+    if(!decks[i]){next[i]=amb;continue;}
+    const x=i%size, y=(i-x)/size, cur=heatGrid[i], ins=insulation[i];
+    let radiation=radiance[i], flow=0, shield=ins;
+    if(ice&&(ice[i]??0)>tick)radiation-=60;
+    if(hasSiphons)for(let sIdx=0;sIdx<siphons.length;sIdx++){
+      const e=siphons[sIdx], dx=x+.5-e.x, dy=y+.5-e.y;
+      if(dx>-3.2&&dx<3.2&&dy>-3.2&&dy<3.2)
         radiation-=24*Math.pow(Math.max(0,1-Math.hypot(dx,dy)/3.2),1.35);
     }
-    for(const a of offsets){
-      const xx=x+a.x,yy=y+a.y,at=xx>=0&&yy>=0&&xx<size&&yy<size?yy*size+xx:-1;
-      const inside=at>=0&&!!decks[at], barrier=at>=0?insulation[at]:0;
-      const other=inside?heatGrid[at]:w.ambientTemp;
-      const resistance=Math.max(insulation[i],barrier);
-      if(inside)shield=Math.max(shield,barrier*.72);
-      flow+=(other-heatGrid[i])*(inside?.12:.058)*(1-resistance);
-    }
-    // Flux to neighbours and exposed air, then gradual convergence to radiant sources.
-    next[i]=clamp(heatGrid[i]+flow+(radiation+(w.ambientTemp-heatGrid[i])*(sealed[i]?.45:1))*.19*(1-shield*.72)
-      +radiation*.035*shield,w.ambientTemp,85);
+    // Unrolled 4-neighbor heat diffusion (W, E, N, S)
+    { const at=x>0?i-1:-1, inside=at>=0&&!!decks[at], b=at>=0?insulation[at]:0;
+      const res=ins>b?ins:b; if(inside&&b*.72>shield)shield=b*.72;
+      flow+=((inside?heatGrid[at]:amb)-cur)*(inside?.12:.058)*(1-res); }
+    { const at=x+1<size?i+1:-1, inside=at>=0&&!!decks[at], b=at>=0?insulation[at]:0;
+      const res=ins>b?ins:b; if(inside&&b*.72>shield)shield=b*.72;
+      flow+=((inside?heatGrid[at]:amb)-cur)*(inside?.12:.058)*(1-res); }
+    { const at=y>0?i-size:-1, inside=at>=0&&!!decks[at], b=at>=0?insulation[at]:0;
+      const res=ins>b?ins:b; if(inside&&b*.72>shield)shield=b*.72;
+      flow+=((inside?heatGrid[at]:amb)-cur)*(inside?.12:.058)*(1-res); }
+    { const at=y+1<size?i+size:-1, inside=at>=0&&!!decks[at], b=at>=0?insulation[at]:0;
+      const res=ins>b?ins:b; if(inside&&b*.72>shield)shield=b*.72;
+      flow+=((inside?heatGrid[at]:amb)-cur)*(inside?.12:.058)*(1-res); }
+    next[i]=clamp(cur+flow+(radiation+(amb-cur)*(sealed[i]?.45:1))*.19*(1-shield*.72)+radiation*.035*shield,amb,85);
   }
-  w.ark.heatGrid=next;
+  for(let i=0;i<length;i++)heatGrid[i]=next[i];
   for(const b of buildings)b.frozen=(ice?.[b.gy*size+b.gx]??0)>w.tick||heatAt(w,b.gx+.5,b.gy+.5)<-20;
 }
 

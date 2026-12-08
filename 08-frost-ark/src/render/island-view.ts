@@ -52,7 +52,7 @@ function outline(a:Path2D,coast:Path2D,x:number,y:number,up:boolean,right:boolea
   const d=.24,a0=up&&left?d:0,a1=up&&right?d:0,a2=down&&right?d:0,a3=down&&left?d:0;
   const edge=(sx:number,sy:number,ex:number,ey:number,exposed:boolean,index:number)=>{
     if(!exposed){a.lineTo(ex,ey);return;}
-    const dx=ex-sx,dy=ey-sy,n=.065+hash(x*7+index,y*11+index)*.095;
+    const dx=ex-sx,dy=ey-sy,n=.085+hash(x*7+index,y*11+index)*.13;
     coast.moveTo(sx,sy);
     for(const path of [a,coast])path.bezierCurveTo(sx+dx*.31-dy*n,sy+dy*.31+dx*n,
       sx+dx*.79+dy*n*.48,sy+dy*.79-dx*n*.48,ex,ey);
@@ -156,14 +156,36 @@ function paintScenery(art:ArtLibrary,island:IslandState,geo:Topography,t:ZonePal
       }
     }
   }
+  // OPT-05: Cached soft snowdrift/terrain relief undulations + micro-pebble & ridge scatter
+  for(let j=minY;j<maxY;j+=2)for(let i=minX;i<maxX;i+=2){
+    const land=island.tiles[j*island.size+i];
+    if(!land)continue;
+    const u=grit(seed,i,j,41), v=grit(seed,i,j,43);
+    if(u<.52)continue;
+    const rx=1.15+v*1.45, ry=.52+u*.62, cx=i+.5+(v-.5)*.9, cy=j+.5+(u-.5)*.9;
+    c.save();
+    c.translate(cx,cy);c.rotate((v-.5)*.45);
+    c.fillStyle=u>.76?theme.sky:theme.shade;
+    c.globalAlpha=.32+(u-.52)*.38;
+    c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
+    c.restore();
+  }
   const decals=decalIds(t);
   for(let j=minY;j<maxY;j++)for(let i=minX;i<maxX;i++){
     const density=grit(seed,i,j,31),land=island.tiles[j*island.size+i];
-    if(!land||density<(land===3?.84:.899))continue;
-    const px=i+.17+grit(seed,i,j,33)*.66,py=j+.18+grit(seed,i,j,34)*.64,
-      s=grit(seed,i,j,35),v=grit(seed,i,j,37);
-    c.globalAlpha=.26+s*.43;
-    art.paint(c,decals[v<.52?0:1],px,py,1,{width:.31+s*.72,height:.19+s*.44,rotation:(v-.5)*1.83});
+    if(!land)continue;
+    if(density>=(land===3?.79:.845)){
+      const px=i+.17+grit(seed,i,j,33)*.66,py=j+.18+grit(seed,i,j,34)*.64,
+        s=grit(seed,i,j,35),v=grit(seed,i,j,37);
+      c.globalAlpha=.28+s*.44;
+      art.paint(c,decals[v<.52?0:1],px,py,1,{width:.34+s*.74,height:.21+s*.46,rotation:(v-.5)*1.83});
+    } else if(density>=.68){
+      // Subtle wind-carved snow ridge or frost pebble cluster
+      const px=i+.2+grit(seed,i,j,51)*.6,py=j+.2+grit(seed,i,j,53)*.6,sz=.045+grit(seed,i,j,55)*.065;
+      c.fillStyle=density>.76?theme.rim:theme.dark;
+      c.globalAlpha=.24;
+      c.beginPath();c.ellipse(px,py,sz*2.1,sz*.75,(grit(seed,i,j,57)-.5)*.6,0,Math.PI*2);c.fill();
+    }
   }
   c.globalAlpha=1;
   c.lineCap='round';c.lineJoin='round';

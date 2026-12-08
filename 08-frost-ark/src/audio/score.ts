@@ -44,6 +44,20 @@ export class AdaptiveScore{
    drum.onended=()=>{drum.disconnect();a.disconnect();};
   }
  }
+ private pad(lane:Lane,root:number,when:number,span:number){
+  const ctx=this.ctx;
+  for(const ratio of [1,1.5]){
+   const osc=ctx.createOscillator(),flt=ctx.createBiquadFilter(),amp=ctx.createGain();
+   osc.type='sine';osc.frequency.setValueAtTime(Math.max(55,root*ratio),when);
+   flt.type='lowpass';flt.frequency.value=320;
+   amp.gain.setValueAtTime(.0001,when);
+   amp.gain.exponentialRampToValueAtTime(.042/ratio,when+.36);
+   amp.gain.exponentialRampToValueAtTime(.0001,when+span);
+   osc.connect(flt).connect(amp).connect(lane.gain);
+   osc.onended=()=>{osc.disconnect();flt.disconnect();amp.disconnect();};
+   osc.start(when);osc.stop(when+span+.03);
+  }
+ }
  update(scene:ScoreScene){
   const now=this.ctx.currentTime;
   if(this.active!==scene){
@@ -59,8 +73,11 @@ export class AdaptiveScore{
    const lane=this.lanes[name];if(!lane.until||lane.until<now)continue;
    if(lane.next<now-.08)lane.next=now+.024;
    while(lane.next<Math.min(now+.43,lane.until)){
-    const note=scoreStep(name,lane.beat++);
-    this.shape(lane,note,Math.max(lane.next,now+.012));
+    const beat=lane.beat++;
+    const note=scoreStep(name,beat);
+    const rest=(name==='day'&&(beat%16===7||beat%16===15))||(name==='blizzard'&&beat%8===7);
+    if(!rest)this.shape(lane,note,Math.max(lane.next,now+.012));
+    if(note.accent&&name!=='battle')this.pad(lane,note.freq*.5,Math.max(lane.next,now+.012),note.pulse*3.6);
     lane.next+=note.pulse;this.tally[name]++;
    }
   }

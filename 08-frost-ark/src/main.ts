@@ -948,11 +948,18 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerleave',()=>{pointer=null;});
 canvas.addEventListener('pointerdown',e=>{
-  if(!active||switching||medals.open()||!titlePanel.hidden&&!provisional||!mixPanel.hidden||!latteCare.hidden||incapacitated(w)||rolling(w)||skyEvents.open()||e.button!==0||fishingPanel(w)||chart.open()||finale.open()||finale.blocking())return;
+  if(!active||switching||medals.open()||!titlePanel.hidden&&!provisional||!mixPanel.hidden||!latteCare.hidden||incapacitated(w)||rolling(w)||skyEvents.open()||fishingPanel(w)||chart.open()||finale.open()||finale.blocking())return;
+  if(e.button===2){
+    if(w.player.grapple.charging)cancelCharge(w);
+    else if(mode!=='hook')choose('hook');
+    return;
+  }
+  if(e.button!==0)return;
   pointer={x:e.clientX,y:e.clientY};
   const at=view.world(e.clientX,e.clientY);
   const x=Math.floor(at.x),y=Math.floor(at.y);
   if(mode==='weapon'){
+    if(finale.strikeWhale())return;
     const issue=triggerWeapon(w,at);
     if(issue)tell(issue);else{audio.play('hit');void saveNow();}
     return;
@@ -1133,7 +1140,7 @@ function frame(now:number):void {
   const contextHint=!overlay&&(context.kind==='door'?'按 E '+(context.open?'关上防风门':'打开防风门'):context.kind==='storage'?'按 E 或点击储物箱存取物品':
     context.kind==='station'?'按 E 操作'+context.label:context.kind==='beasts'?'按 E 打开伙伴管理':'');
   const interactionHint=contextHint||(here==='island'?(beasts.target()?'靠近虚弱云兽可投喂 · V 查看伙伴':'靠近资源采集 · I 制作和修理工具'):
-    here==='gangway'?'沿跳板继续走 · 无需切换场景':mode==='hook'?'按住左键蓄力，松开抛钩':mode==='weapon'?
+    here==='gangway'?'沿跳板继续走 · 无需切换场景':whaleBattleActive(w)&&mode==='weapon'?'左键或 F 击打霜鲸弱点 · Space 翻滚':mode==='hook'?'按住左键蓄力，松开抛钩':mode==='weapon'?
     (selectedWeapon(w)?'朝目标点击左键出招 · Q 切回抓钩':'先在背包装备武器'):
     mode==='tool'?'走近浮岛资源按 E 采集 · Q 切回抓钩':mode==='wood_deck'?'移动鼠标贴合甲板直边，左键拼接':mode==='torch_post'?'先在背包手搓火把，再选空甲板放置':
     mode==='wind_wall'?'挡风墙放在空甲板，减缓周围热量散失':mode==='dismantle'?'点击选中拆除目标；可按 Z 撤销':

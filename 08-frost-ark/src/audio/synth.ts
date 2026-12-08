@@ -27,6 +27,7 @@ class ArkAudio {
   private proofPeak=0;
   private changeAt=0;
   private wind?: GainNode;
+  private windFilter?: BiquadFilterNode;
   private fire?: GainNode;
   private noise?: AudioBuffer;
   private muted = this.readMute();
@@ -80,6 +81,7 @@ class ArkAudio {
     filter.frequency.value = frequency;
     const gain = ctx.createGain();
     gain.gain.value = 0;
+    if (!crackle && type === 'lowpass') this.windFilter = filter;
     source.connect(filter).connect(gain).connect(master);
     source.start();
     return gain;
@@ -106,7 +108,9 @@ class ArkAudio {
       let peak=0;for(const n of this.samples)peak=Math.max(peak,Math.abs(n));
       this.proofPeak=Math.max(peak,this.proofPeak*.94);
     }
-    this.wind!.gain.setTargetAtTime(Math.max(0, Math.min(1, wind)) * 0.25 + 0.012, now, 0.4);
+    const wLevel = Math.max(0, Math.min(1, wind));
+    this.wind!.gain.setTargetAtTime(wLevel * 0.25 + 0.012, now, 0.4);
+    this.windFilter?.frequency.setTargetAtTime(320 + wLevel * 460, now, 0.45);
     this.fire!.gain.setTargetAtTime(Math.max(0, Math.min(1, fire)) * 0.24, now, 0.23);
   }
 

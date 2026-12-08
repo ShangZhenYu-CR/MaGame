@@ -1,0 +1,15 @@
+{
+  "name": "magame-mermaid-island-server",
+  "version": "1.0.0",
+  "description": "MaGame《荒岛养人鱼》弱实时联机权威服务端：WebSocket 世界频道 + SQLite 原子化纯以物易物 + UTC 离线结算 + 神庙夺权",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.5.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "ws": "^8.18.0"
+  }
+}

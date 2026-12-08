@@ -28,9 +28,9 @@ export function m5Actors(w:WorldState):CombatActor[]{
     const def=combat.hostiles[id], charge=m5Telegraph(w,e.id);
     const motion=w.tick*.11+e.x*.9+e.y*.6;
     return [{...hostileArt[id],id:e.id,x:e.x,y:e.y,telegraph:charge,reach:def.range,
-      float:id==='frostspike_bat'?5+5*(1+Math.sin(motion*1.4)):id==='heatwraith'?3+3*(1+Math.sin(motion)):0,
+      float:id==='frostspike_bat'?6+6*(1+Math.sin(motion*1.5)):id==='heatwraith'?4+4*(1+Math.sin(motion*1.2)):Math.abs(Math.sin(motion*1.6))*(charge?3.5:2.2),
       hp:clamp(e.hp/Math.max(1,e.maxHp)),boss:e.kind==='boss'&&id!=='frostpack_wolf',name:(isBountyEnemy(e)?'远古':'')+def.name,flip:w.player.x>e.x,
-      scale:(isBountyEnemy(e)?1.22:1)*(charge?1.035:1+Math.sin(motion)*.014),rotation:charge?Math.sin(w.tick*.46)*.021:0}];
+      scale:(isBountyEnemy(e)?1.22:1)*(charge?1.075:1+Math.sin(motion*1.3)*.028),rotation:charge?Math.sin(w.tick*.62)*.055:Math.sin(motion*1.3)*.032}];
   });
 }
 

@@ -40,9 +40,10 @@ export class BeastScene {
       const walking=w.tick-next.lastMotion<=3&&!mark?.restraint&&!mark?.resting;
       const phase=w.tick*.24+x*.60+y*.42;
       const lift=visual.lift&&!mark?.restraint&&!mark?.resting?
-        (visual.lift+.04*Math.sin(phase*.73))*tile:walking?Math.abs(Math.sin(phase))*tile*.035:0;
-      actors.push({...visual,shadow:visual.shadow*(alpha?1.23:1),id,x,y,flip:next.flip,rotation:walking?Math.sin(phase)*.035:0,
-        float:lift,scale:(young?.67:alpha?1.3:1)*(1+Math.sin(phase*.40)*(mark?.restraint?.005:.021)),tint,alpha,beastMark:mark});
+        (visual.lift+.075*Math.sin(phase*.85))*tile:walking?Math.abs(Math.sin(phase))*tile*.082:0;
+      const tilt=visual.lift&&!mark?.resting?Math.sin(phase*.85)*.055:walking?Math.sin(phase)*.072:0;
+      actors.push({...visual,shadow:visual.shadow*(alpha?1.23:1),id,x,y,flip:next.flip,rotation:tilt,
+        float:lift,scale:(young?.67:alpha?1.3:1)*(1+Math.sin(phase*(walking?.9:.42))*(mark?.restraint?.005:walking?.038:.024)),tint,alpha,beastMark:mark});
     };
     for(const b of w.wildEntities){
       if(b.kind!=='beast'||b.hp<=0||!w.ark.anchoredIslandId)continue;

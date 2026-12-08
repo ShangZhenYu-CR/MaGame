@@ -957,7 +957,7 @@ let dragOp:{mode:string;last:string}|null=null;
 const stopDrag=()=>{dragOp=null;};
 canvas.addEventListener('pointermove',e=>{
   pointer={x:e.clientX,y:e.clientY};
-  const at=view.world(e.clientX,e.clientY);
+  const at=view.world(e.clientX,e.clientY-(e.pointerType==='touch'&&mode==='hook'?42:0));
   aim(w,at);
   if(!dragOp||!(e.buttons&1)||dragOp.mode!==mode||incapacitated(w)||rolling(w)){dragOp=null;return;}
   const tx=Math.floor(at.x),ty=Math.floor(at.y),key=tx+':'+ty;
@@ -1015,7 +1015,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointerup',e=>{
   stopDrag();
   if(e.button!==0)return;
-  const charged=w.player.grapple.charging;aim(w,view.world(e.clientX,e.clientY));fire(w);if(charged)audio.play('hook');
+  const charged=w.player.grapple.charging;aim(w,view.world(e.clientX,e.clientY-(e.pointerType==='touch'&&mode==='hook'?42:0)));fire(w);if(charged)audio.play('hook');
 });
 canvas.addEventListener('pointercancel',()=>{stopDrag();cancelCharge(w);});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1066,6 +1066,8 @@ const touchMove={x:0,y:0};
     if(issue)tell(issue);else{expedition.cancel();void saveNow();}
   });
   document.getElementById('touch-fuel')?.addEventListener('click',()=>{audio.unlock();const err=addFuel(w);finishAction(err,'已给余烬主炉添柴。');if(!err)audio.play('fuel');});
+  document.getElementById('touch-zoom-in')?.addEventListener('click',()=>{audio.unlock();view.zoom(-120);});
+  document.getElementById('touch-zoom-out')?.addEventListener('click',()=>{audio.unlock();view.zoom(120);});
   document.getElementById('touch-strike')?.addEventListener('click',()=>{
     audio.unlock();
     if(finale.strikeWhale())return;

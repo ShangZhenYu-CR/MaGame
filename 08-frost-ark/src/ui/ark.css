@@ -562,7 +562,7 @@ button[aria-disabled=true]{opacity:.62}
 
 /* UX-01: Prevent .m2-tools from colliding with centered .quickdock at any width/zoom, and center modal panels */
 @media (min-width:1051px){
-  .m2-tools{max-width:calc(50% - 378px);flex-wrap:wrap;align-content:flex-end}
+  .m2-tools{max-width:calc(50% - 392px);flex-wrap:wrap;align-content:flex-end}
 }
 @media (min-width:900px){
   #inventory,#storage-panel,#build-catalog,#industry-panel,#beast-roster{
@@ -593,3 +593,13 @@ button[aria-disabled=true]{opacity:.62}
 /* UX-05: In-world floating [E] interaction prompt */
 .world-prompt{position:fixed;z-index:3;transform:translate(-50%,-100%);pointer-events:none;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(15,27,39,.88);border:1px solid rgba(255,208,138,.55);color:#f3e5cc;font-size:12px;box-shadow:0 4px 12px rgba(5,12,20,.45);white-space:nowrap}
 .world-prompt kbd{background:rgba(234,122,48,.28);color:#ffd08a;padding:1px 5px;border-radius:3px;font-size:11px;font-weight:700;margin:0}
+
+/* UX-08: Touch zoom buttons & mobile drawer readability */
+.touch-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.touch-zoom{display:flex;gap:8px;pointer-events:auto;touch-action:none}
+.touch-zoom button{width:40px;height:34px;border-radius:8px;border:1px solid rgba(183,212,230,.38);background:rgba(18,34,48,.76);color:#eef4f8;font-size:15px;font-weight:700;padding:0}
+@media (max-width:899px){
+  #inventory,#storage-panel,#build-catalog,#industry-panel,#beast-roster{
+    left:10px;right:10px;width:auto;max-width:none;border-radius:8px;z-index:6;
+  }
+}

@@ -176,7 +176,7 @@ export function buildIssue(w: WorldState, kind: BuildKind, x: number, y: number)
     if(kind==='fishing_spot'&&!isEdgeDeck(w,x,y))return '垂钓位须靠开放的甲板外侧';
   }
   const reserve=pending?.building?Math.max(0,-(buildingDefs.get(pending.building.defId)?.buoyancyDelta??0)):pending?.deck??0;
-  if(delta>0&&w.ark.buoyancyUsed+reserve+delta>w.ark.buoyancyMax)return '浮力不足，先建浮力核心或拆除负重';
+  if(delta>0&&w.ark.buoyancyUsed+reserve+delta>w.ark.buoyancyMax)return '浮力已满：可在木工台研究「浮力核心」扩容，或按 X 拆除多余甲板';
   if(!hasCost(w,buildCosts[kind]))return '材料不足';
   return null;
 }

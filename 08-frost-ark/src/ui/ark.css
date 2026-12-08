@@ -577,3 +577,15 @@ button[aria-disabled=true]{opacity:.62}
   #inventory #stacks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px}
   #build-catalog .catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 }
+
+/* UX-02 & UX-03: Bag tabs, quick-stack actions, low-fuel pulse alert, compact rescue shield */
+.panel-head-actions{display:flex;align-items:center;gap:6px}
+.bag-tabs{display:flex;gap:6px;margin:8px 0 4px}
+.bag-tabs button{padding:3px 10px;min-height:28px;font-size:12px}
+#inventory[data-bag-tab=items] .craft,#inventory[data-bag-tab=items] #grapple-craft,#inventory[data-bag-tab=items] details,#inventory[data-bag-tab=items] #expedition-toolcraft{display:none}
+#inventory[data-bag-tab=craft] #stacks{display:none}
+@keyframes fuelPulse{0%,100%{box-shadow:0 0 0 0 rgba(234,122,48,.55);border-color:#ea7a30}50%{box-shadow:0 0 12px 2px rgba(234,122,48,.85);border-color:#ffd08a;background:#4a291f}}
+#fuel-hearth[data-low=true]{animation:fuelPulse 1.4s ease-in-out infinite;color:#ffe6bd}
+#combat-status-stack:not(:has(>.raid-alert:not([hidden]),>.island-guardian:not([hidden]))):has(>#rescue-status[data-phase=shield]){top:64px}
+#rescue-status[data-phase=shield]{display:flex;align-items:center;justify-content:center;gap:10px;padding:.38rem .85rem;min-width:0}
+#rescue-status[data-phase=shield] strong{font-size:.86rem}

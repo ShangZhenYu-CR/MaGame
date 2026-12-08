@@ -1824,3 +1824,23 @@ import { spinSpeed } from '../src/render/grapple-aim-view';
   assert.equal(bldNotesSet.size, codexEntries.filter(e => e.tab === 'buildings').length, 'every building has a unique codex note');
   console.log('[sim-smoke:OPT-07] OK: unique bespoke Ma Nan codex notes across all beasts and buildings');
 }
+
+// UX-02: sortInventory merges stackables without losing durability; quickStackStorage deposits matching items atomically
+import { quickStackStorage, sortInventory } from '../src/sim/storage-box';
+{
+  const bagW = createInitialWorld();
+  bagW.player.inventory[5] = { itemId: 'driftwood', count: 4 };
+  bagW.player.inventory[6] = { itemId: 'wood_axe', count: 1, durability: 7 };
+  assert.equal(sortInventory(bagW), true, 'sortInventory reorders and merges driftwood');
+  assert.equal(countItem(bagW, 'driftwood'), 12, 'total driftwood conserved after sort');
+  assert.equal(bagW.player.inventory.find(x => x?.itemId === 'wood_axe')?.durability, 7, 'tool durability preserved');
+  // Move player next to storage_main and deposit one driftwood, then quickStack the rest
+  const box = bagW.ark.buildings.find(b => b.id === 'storage_main')!;
+  bagW.player.x = box.gx + 0.5; bagW.player.y = box.gy + 0.5;
+  assert.equal(transferStorage(bagW, 'driftwood', 'deposit'), null);
+  const qs = quickStackStorage(bagW);
+  assert.equal(qs.error, null);
+  assert.equal(qs.moved, 11, 'remaining 11 driftwood quick-stacked into storage');
+  assert.equal(countItem(bagW, 'driftwood'), 0);
+  console.log('[sim-smoke:UX-02] OK: inventory sort, durability conservation, and storage quick-stack');
+}

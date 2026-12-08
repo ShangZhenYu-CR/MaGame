@@ -70,7 +70,8 @@
   </div>
   <button type="button" id="quick-meal" hidden><kbd>H</kbd><img alt=""><span></span><output class="numbers"></output></button>
   <aside id="inventory" class="inventory" aria-label="背包" hidden>
-    <div class="panel-head"><div><div class="eyebrow">FIELD PACK</div><h2>背包</h2></div><button id="close" type="button" aria-label="关闭背包">关闭</button></div>
+    <div class="panel-head"><div><div class="eyebrow">FIELD PACK</div><h2>背包</h2></div><div class="panel-head-actions"><button id="bag-sort" type="button">一键整理</button><button id="close" type="button" aria-label="关闭背包">关闭</button></div></div>
+    <div class="bag-tabs" id="bag-tabs" role="tablist" aria-label="背包分类"><button type="button" data-bag-tab="all" aria-pressed="true">全部</button><button type="button" data-bag-tab="items" aria-pressed="false">物资</button><button type="button" data-bag-tab="craft" aria-pressed="false">制作与装备</button></div>
     <ul id="stacks"></ul>
     <section class="craft"><p>手制火把 <small>浮木板 ×2　旧缆绳 ×1</small></p><button type="button" id="craft-torch">制作 ×2</button></section>
     <section aria-label="抓钩制作" id="grapple-craft">
@@ -94,7 +95,7 @@
     <footer><button id="export" type="button">导出 JSON</button><button id="import" type="button">导入 JSON</button><input type="file" id="save-file" accept=".json,application/json" hidden></footer>
   </aside>
   <aside id="storage-panel" class="inventory storage" aria-label="储物箱" hidden>
-    <div class="panel-head"><div><div class="eyebrow">ARK LOCKER</div><h2>储物箱</h2></div><button id="storage-close" type="button" aria-label="关闭储物箱">关闭</button></div>
+    <div class="panel-head"><div><div class="eyebrow">ARK LOCKER</div><h2>储物箱</h2></div><div class="panel-head-actions"><button id="storage-quick-stack" type="button">一键存同类</button><button id="storage-close" type="button" aria-label="关闭储物箱">关闭</button></div></div>
     <h3>箱内 <span id="storage-count" class="numbers"></span></h3>
     <ul id="storage-stacks"></ul><h3>背包</h3><ul id="storage-deposit"></ul>
   </aside>

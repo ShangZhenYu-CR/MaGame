@@ -21,7 +21,7 @@ import { build, buildCosts, buildDefinitions, buildingAt, buildIssue, countItem,
 import { aim, cancelCharge, fire, grappleRange, startCharge } from './sim/cloud';
 import { craftGrapple, equippedGrapple, FROST_GRAPPLE, grappleRecipes, isGrappleItem } from './sim/grapple-tools';
 import { deserializeWorld, serializeWorld } from './sim/save';
-import { nearestStorage, storageContents, STORAGE_SLOTS, transferStorage } from './sim/storage-box';
+import { nearestStorage, quickStackStorage, sortInventory, storageContents, STORAGE_SLOTS, transferStorage } from './sim/storage-box';
 import { addFuel, FUEL_MAX, HEARTH_NAMES, HEARTH_UPGRADE, PRESSURE_HEARTH_UPGRADE, heatAt, partOfDay, primaryHearth, upgradeHearth } from './sim/heatField';
 import { dropSupply, isDeckDrop, manuallyRecover } from './sim/latte';
 import { TICK_RATE, type WorldState } from './sim/types';
@@ -747,6 +747,16 @@ function warmthAction(kind:'fuel'|'upgrade'|'drop'|'pickup'):void {
   tell(reason??result[kind]);if(!reason){if(kind==='fuel')audio.play('fuel');void saveNow();}
 }
 el('fuel-hearth').onclick=()=>warmthAction('fuel');
+el('bag-sort').onclick=()=>{const changed=sortInventory(w);fillBag();if(changed){tell('背包已按分类整理完毕。');void saveNow();}else tell('背包已经很整齐了。');};
+el('storage-quick-stack').onclick=()=>{const r=quickStackStorage(w);if(r.error)tell(r.error);else{fillLocker();fillBag();tell(`已一键存入同类物品 ×${r.moved}。`);audio.play('place');void saveNow();}};
+for(const tab of document.querySelectorAll<HTMLButtonElement>('#bag-tabs [data-bag-tab]')){
+  tab.onclick=()=>{
+    const v=tab.dataset.bagTab??'all';
+    panel.dataset.bagTab=v;
+    for(const other of document.querySelectorAll<HTMLButtonElement>('#bag-tabs [data-bag-tab]'))
+      other.setAttribute('aria-pressed',String(other===tab));
+  };
+}
 el('upgrade-hearth').onclick=()=>warmthAction('upgrade');
 el('bag').onclick=()=>toggleBag();
 el('close').onclick=()=>toggleBag(false);
@@ -1183,6 +1193,7 @@ function frame(now:number):void {
   const level=h?.level??0, upgrade=el<HTMLButtonElement>('upgrade-hearth');
   const upgradeTitle=level<2?itemList(HEARTH_UPGRADE):level===2?itemList(PRESSURE_HEARTH_UPGRADE):HEARTH_NAMES[level]??'';
   if(upgrade.title!==upgradeTitle)upgrade.title=upgradeTitle;
+  el('fuel-hearth').dataset.low=String((h?.fuel??0)<22);
   const report=`${phase} · 主炉 Lv.${level}${level===3?' 硫磺高压炉':''}`;
   if(briefing.textContent!==report)briefing.textContent=report;
   const cat=w.latte.mood==='alert'?'拿铁 · 炸毛警戒':w.latte.mood==='hungry_hearth'?'拿铁 · 提醒添柴':'拿铁 · 炉边打呼';

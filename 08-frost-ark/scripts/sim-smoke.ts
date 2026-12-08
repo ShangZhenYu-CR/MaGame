@@ -1815,3 +1815,12 @@ import { spinSpeed } from '../src/render/grapple-aim-view';
   assert.ok(hasChapter(freshOpt, 'fuel'), 'Chapter 1 completes immediately after first refuel');
   console.log('[sim-smoke:OPT-01] OK: immediate Day-1 refuel and Chapter-1 completion');
 }
+
+// OPT-07: all beasts and buildings have distinct bespoke Ma Nan codex notes
+{
+  const beastNotesSet = new Set(codexEntries.filter(e => e.tab === 'beasts').map(e => e.note));
+  const bldNotesSet = new Set(codexEntries.filter(e => e.tab === 'buildings').map(e => e.note));
+  assert.equal(beastNotesSet.size, codexEntries.filter(e => e.tab === 'beasts').length, 'every beast has a unique codex note');
+  assert.equal(bldNotesSet.size, codexEntries.filter(e => e.tab === 'buildings').length, 'every building has a unique codex note');
+  console.log('[sim-smoke:OPT-07] OK: unique bespoke Ma Nan codex notes across all beasts and buildings');
+}

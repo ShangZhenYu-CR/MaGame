@@ -991,6 +991,41 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('pointercancel',()=>cancelCharge(w));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
+// OPT-08: Touch thumbstick & action bindings for mobile/tablet play
+const touchMove={x:0,y:0};
+(()=>{
+  const stick=document.getElementById('touch-stick'),knob=document.getElementById('touch-knob');
+  if(!stick||!knob)return;
+  let activeId:number|null=null;
+  const update=(cx:number,cy:number)=>{
+    const r=stick.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,maxR=r.width*.38;
+    const dx=cx-ox,dy=cy-oy,dist=Math.hypot(dx,dy),clamped=Math.min(dist,maxR);
+    const nx=dist>6?(dx/dist)*(clamped/maxR):0,ny=dist>6?(dy/dist)*(clamped/maxR):0;
+    touchMove.x=nx;touchMove.y=ny;
+    knob.style.transform=`translate(${nx*maxR}px,${ny*maxR}px)`;
+  };
+  const reset=()=>{activeId=null;touchMove.x=0;touchMove.y=0;knob.style.transform='';};
+  stick.addEventListener('pointerdown',e=>{audio.unlock();activeId=e.pointerId;stick.setPointerCapture(e.pointerId);update(e.clientX,e.clientY);});
+  stick.addEventListener('pointermove',e=>{if(e.pointerId===activeId)update(e.clientX,e.clientY);});
+  stick.addEventListener('pointerup',e=>{if(e.pointerId===activeId)reset();});
+  stick.addEventListener('pointercancel',e=>{if(e.pointerId===activeId)reset();});
+  document.getElementById('touch-interact')?.addEventListener('click',()=>{audio.unlock();useNearby();});
+  document.getElementById('touch-roll')?.addEventListener('click',()=>{
+    audio.unlock();
+    const issue=startRoll(w,{x:touchMove.x||w.player.facing.x,y:touchMove.y||w.player.facing.y});
+    if(issue)tell(issue);else{expedition.cancel();void saveNow();}
+  });
+  document.getElementById('touch-fuel')?.addEventListener('click',()=>{audio.unlock();const err=addFuel(w);finishAction(err,'已给余烬主炉添柴。');if(!err)audio.play('fuel');});
+  document.getElementById('touch-strike')?.addEventListener('click',()=>{
+    audio.unlock();
+    if(finale.strikeWhale())return;
+    const tx=w.player.x+w.player.facing.x*1.6,ty=w.player.y+w.player.facing.y*1.6;
+    if(w.player.weapon){const issue=triggerWeapon(w,{x:tx,y:ty});if(issue)tell(issue);else{audio.play('hit');void saveNow();}}
+    else useNearby();
+  });
+})();
+
+
 let observeBenchmarkTick:((world:WorldState)=>void)|undefined;
 function simulation():void {
   const g=w.player.grapple;
@@ -998,7 +1033,7 @@ function simulation():void {
   const wasDown=incapacitated(w),beastCount=w.beasts.length;
   if(mode==='weapon'&&!w.player.weapon)choose('hook');
   const priorMedals=readLife(w)?.shown.length??0;
-  perfStep(()=>stepWorld(w,1,{x:Number(keys.has('d'))-Number(keys.has('a')),y:Number(keys.has('s'))-Number(keys.has('w'))},keys.has('shift')&&expedition.area()==='island'?.53:1));
+  perfStep(()=>stepWorld(w,1,{x:Math.max(-1,Math.min(1,Number(keys.has('d'))-Number(keys.has('a'))+touchMove.x)),y:Math.max(-1,Math.min(1,Number(keys.has('s'))-Number(keys.has('w'))+touchMove.y))},keys.has('shift')&&expedition.area()==='island'?.53:1));
   observeBenchmarkTick?.(w);
   // A newly earned badge is durable as soon as the UI announces it, not
   // at the next periodic autosave. This also covers awards earned under menus.

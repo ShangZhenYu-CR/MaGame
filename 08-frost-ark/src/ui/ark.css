@@ -535,3 +535,13 @@ button[aria-disabled=true]{opacity:.62}
 /* OPT-01b: visual hierarchy between primary gameplay tools and secondary meta buttons */
 #achievements-toggle,#journal-toggle,#audio-mix-toggle,#audio-toggle,#codex-toggle{background:rgba(16,28,39,.72);color:#9eb2c2;border-color:rgba(143,174,196,.22)}
 #achievements-toggle:hover,#journal-toggle:hover,#audio-mix-toggle:hover,#audio-toggle:hover,#codex-toggle:hover{color:#e6eef4;background:rgba(24,42,58,.92)}
+
+/* OPT-08: Touch / mobile virtual thumbstick & action buttons (coarse pointer only) */
+#game-canvas{touch-action:none}
+.touch-pad{display:none;position:fixed;inset:auto 14px 128px 14px;z-index:4;pointer-events:none;justify-content:space-between;align-items:flex-end}
+.touch-stick{position:relative;width:104px;height:104px;border-radius:50%;border:1px solid rgba(183,212,230,.36);background:rgba(15,28,40,.46);backdrop-filter:blur(4px);pointer-events:auto;touch-action:none}
+.touch-knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,214,153,.88),rgba(234,122,48,.78));border:1px solid rgba(255,232,190,.6);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none}
+.touch-actions{display:grid;grid-template-columns:repeat(2,56px);gap:8px;pointer-events:auto;touch-action:none}
+.touch-actions button{width:56px;height:44px;border-radius:10px;border:1px solid rgba(183,212,230,.38);background:rgba(18,34,48,.76);color:#eef4f8;font-size:12px;font-weight:600;backdrop-filter:blur(4px)}
+.touch-actions button:active{background:rgba(234,122,48,.72);transform:scale(.95)}
+@media (hover: none) and (pointer: coarse){.touch-pad{display:flex}#control-legend{display:none}}

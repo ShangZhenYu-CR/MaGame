@@ -991,6 +991,27 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('pointercancel',()=>cancelCharge(w));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
+
+// OPT-09: Persistent UI scale preference (auto / 100%..160%)
+(()=>{
+  const KEY='frost-ark-ui-scale';
+  const sel=document.getElementById('ui-scale') as HTMLSelectElement|null;
+  const apply=(v:string)=>{
+    if(v&&v!=='auto'&&Number.isFinite(Number(v)))document.documentElement.style.setProperty('--ui-scale',v);
+    else document.documentElement.style.removeProperty('--ui-scale');
+  };
+  let saved='auto';
+  try{saved=localStorage.getItem(KEY)??'auto';}catch{}
+  apply(saved);
+  if(sel){
+    sel.value=saved;
+    sel.addEventListener('change',()=>{
+      apply(sel.value);
+      try{localStorage.setItem(KEY,sel.value);}catch{}
+    });
+  }
+})();
+
 // OPT-08: Touch thumbstick & action bindings for mobile/tablet play
 const touchMove={x:0,y:0};
 (()=>{

@@ -545,3 +545,17 @@ button[aria-disabled=true]{opacity:.62}
 .touch-actions button{width:56px;height:44px;border-radius:10px;border:1px solid rgba(183,212,230,.38);background:rgba(18,34,48,.76);color:#eef4f8;font-size:12px;font-weight:600;backdrop-filter:blur(4px)}
 .touch-actions button:active{background:rgba(234,122,48,.72);transform:scale(.95)}
 @media (hover: none) and (pointer: coarse){.touch-pad{display:flex}#control-legend{display:none}}
+
+/* OPT-09: Responsive high-resolution UI scaling & wider comfortable panels */
+:root{--ui-scale:1}
+@media (min-width:1480px) and (min-height:820px){:root{--ui-scale:1.15}}
+@media (min-width:1860px) and (min-height:960px){:root{--ui-scale:1.30}}
+@media (min-width:2280px) and (min-height:1120px){:root{--ui-scale:1.48}}
+#app > :not(#game-canvas):not(#touch-pad){zoom:var(--ui-scale)}
+@media (min-width:1480px){
+  .inventory{width:min(336px,calc(100% - 24px))}
+  .build-catalog{width:min(368px,calc(100% - 24px))}
+  .industry-panel{width:min(352px,calc(100% - 24px))}
+  .beast-roster{width:min(368px,calc(100% - 24px))}
+  .voyage-journal{width:min(352px,calc(100% - 24px))}
+}

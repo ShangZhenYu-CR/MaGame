@@ -871,6 +871,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&e.target.type==='text')&&k!=='escape')return;
+  if(paused){if(!e.repeat&&(k==='escape'||k==='p')){e.preventDefault();setPaused(false);}return;}
   if(finale.blocking()||incapacitated(w))return;
   if(skyEvents.open()){
     if(!e.repeat&&k==='escape'){e.preventDefault();skyEvents.close();}
@@ -908,6 +909,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(k==='escape'){
     expedition.cancel();industry.closeTip();
+    if(paused){setPaused(false);return;}
     if(medals.open())medals.show(false);
     else if(!latteCare.hidden)showLatte(false);
     else if(beasts.open()){if(!beasts.closeRename())toggleBeastRoster(false);}
@@ -922,6 +924,7 @@ addEventListener('keydown',e=>{
   } else if(k==='e')useNearby();
   else if((k==='c'||k==='p')&&latteCare.hidden&&panel.hidden&&locker.hidden&&!industry.stationOpen()&&!industry.catalogOpen()&&!beasts.open()){
     if(finale.seaAction(k==='c'?'volley':'repair'))e.preventDefault();
+    else if(k==='p'){e.preventDefault();setPaused(!paused);}
   }
   else if(k==='n'){e.preventDefault();toggleChart();}
   else if(k==='b')toggleCatalog();
@@ -974,7 +977,7 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerleave',()=>{pointer=null;stopDrag();});
 addEventListener('blur',stopDrag);
 canvas.addEventListener('pointerdown',e=>{
-  if(!active||switching||medals.open()||!titlePanel.hidden&&!provisional||!mixPanel.hidden||!latteCare.hidden||incapacitated(w)||rolling(w)||skyEvents.open()||fishingPanel(w)||chart.open()||finale.open()||finale.blocking())return;
+  if(!active||switching||paused||medals.open()||!titlePanel.hidden&&!provisional||!mixPanel.hidden||!latteCare.hidden||incapacitated(w)||rolling(w)||skyEvents.open()||fishingPanel(w)||chart.open()||finale.open()||finale.blocking())return;
   if(e.button===2){
     if(w.player.grapple.charging)cancelCharge(w);
     else if(mode!=='hook')choose('hook');
@@ -1078,6 +1081,31 @@ const touchMove={x:0,y:0};
 })();
 
 
+let paused=false;
+const pausePanel=el('pause-panel'), pauseToggle=el<HTMLButtonElement>('pause-toggle');
+function setPaused(next:boolean):void{
+  paused=next;
+  pausePanel.hidden=!paused;
+  pauseToggle.setAttribute('aria-pressed',String(paused));
+  pauseToggle.innerHTML=paused?'<kbd>P</kbd> 继续':'<kbd>P</kbd> 暂停';
+  if(paused){
+    keys.clear();cancelCharge(w);stopDrag();
+    el('pause-summary').textContent=`槽 ${currentSlot} · Day ${w.day} · 时间与燃料已冻结，可随时保存或读档。`;
+  }
+}
+pauseToggle.onclick=()=>{audio.unlock();if(!titlePanel.hidden)return;setPaused(!paused);};
+el('pause-resume').onclick=()=>setPaused(false);
+el('pause-save').onclick=()=>{
+  void saveNow(true).then(()=>{
+    const stamp=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    el('pause-summary').textContent=`已手动保存到槽 ${currentSlot}（${stamp}）。`;
+    tell(`已手动保存到存档槽 ${currentSlot}。`);
+  });
+};
+el('pause-slots').onclick=()=>{setPaused(false);void openTitle(false);};
+el('pause-settings').onclick=()=>{setPaused(false);showAudio(true);};
+el('save-load-toggle').onclick=()=>{audio.unlock();setPaused(false);void openTitle(false);};
+el('save-label').onclick=()=>{audio.unlock();if(!titlePanel.hidden)return;setPaused(false);void openTitle(false);};
 let observeBenchmarkTick:((world:WorldState)=>void)|undefined;
 function simulation():void {
   const g=w.player.grapple;
@@ -1136,7 +1164,7 @@ function frame(now:number):void {
   collectJuice(now);
   elapsed+=Math.min(100,Math.max(0,now-Math.max(last,view.juice.freezeUntil)));last=now;
   while(now>=view.juice.freezeUntil&&elapsed>=1000/TICK_RATE){
-    if(active&&!switching&&!provisional&&!recovering)simulation();
+    if(active&&!switching&&!provisional&&!recovering&&!paused&&titlePanel.hidden)simulation();
     elapsed-=1000/TICK_RATE;
     collectJuice(now);
   }
@@ -1177,7 +1205,7 @@ function frame(now:number):void {
     if(!mixPanel.hidden)el('audio-mix-scene').textContent='正在播放 · '+({day:'云海拨弦',blizzard:'夜风与低弦',battle:'战斗鼓点'}[track]);
   }
   industry.update();chart.paint(false,now);
-  const overlay=down||medals.open()||!titlePanel.hidden||!mixPanel.hidden||!latteCare.hidden||skyEvents.open()||chart.open()||!panel.hidden||!locker.hidden||industry.stationOpen()||industry.catalogOpen()||beasts.open();
+  const overlay=paused||down||medals.open()||!titlePanel.hidden||!mixPanel.hidden||!latteCare.hidden||skyEvents.open()||chart.open()||!panel.hidden||!locker.hidden||industry.stationOpen()||industry.catalogOpen()||beasts.open();
   radar.update(w,!overlay&&!w.activeIsland&&!finale.open()&&!finale.blocking());
   const context=primaryInteraction();
   const here=expedition.update(now,overlay||finale.arena()||context.kind==='fishing'||context.kind==='trader',context.kind==='expedition'||context.kind==='pet',

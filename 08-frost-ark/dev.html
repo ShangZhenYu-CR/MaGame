@@ -41,6 +41,7 @@
         <button type="button" id="sky-event-moor" hidden><kbd>E</kbd> 靠泊交易</button></div>
       </section>
       <button type="button" id="heat-radar-toggle" aria-expanded="false" aria-controls="heat-radar"><kbd>Y</kbd> 热力雷达</button>
+      <div class="system-quick-tools"><button type="button" id="pause-toggle" aria-pressed="false" title="暂停或继续时间（P）"><kbd>P</kbd> 暂停</button><button type="button" id="save-load-toggle" title="立即保存、读档或切换三个存档槽">存/读档</button></div>
       <section id="heat-radar" aria-label="方舟热力地图" hidden>
         <canvas id="heat-radar-map" width="180" height="128" aria-label="暖区、冷区与入侵者位置"></canvas>
         <small id="heat-radar-metrics" class="numbers"></small>
@@ -292,6 +293,17 @@
     <span class="key-binding">滚轮缩放</span>
     <div id="hint">按住左键蓄力，松开抛钩</div>
   </div>
+    <aside id="pause-panel" class="pause-panel" aria-labelledby="pause-heading" hidden>
+    <div class="eyebrow">VOYAGE PAUSED</div>
+    <h2 id="pause-heading">航行已暂停</h2>
+    <p id="pause-summary" class="panel-intro">时间、体温与主炉燃料已冻结，可随时保存或切换存档。</p>
+    <div class="pause-actions">
+      <button type="button" id="pause-resume" class="pause-primary">继续航行</button>
+      <button type="button" id="pause-save">立即保存到当前槽</button>
+      <button type="button" id="pause-slots">读档 / 管理三个存档槽</button>
+      <button type="button" id="pause-settings">系统设置（音量 / 界面缩放）</button>
+    </div>
+  </aside>
   <div id="world-prompt" class="world-prompt" hidden aria-hidden="true"><kbd>E</kbd><span></span></div>
   <div id="touch-pad" class="touch-pad" aria-label="触屏控制">
     <div id="touch-stick" class="touch-stick" role="application" aria-label="移动摇杆"><div id="touch-knob" class="touch-knob"></div></div>

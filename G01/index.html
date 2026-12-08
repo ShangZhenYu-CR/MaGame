@@ -2444,6 +2444,15 @@
         transparent: true,
         opacity: 0.86
       });
+      const glassMat = new THREE.MeshPhongMaterial({
+        color: 0xbef5ff,
+        emissive: 0x164c66,
+        emissiveIntensity: 0.25,
+        specular: 0xffffff,
+        shininess: 110,
+        transparent: true,
+        opacity: 0.42
+      });
 
       const reefGeo = new THREE.DodecahedronGeometry(2.15, 1);
       reefGeo.scale(1.15, 0.48, 1.15);
@@ -2774,15 +2783,7 @@
       addOutline(basin, 0.035);
       purifierGroup.add(basin);
 
-      const glassMat = new THREE.MeshPhongMaterial({
-        color: 0xbef5ff,
-        emissive: 0x164c66,
-        emissiveIntensity: 0.25,
-        specular: 0xffffff,
-        shininess: 110,
-        transparent: true,
-        opacity: 0.42
-      });
+
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), glassMat);
       dome.position.set(-0.12, 0.42, 0);
       purifierGroup.add(dome);
@@ -3198,7 +3199,6 @@
       const scoutRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 16), matGold);
       scoutRing.rotation.x = Math.PI / 2;
       scoutRing.visible = false;
-      gulls[0].group.add(scoutRing);
 
       // ============================================================
       // 7. DAY-7 SEA MONSTER BOSS (3D TENTACLE KRAKEN)
@@ -3327,6 +3327,7 @@
         scene.add(gull);
         gulls.push({ group: gull, wingL: wingLPivot, wingR: wingRPivot, radius: 7.5 + g * 2.6, height: 6.5 + g * 1.4, speed: 0.32 + g * 0.08, phase: g * 2.1 });
       }
+      if (gulls[0]) gulls[0].group.add(scoutRing);
 
       const particles = [];
       const projectiles = [];

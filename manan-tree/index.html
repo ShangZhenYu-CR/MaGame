@@ -1103,6 +1103,16 @@
 
         <div class="dock-sep"></div>
 
+        <!-- 3 Reference Light-String Effects Switcher -->
+        <div class="dock-group" id="light-effect-group" title="切换三种参考彩灯效果">
+          <button class="model-chip-btn active" data-lightmode="all" title="三种彩灯全开">全灯串</button>
+          <button class="model-chip-btn" data-lightmode="charm" title="参考1：圣诞挂饰灯串（星/球/金礼盒）">挂饰灯</button>
+          <button class="model-chip-btn" data-lightmode="branch" title="参考2：缠绕树干树枝彩色微灯">缠枝灯</button>
+          <button class="model-chip-btn" data-lightmode="strawberry" title="参考3：彩色尖头菱格草莓灯串">草莓灯</button>
+        </div>
+
+        <div class="dock-sep"></div>
+
         <!-- 4 Rim Light Tints -->
         <div class="dock-group" id="tint-group">
           <button class="tint-dot active" data-tint="#ff2442" style="background:#ff2442;" title="霓虹圣诞红"></button>
@@ -1132,23 +1142,51 @@
     </div>
   </div>
 
-  <!-- Settings Popover -->
-  <div class="panel-popover glass-pill" id="popover-settings">
+  <!-- Settings Popover (Expanded Lighting & Glow Studio Tuning) -->
+  <div class="panel-popover glass-pill" id="popover-settings" style="max-height:78vh;overflow-y:auto;">
     <div class="panel-header">
-      <span class="panel-title">场景参数 · Studio Tuning</span>
+      <span class="panel-title">灯光与发光调优 · Lighting Studio</span>
       <button class="close-x" data-close="popover-settings">&times;</button>
     </div>
     <div class="setting-item">
-      <div class="setting-label-row"><span>马楠模型尺寸</span><span id="val-scale">1.00x</span></div>
-      <input type="range" class="gold-range" id="input-model-scale" min="0.55" max="1.65" step="0.05" value="1.0" />
+      <div class="setting-label-row"><span>整体曝光 (Exposure)</span><span id="val-exposure">0.82</span></div>
+      <input type="range" class="gold-range" id="input-exposure" min="0.6" max="1.85" step="0.02" value="0.82" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>彩灯点光晕 (Fairy Glow)</span><span id="val-fairy-glow">0.65</span></div>
+      <input type="range" class="gold-range" id="input-fairy-glow" min="0.2" max="2.8" step="0.05" value="0.65" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>十字星芒闪耀 (Bling)</span><span id="val-bling">0.85</span></div>
+      <input type="range" class="gold-range" id="input-bling" min="0.0" max="2.5" step="0.05" value="0.85" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>树顶星辉强度 (Topper)</span><span id="val-topper-glow">2.20</span></div>
+      <input type="range" class="gold-range" id="input-topper-glow" min="0.2" max="2.5" step="0.05" value="2.20" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>正面暖白主光 (Key Light)</span><span id="val-key-light">0.50</span></div>
+      <input type="range" class="gold-range" id="input-key-light" min="0.3" max="2.4" step="0.05" value="0.50" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>霓虹氛围补光 (Neon Rim)</span><span id="val-neon-rim">1.70</span></div>
+      <input type="range" class="gold-range" id="input-neon-rim" min="0.0" max="3.0" step="0.05" value="1.70" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>树体星尘亮度 (Stardust)</span><span id="val-glow">1.05</span></div>
+      <input type="range" class="gold-range" id="input-glow" min="0.2" max="2.2" step="0.05" value="1.05" />
+    </div>
+    <div class="setting-item">
+      <div class="setting-label-row"><span>马楠模型尺寸</span><span id="val-scale">0.75x</span></div>
+      <input type="range" class="gold-range" id="input-model-scale" min="0.55" max="1.65" step="0.05" value="0.75" />
     </div>
     <div class="setting-item">
       <div class="setting-label-row"><span>旋转速度</span><span id="val-rot">0.45</span></div>
       <input type="range" class="gold-range" id="input-rot-speed" min="0" max="2.0" step="0.05" value="0.45" />
     </div>
-    <div class="setting-item">
-      <div class="setting-label-row"><span>树体星尘亮度</span><span id="val-glow">1.00</span></div>
-      <input type="range" class="gold-range" id="input-glow" min="0.3" max="1.8" step="0.05" value="1.0" />
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="wish-send-btn" id="btn-copy-lighting" style="flex:1;padding:7px 10px;" type="button">复制当前参数</button>
+      <button class="wish-send-btn" id="btn-reset-lighting" style="background:rgba(255,255,255,0.12);color:var(--text-main);padding:7px 12px;" type="button">重置</button>
     </div>
   </div>
 
@@ -1263,9 +1301,15 @@
         targetScatter: 0,
         heightScale: 1.0,
         sway: 0.75,
-        modelScale: 1.0,
+        modelScale: 0.75,
         rotSpeed: 0.45,
-        glowLevel: 1.0,
+        glowLevel: 1.05,
+        exposure: 0.82,
+        fairyGlow: 0.65,
+        blingGlow: 0.85,
+        topperGlow: 2.20,
+        keyLight: 0.50,
+        neonRim: 1.70,
         showRibbon: true,
         showFirefly: true,
         showTrunk: true,
@@ -1276,6 +1320,7 @@
         audioOn: false,
         rimColor: '#ff2442',
         showcaseMode: false,
+        lightMode: 'all',
         beatPulse: 0
       };
 
@@ -1315,7 +1360,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.32;
+      renderer.toneMappingExposure = state.exposure;
       container.appendChild(renderer.domElement);
 
       // Built-in smooth damped Orbit Controller (zero external dependency)
@@ -1597,9 +1642,26 @@
       neonRightLight.position.set(5.5, 4.5, 2.5);
       scene.add(neonRightLight);
 
-      const topGlowLight = new THREE.PointLight(0xffd27a, 2.0, 18);
+      const topGlowLight = new THREE.PointLight(0xffc252, 1.9, 18);
       topGlowLight.position.set(0, 8.2, 0);
       scene.add(topGlowLight);
+
+      // 5 Real Internal Christmas Fairy-Light Lamps nestled INSIDE the pine boughs
+      const innerLights = [];
+      const innerLightSpecs = [
+        { x: 1.35, y: 1.45, z: 1.25, c: 0xff9f33, i: 2.2, d: 6.8 },
+        { x: -1.45, y: 2.55, z: 0.95, c: 0xff3b3b, i: 1.9, d: 6.5 },
+        { x: 0.85, y: 3.85, z: -1.15, c: 0xffb845, i: 2.1, d: 6.2 },
+        { x: -0.75, y: 5.15, z: 0.95, c: 0xff9830, i: 2.0, d: 5.8 },
+        { x: 0.45, y: 6.45, z: 0.55, c: 0xffc857, i: 1.85, d: 5.4 }
+      ];
+      innerLightSpecs.forEach((sp, idx) => {
+        const pl = new THREE.PointLight(sp.c, sp.i, sp.d, 1.5);
+        pl.position.set(sp.x, sp.y, sp.z);
+        pl.userData = { baseI: sp.i, phase: idx * 1.4 };
+        scene.add(pl);
+        innerLights.push(pl);
+      });
 
       // Soft circular glow sprite texture
       function makeGlowTexture(inner, mid, outer) {
@@ -1618,6 +1680,23 @@
       }
 
       const glowTex = makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,235,190,0.55)', 'rgba(255,220,150,0)');
+
+      // Photographic Multi-Stop Optical Bloom Texture (bright filament core + rich saturated amber/colored bloom)
+      function makeOpticalBloomTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+        g.addColorStop(0.16, 'rgba(255, 255, 255, 0.95)');
+        g.addColorStop(0.38, 'rgba(255, 255, 255, 0.45)');
+        g.addColorStop(0.68, 'rgba(255, 255, 255, 0.14)');
+        g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+      const warmBloomTex = makeOpticalBloomTexture();
 
       // Crisp 4-point Bling-Bling Diamond Cross-Star Glint Texture (✦)
       function makeBlingStarTexture() {
@@ -1910,7 +1989,7 @@
       treeRoot.add(petalInstanced);
 
       // 120 Crisp Flashing Bling-Bling Diamond Star Glints (✦) across the tree
-      const BLING_COUNT = 120;
+      const BLING_COUNT = 32;
       const blingSprites = [];
       for (let i = 0; i < BLING_COUNT; i++) {
         const u = Math.random();
@@ -1933,7 +2012,7 @@
           scatterPos: new THREE.Vector3(bx * 2.8, h + (Math.random() - 0.5) * 4.5, bz * 2.8),
           speed: 0.85 + Math.random() * 1.35,
           phase: Math.random() * Math.PI * 2,
-          maxSize: 0.45 + Math.random() * 0.72
+          maxSize: 0.24 + Math.random() * 0.36
         };
         treeRoot.add(sp);
         blingSprites.push(sp);
@@ -1967,7 +2046,7 @@
         return tex;
       }
       const baubleTex = makeBaubleTexture();
-      const DIAMOND_COUNT = 36;
+      const DIAMOND_COUNT = 54;
       const diamondGeo = new THREE.SphereGeometry(0.17, 16, 16);
       const diamondMat = new THREE.MeshStandardMaterial({
         map: baubleTex,
@@ -1981,7 +2060,7 @@
       const capGeo = new THREE.CylinderGeometry(0.042, 0.052, 0.06, 10);
       const capMat = new THREE.MeshStandardMaterial({ color: 0xffd56b, metalness: 0.9, roughness: 0.18 });
       const baubleCapsInst = new THREE.InstancedMesh(capGeo, capMat, DIAMOND_COUNT);
-      const baubleColors = [0xd91428, 0xf2b830, 0x16a34a, 0xe02438, 0xffcc4d];
+      const baubleColors = [0xd91428, 0xf5c038, 0x169c48, 0xff3352, 0xffe082, 0xfff4d6, 0xb8102a];
       const diamondSlots = [];
       for (let i = 0; i < DIAMOND_COUNT; i++) {
         const t = (i + 0.5) / DIAMOND_COUNT;
@@ -2077,11 +2156,11 @@
       pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
 
       const pMat = new THREE.PointsMaterial({
-        size: 0.16,
+        size: 0.08,
         map: glowTex,
         vertexColors: true,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.14,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
@@ -2477,13 +2556,13 @@
       const branchPivots = [];
       const branchBuds = [];
       const goldenAng = 2.399963229728653;
-      const BRANCH_COUNT = 28;
+      const BRANCH_COUNT = 44;
 
       for (let b = 0; b < BRANCH_COUNT; b++) {
-        const t = 0.12 + (b / (BRANCH_COUNT - 1)) * 0.77;
+        const t = 0.06 + (b / (BRANCH_COUNT - 1)) * 0.87;
         const origin = trunkCurve.getPointAt(t);
         const ang = b * goldenAng + 0.4;
-        const len = (1 - t * 0.86) * 3.15 + 0.38;
+        const len = (1 - t * 0.88) * 3.35 + 0.36;
         const rBase = (1 - t * 0.72) * 0.125 + 0.028;
 
         const pivot = new THREE.Group();
@@ -2580,19 +2659,19 @@
           });
         }
 
-        // Dense 3D pine-needle spray clusters along primary branch (28 clusters * 16 needles = 448 needles/branch)
-        const countMain = 28;
+        // Ultra-lush 3D pine-needle spray clusters along primary branch (36 clusters * 16 needles = 576 needles/branch)
+        const countMain = 36;
         for (let k = 0; k < countMain; k++) {
-          const u = 0.14 + (k / (countMain - 1)) * 0.86;
+          const u = 0.08 + (k / (countMain - 1)) * 0.92;
           const pt = bCurve.getPointAt(u);
-          addLeafOnLocalPt(pt, (1 - hT * 0.25) * (0.95 + u * 0.25), 0.22);
+          addLeafOnLocalPt(pt, (1 - hT * 0.22) * (1.18 + u * 0.28), 0.26);
         }
-        // Dense 3D pine-needle spray clusters along secondary forked twig (14 clusters * 16 needles)
-        const countTwig = 14;
+        // Ultra-lush 3D pine-needle spray clusters along secondary forked twig (18 clusters * 16 needles)
+        const countTwig = 18;
         for (let k = 0; k < countTwig; k++) {
-          const u = 0.12 + (k / (countTwig - 1)) * 0.88;
+          const u = 0.08 + (k / (countTwig - 1)) * 0.92;
           const pt = twigCurve.getPointAt(u);
-          addLeafOnLocalPt(pt, (1 - hT * 0.28) * 0.9, 0.18);
+          addLeafOnLocalPt(pt, (1 - hT * 0.25) * 1.12, 0.2);
         }
       });
 
@@ -2751,7 +2830,7 @@
         map: goldRibbonTex,
         color: 0xffe6a3,
         emissive: 0xd99b2e,
-        emissiveIntensity: 0.65,
+        emissiveIntensity: 0.95,
         metalness: 0.55,
         roughness: 0.28,
         transparent: true,
@@ -2761,6 +2840,25 @@
       });
       const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
       treeRoot.add(ribbonMesh);
+
+      // 56 Warm Glowing LED Bulbs embedded directly along the Star Gold Ribbon (ref: image_9ff50b.png)
+      const ribbonLedSprites = [];
+      for (let i = 0; i < 56; i++) {
+        const pt = ribbonCurve.getPointAt((i + 0.5) / 56);
+        const led = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: warmBloomTex,
+          color: i % 4 === 0 ? 0xff9a3c : 0xffd260,
+          transparent: true,
+          opacity: 0.42,
+          blending: THREE.NormalBlending,
+          depthWrite: false
+        }));
+        led.position.copy(pt);
+        led.scale.set(0.26, 0.26, 1);
+        led.userData = { phase: i * 0.8 };
+        ribbonMesh.add(led);
+        ribbonLedSprites.push(led);
+      }
 
       // Draped Glossy Red Pearl Bead Garland (340 ruby beads, ref: image_9ff4e6.jpg!)
       const ribbonPts2 = [];
@@ -2796,50 +2894,102 @@
       ribbonMesh2.instanceMatrix.needsUpdate = true;
       treeRoot.add(ribbonMesh2);
 
-      // 220 Individual Point-Light Neon Christmas Fairy Bulbs (Red + Warm Gold + Orange-Red + Emerald)
-      const FAIRY_COUNT = 220;
+      // Authentic Balsam-Style Draped Christmas LED String Lights (Woven Inside Boughs + Dark-Green Sockets + 420 Crisp Cherry LEDs!)
+      const FAIRY_COUNT = 420;
       const fairyGroup = new THREE.Group();
-      const fairyBulbGeo = new THREE.SphereGeometry(0.052, 8, 8);
-      const fairyBulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      // Dark-green insulated wire weaving organically in & out of the evergreen pine needles (14.5 scalloped turns)
+      const ledWirePts = [];
+      for (let i = 0; i <= 360; i++) {
+        const t = i / 360;
+        const ang = t * Math.PI * 29;
+        const droop = Math.abs(Math.sin(t * Math.PI * 56)) * 0.13 * (1 - t * 0.55);
+        const weave = Math.sin(t * Math.PI * 33) * 0.14; // hugs the outer evergreen bough tips visibly!
+        const r = (1 - t * 0.88) * 3.55 + 0.46 + weave;
+        const y = 0.55 + t * 6.95 - droop;
+        ledWirePts.push(new THREE.Vector3(Math.cos(ang) * r, y, Math.sin(ang) * r));
+      }
+      const ledWireCurve = new THREE.CatmullRomCurve3(ledWirePts);
+      const ledWireMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(ledWireCurve, 480, 0.011, 5, false),
+        new THREE.MeshStandardMaterial({ color: 0x091f11, roughness: 0.8, metalness: 0.1 })
+      );
+      fairyGroup.add(ledWireMesh);
+
+      // Physical dark-green bulb sockets/stems + crisp glowing cherry LED bulbs
+      const socketGeo = new THREE.CylinderGeometry(0.013, 0.017, 0.068, 6);
+      const socketMat = new THREE.MeshStandardMaterial({ color: 0x0c2917, roughness: 0.7, metalness: 0.12 });
+      const fairySocketsInst = new THREE.InstancedMesh(socketGeo, socketMat, FAIRY_COUNT);
+
+      const fairyBulbGeo = new THREE.SphereGeometry(0.052, 10, 10);
+      const fairyBulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
       const fairyBulbsInst = new THREE.InstancedMesh(fairyBulbGeo, fairyBulbMat, FAIRY_COUNT);
+
+      // 4 Real Colored Canopy PointLights so nearby pine needles & MaNan dolls catch genuine Red/Green/Blue/Gold LED reflections!
+      const canopyLedLights = [
+        { color: 0xff2240, pos: [2.6, 2.6, 2.6] },
+        { color: 0x20f068, pos: [-2.6, 3.6, 2.2] },
+        { color: 0x2698ff, pos: [2.2, 4.8, -2.4] },
+        { color: 0xffd230, pos: [-2.2, 5.6, -2.0] }
+      ];
+      canopyLedLights.forEach((cfg) => {
+        const pl = new THREE.PointLight(cfg.color, 1.35, 9.5);
+        pl.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+        fairyGroup.add(pl);
+      });
       const fairyHalos = [];
+
+      // Classic Multicolor Christmas Fairy LEDs: Red, Green, Blue, Yellow (红绿蓝黄)
       const fairyColors = [
-        0xffd470, 0xffb840, 0xffe49e, // warm golden-amber fairy LED bokeh
-        0xff243b, 0xff3b52,           // festive neon crimson accents
-        0xff8c2e, 0x35e07c            // warm tangerine & emerald twinkle
+        0xff2438, // 圣诞红 Red
+        0x1ee05a, // 翡翠绿 Green
+        0x2694ff, // 宝石蓝 Blue
+        0xffd028  // 暖金黄 Yellow
       ];
       const fairyData = [];
       for (let i = 0; i < FAIRY_COUNT; i++) {
-        const u = Math.pow((i + 0.5) / FAIRY_COUNT, 0.88);
-        const y = 0.45 + u * 7.15;
-        const r = (1 - u * 0.92) * 3.12 + 0.22 + (Math.random() - 0.5) * 0.36;
-        const ang = i * 2.399963229728653 + (Math.random() - 0.5) * 0.35;
-        const bx = Math.cos(ang) * r;
-        const bz = Math.sin(ang) * r;
+        const t = i / (FAIRY_COUNT - 1);
+        const wirePt = ledWireCurve.getPointAt(t);
+        const radial = new THREE.Vector3(wirePt.x, 0, wirePt.z).normalize();
+        const stemDir = new THREE.Vector3(
+          radial.x * 0.72 + Math.sin(i * 3.7) * 0.3,
+          0.45 + Math.cos(i * 2.3) * 0.32,
+          radial.z * 0.72 + Math.cos(i * 4.1) * 0.3
+        ).normalize();
+
+        const socketPos = wirePt.clone().addScaledVector(stemDir, 0.032);
+        const bulbPos = wirePt.clone().addScaledVector(stemDir, 0.075);
         const colHex = fairyColors[i % fairyColors.length];
         fairyBulbsInst.setColorAt(i, new THREE.Color(colHex));
 
+        // True Electric Self-Luminous LED Halo (toneMapped: false + pure white bloom tex = vivid neon glow!)
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex,
+          map: warmBloomTex,
           color: colHex,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.88,
           blending: THREE.AdditiveBlending,
-          depthWrite: false
+          depthWrite: false,
+          toneMapped: false
         }));
-        halo.position.set(bx, y, bz);
-        halo.scale.set(0.48, 0.48, 1);
+        halo.position.copy(bulbPos);
+        halo.scale.set(0.46, 0.46, 1);
         fairyGroup.add(halo);
         fairyHalos.push(halo);
 
+        const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), stemDir);
         fairyData.push({
-          base: new THREE.Vector3(bx, y, bz),
-          scatter: new THREE.Vector3(bx * 2.6, y + (Math.random() - 0.5) * 4.0, bz * 2.6),
-          phase: Math.random() * Math.PI * 2,
-          speed: 1.4 + Math.random() * 2.4
+          socketBase: socketPos,
+          base: bulbPos,
+          scatter: new THREE.Vector3(bulbPos.x * 2.5, bulbPos.y + (Math.random() - 0.5) * 4.0, bulbPos.z * 2.5),
+          quat: quat,
+          twinkler: (i % 6 === 0), // 83% steady warm glow, 17% subtle gentle twinkle
+          phase: t * Math.PI * 18 + (i % 7) * 0.6,
+          speed: 1.5 + (i % 5) * 0.35
         });
       }
       if (fairyBulbsInst.instanceColor) fairyBulbsInst.instanceColor.needsUpdate = true;
+      fairyGroup.add(fairySocketsInst);
       fairyGroup.add(fairyBulbsInst);
 
       // 18 Festive Crimson Velvet Ribbon Bows tied onto outer boughs
@@ -2878,31 +3028,362 @@
         fairyGroup.add(bow);
       }
 
-      // 6 Festive Wrapped Gift Boxes under the tree roots
+      // Royal Pleated Crimson Velvet Tree Skirt with Gold Trim (ref: luxury fireplace salon!)
+      const skirtGeo = new THREE.ConeGeometry(2.75, 0.34, 48, 4, true);
+      const sPos = skirtGeo.attributes.position;
+      for (let i = 0; i < sPos.count; i++) {
+        const sx = sPos.getX(i), sy = sPos.getY(i), sz = sPos.getZ(i);
+        const r = Math.hypot(sx, sz);
+        const ang = Math.atan2(sz, sx);
+        if (r > 0.4) {
+          const pleat = Math.sin(ang * 14) * 0.045 * (r / 2.75);
+          sPos.setY(i, sy + pleat);
+        }
+      }
+      skirtGeo.computeVertexNormals();
+      const skirtMat = new THREE.MeshStandardMaterial({
+        color: 0x9e0f24,
+        emissive: 0x3b040c,
+        emissiveIntensity: 0.35,
+        roughness: 0.72,
+        metalness: 0.12,
+        side: THREE.DoubleSide
+      });
+      const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
+      skirtMesh.position.y = -0.02;
+      baseGroup.add(skirtMesh);
+
+      const skirtTrim = new THREE.Mesh(
+        new THREE.TorusGeometry(2.74, 0.042, 10, 72),
+        new THREE.MeshStandardMaterial({ color: 0xffd56b, emissive: 0xb8821c, emissiveIntensity: 0.4, metalness: 0.88, roughness: 0.2 })
+      );
+      skirtTrim.rotation.x = Math.PI / 2;
+      skirtTrim.position.y = -0.17;
+      baseGroup.add(skirtTrim);
+
+      // 16 Abundant Stacked Luxury Gift Boxes with 3D Ribbon Bows
       const giftSpecs = [
-        { x: 1.55, z: 1.35, w: 0.72, h: 0.56, d: 0.72, c: 0xc91630, r: 0xffd56b, ry: 0.3 },
-        { x: -1.65, z: 1.2, w: 0.86, h: 0.48, d: 0.65, c: 0xd99b26, r: 0xd91630, ry: -0.45 },
-        { x: 0.35, z: 2.05, w: 0.62, h: 0.62, d: 0.62, c: 0x165e36, r: 0xffd56b, ry: 0.15 },
-        { x: -0.95, z: -1.65, w: 0.78, h: 0.52, d: 0.78, c: 0xb8142c, r: 0xffe49e, ry: 0.6 },
-        { x: 1.85, z: -1.1, w: 0.64, h: 0.74, d: 0.58, c: 0x9e1834, r: 0xffc857, ry: -0.2 },
-        { x: -2.05, z: -0.35, w: 0.55, h: 0.44, d: 0.55, c: 0xe0a838, r: 0xb8142c, ry: 0.8 }
+        { x: 1.55, y: 0, z: 1.45, w: 0.78, h: 0.58, d: 0.78, c: 0xc91630, r: 0xffd56b, ry: 0.3 },
+        { x: 1.52, y: 0.58, z: 1.42, w: 0.48, h: 0.38, d: 0.48, c: 0xf4e4c1, r: 0xd91630, ry: 0.75 },
+        { x: -1.72, y: 0, z: 1.25, w: 0.9, h: 0.5, d: 0.68, c: 0xd99b26, r: 0xd91630, ry: -0.45 },
+        { x: -1.68, y: 0.5, z: 1.22, w: 0.52, h: 0.36, d: 0.52, c: 0x165e36, r: 0xffd56b, ry: 0.2 },
+        { x: 0.38, y: 0, z: 2.15, w: 0.66, h: 0.64, d: 0.66, c: 0x145932, r: 0xffd56b, ry: 0.15 },
+        { x: -0.62, y: 0, z: 2.08, w: 0.58, h: 0.44, d: 0.58, c: 0xb8142c, r: 0xffe49e, ry: -0.35 },
+        { x: -0.95, y: 0, z: -1.72, w: 0.82, h: 0.54, d: 0.82, c: 0xb8142c, r: 0xffe49e, ry: 0.6 },
+        { x: -0.92, y: 0.54, z: -1.68, w: 0.46, h: 0.36, d: 0.46, c: 0xe6b43e, r: 0xb8142c, ry: 0.1 },
+        { x: 1.88, y: 0, z: -1.15, w: 0.68, h: 0.76, d: 0.62, c: 0x9e1834, r: 0xffc857, ry: -0.2 },
+        { x: -2.18, y: 0, z: -0.32, w: 0.62, h: 0.46, d: 0.62, c: 0xe0a838, r: 0xb8142c, ry: 0.8 },
+        { x: 2.25, y: 0, z: 0.25, w: 0.64, h: 0.5, d: 0.64, c: 0x1b6b3e, r: 0xffe08a, ry: 0.45 },
+        { x: 0.52, y: 0, z: -2.05, w: 0.74, h: 0.48, d: 0.6, c: 0xd91a38, r: 0xffd56b, ry: -0.5 },
+        { x: 2.05, y: 0, z: 1.05, w: 0.46, h: 0.38, d: 0.46, c: 0xf5e8cc, r: 0xc91630, ry: 0.9 },
+        { x: -1.25, y: 0, z: 1.82, w: 0.48, h: 0.42, d: 0.48, c: 0xe8b848, r: 0x145932, ry: 0.25 },
+        { x: 1.15, y: 0, z: -1.78, w: 0.52, h: 0.44, d: 0.52, c: 0xf0dfba, r: 0xd91630, ry: 0.55 },
+        { x: -1.92, y: 0, z: -1.18, w: 0.56, h: 0.52, d: 0.56, c: 0x145932, r: 0xffd56b, ry: -0.7 }
       ];
+      const giftBowGeo = new THREE.TorusGeometry(0.08, 0.025, 6, 12);
       giftSpecs.forEach((g) => {
         const boxG = new THREE.Group();
         const body = new THREE.Mesh(
           new THREE.BoxGeometry(g.w, g.h, g.d),
-          new THREE.MeshStandardMaterial({ color: g.c, roughness: 0.35, metalness: 0.25 })
+          new THREE.MeshStandardMaterial({ color: g.c, roughness: 0.32, metalness: 0.28 })
         );
-        const ribMat = new THREE.MeshStandardMaterial({ color: g.r, roughness: 0.25, metalness: 0.65, emissive: g.r, emissiveIntensity: 0.18 });
+        const ribMat = new THREE.MeshStandardMaterial({ color: g.r, roughness: 0.2, metalness: 0.78, emissive: g.r, emissiveIntensity: 0.22 });
         const band1 = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.02, g.h + 0.02, g.d * 0.16), ribMat);
         const band2 = new THREE.Mesh(new THREE.BoxGeometry(g.w * 0.16, g.h + 0.02, g.d + 0.02), ribMat);
-        boxG.add(body, band1, band2);
-        boxG.position.set(g.x, -0.18 + g.h * 0.5, g.z);
+        const bL = new THREE.Mesh(giftBowGeo, ribMat);
+        bL.position.set(-0.07, g.h * 0.5 + 0.05, 0);
+        bL.rotation.z = 0.4;
+        const bR = new THREE.Mesh(giftBowGeo, ribMat);
+        bR.position.set(0.07, g.h * 0.5 + 0.05, 0);
+        bR.rotation.z = -0.4;
+        boxG.add(body, band1, band2, bL, bR);
+        boxG.position.set(g.x, -0.17 + g.y + g.h * 0.5, g.z);
         boxG.rotation.y = g.ry;
         baseGroup.add(boxG);
       });
 
+      // 72 Hanging Crystal Icicle Prisms twinkling from outer pine boughs
+      const ICICLE_COUNT = 72;
+      const icicleGeo = new THREE.ConeGeometry(0.036, 0.34, 5);
+      icicleGeo.rotateX(Math.PI);
+      const icicleMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8e6,
+        emissive: 0xffd478,
+        emissiveIntensity: 0.45,
+        metalness: 0.94,
+        roughness: 0.06,
+        transparent: true,
+        opacity: 0.88
+      });
+      const icicleInst = new THREE.InstancedMesh(icicleGeo, icicleMat, ICICLE_COUNT);
+      const icicleDummy = new THREE.Object3D();
+      for (let i = 0; i < ICICLE_COUNT; i++) {
+        const u = 0.08 + (i / (ICICLE_COUNT - 1)) * 0.82;
+        const y = 0.72 + u * 6.5;
+        const r = (1 - u * 0.9) * 3.18 + 0.25;
+        const ang = i * 2.399963229728653 + 2.1;
+        icicleDummy.position.set(Math.cos(ang) * r, y - 0.14, Math.sin(ang) * r);
+        icicleDummy.rotation.set(0, ang, 0);
+        icicleDummy.scale.setScalar(0.8 + (i % 3) * 0.22);
+        icicleDummy.updateMatrix();
+        icicleInst.setMatrixAt(i, icicleDummy.matrix);
+      }
+      icicleInst.instanceMatrix.needsUpdate = true;
+      fairyGroup.add(icicleInst);
+
+      // 45 Soft Floating Golden Cinema-Bokeh Orbs in the Background Depth-of-Field
+      const BOKEH_COUNT = 45;
+      const bokehSprites = [];
+      const bokehColors = [0xffcf6e, 0xff4760, 0xffe7a8, 0xff9d3b];
+      for (let i = 0; i < BOKEH_COUNT; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 11 + Math.random() * 14;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: bokehColors[i % bokehColors.length],
+          transparent: true,
+          opacity: 0.18 + Math.random() * 0.18,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        const sz = 1.6 + Math.random() * 2.8;
+        sp.scale.set(sz, sz, 1);
+        sp.position.set(Math.cos(ang) * rad, 0.5 + Math.random() * 11, Math.sin(ang) * rad);
+        sp.userData = { baseY: sp.position.y, phase: Math.random() * Math.PI * 2, baseOp: sp.material.opacity };
+        scene.add(sp);
+        bokehSprites.push(sp);
+      }
+
       treeRoot.add(fairyGroup);
+
+      // ==========================================
+      // 5.5. Three Reference Christmas String-Light Effects (Ref 1 + Ref 2 + Ref 3)
+      // ==========================================
+      const charmLightsGroup = new THREE.Group();
+      const branchWrapLightsGroup = new THREE.Group();
+      const strawberryLightsGroup = new THREE.Group();
+      const lightDummy = new THREE.Object3D();
+
+      // --- EFFECT 1 (Ref 1): Glowing Christmas Charm String Lights ---
+      function makeCharmTexture(kind) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        if (kind === 'red-text') {
+          const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+          g.addColorStop(0, '#ff4d5e'); g.addColorStop(0.65, '#c40c24'); g.addColorStop(1, '#7a0512');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+          ctx.fillStyle = '#fff5cc';
+          ctx.shadowColor = '#ffd86b'; ctx.shadowBlur = 10;
+          ctx.font = 'italic bold 20px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Merry', 64, 56);
+          ctx.fillText('Christmas', 64, 80);
+        } else if (kind === 'green-tree') {
+          const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+          g.addColorStop(0, '#2bb358'); g.addColorStop(0.65, '#0e6b2d'); g.addColorStop(1, '#063d18');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+          ctx.strokeStyle = '#fff2b8'; ctx.lineWidth = 4;
+          ctx.shadowColor = '#ffe082'; ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(64, 24); ctx.lineTo(38, 60); ctx.lineTo(50, 60);
+          ctx.lineTo(32, 92); ctx.lineTo(96, 92); ctx.lineTo(78, 60);
+          ctx.lineTo(90, 60); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = '#fff2b8'; ctx.fillRect(58, 92, 12, 14);
+        } else {
+          ctx.fillStyle = '#d48d1c'; ctx.fillRect(0, 0, 128, 128);
+          for (let i = 0; i < 220; i++) {
+            ctx.fillStyle = i % 3 === 0 ? '#fff7d1' : (i % 3 === 1 ? '#ffd25a' : '#8f5208');
+            ctx.fillRect(Math.random() * 128, Math.random() * 128, 4 + Math.random() * 7, 4 + Math.random() * 7);
+          }
+          ctx.fillStyle = 'rgba(255, 245, 200, 0.85)';
+          ctx.fillRect(56, 0, 16, 128);
+          ctx.fillRect(0, 56, 128, 16);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const charmRedTex = makeCharmTexture('red-text');
+      const charmGreenTex = makeCharmTexture('green-tree');
+      const charmGoldTex = makeCharmTexture('gold-gift');
+
+      const charmPts = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = i / 160;
+        const ang = t * Math.PI * 8.5 + 0.3;
+        const droop = Math.abs(Math.sin(t * Math.PI * 16)) * 0.28 * (1 - t * 0.45);
+        const r = (1 - t * 0.88) * 3.45 + 0.28;
+        const y = 0.72 + t * 6.7 - droop;
+        charmPts.push(new THREE.Vector3(Math.cos(ang) * r, y, Math.sin(ang) * r));
+      }
+      const charmCurve = new THREE.CatmullRomCurve3(charmPts);
+      const copperWireMat = new THREE.MeshStandardMaterial({ color: 0xd69648, metalness: 0.8, roughness: 0.3, emissive: 0x5c340c, emissiveIntensity: 0.3 });
+      charmLightsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(charmCurve, 180, 0.015, 5, false), copperWireMat));
+
+      const charmStarShape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 0.16 : 0.075;
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        if (i === 0) charmStarShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else charmStarShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      charmStarShape.closePath();
+      const charmStarGeo = new THREE.ExtrudeGeometry(charmStarShape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 1 });
+      charmStarGeo.center();
+      const charmOrbGeo = new THREE.SphereGeometry(0.135, 12, 12);
+      const charmGiftGeo = new THREE.BoxGeometry(0.2, 0.22, 0.2);
+
+      const charmMatRed = new THREE.MeshStandardMaterial({ map: charmRedTex, emissive: 0xd91c34, emissiveMap: charmRedTex, emissiveIntensity: 0.75, roughness: 0.22, metalness: 0.35 });
+      const charmMatGreen = new THREE.MeshStandardMaterial({ map: charmGreenTex, emissive: 0x1e9e4a, emissiveMap: charmGreenTex, emissiveIntensity: 0.72, roughness: 0.22, metalness: 0.3 });
+      const charmMatGold = new THREE.MeshStandardMaterial({ map: charmGoldTex, emissive: 0xffb838, emissiveMap: charmGoldTex, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.72 });
+
+      const charmPendants = [];
+      const CHARM_COUNT = 48;
+      for (let i = 0; i < CHARM_COUNT; i++) {
+        const t = (i + 0.5) / CHARM_COUNT;
+        const pt = charmCurve.getPointAt(t);
+        const type = i % 4;
+        let mesh;
+        if (type === 0) mesh = new THREE.Mesh(charmStarGeo, charmMatRed);
+        else if (type === 1) mesh = new THREE.Mesh(charmGiftGeo, charmMatGold);
+        else if (type === 2) mesh = new THREE.Mesh(charmOrbGeo, charmMatGreen);
+        else mesh = new THREE.Mesh(charmOrbGeo, charmMatRed);
+        mesh.position.set(pt.x, pt.y - 0.16, pt.z);
+        mesh.lookAt(pt.x * 3, pt.y - 0.16, pt.z * 3);
+        mesh.userData = { baseY: pt.y - 0.16, phase: i * 0.7 };
+        charmLightsGroup.add(mesh);
+        charmPendants.push(mesh);
+      }
+      treeRoot.add(charmLightsGroup);
+
+      // --- EFFECT 2 (Ref 2): Dark-Cord RGBY Micro-LEDs Wrapped Along Trunk & Branches ---
+      const wrapWireMat = new THREE.MeshStandardMaterial({ color: 0x112416, roughness: 0.85, metalness: 0.1 });
+      const wrapBulbGeo = new THREE.CylinderGeometry(0.024, 0.028, 0.075, 6);
+      const wrapBulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const WRAP_RGBY = [0xff1e38, 0x14f066, 0x267dff, 0xffb31a];
+      const wrapBulbPositions = [];
+
+      const trunkWrapPts = [];
+      for (let i = 0; i <= 90; i++) {
+        const t = 0.05 + (i / 90) * 0.88;
+        const c = trunkCurve.getPointAt(t);
+        const r = (0.44 * Math.pow(1 - t, 0.78) + 0.07) * 1.15;
+        const a = t * Math.PI * 16;
+        const p = new THREE.Vector3(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
+        trunkWrapPts.push(p);
+        if (i % 2 === 0) wrapBulbPositions.push({ pos: p.clone(), ang: a, phase: i * 0.4 });
+      }
+      branchWrapLightsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trunkWrapPts), 120, 0.014, 4, false), wrapWireMat));
+
+      branchPivots.forEach((bp, bIdx) => {
+        if (bIdx % 2 !== 0) return;
+        const bCurve = bp.userData.bCurve;
+        const cosY = Math.cos(bp.userData.baseRotY);
+        const sinY = Math.sin(bp.userData.baseRotY);
+        for (let k = 0; k < 5; k++) {
+          const u = 0.22 + (k / 4) * 0.74;
+          const lp = bCurve.getPointAt(u);
+          const wx = bp.position.x + lp.x * cosY + lp.z * sinY;
+          const wy = bp.position.y + lp.y + 0.05;
+          const wz = bp.position.z - lp.x * sinY + lp.z * cosY;
+          wrapBulbPositions.push({ pos: new THREE.Vector3(wx, wy, wz), ang: bp.userData.baseRotY + k, phase: bIdx + k * 0.8 });
+        }
+      });
+
+      const wrapBulbsInst = new THREE.InstancedMesh(wrapBulbGeo, wrapBulbMat, wrapBulbPositions.length);
+      const wrapHalos = [];
+      for (let i = 0; i < wrapBulbPositions.length; i++) {
+        const col = WRAP_RGBY[i % WRAP_RGBY.length];
+        wrapBulbsInst.setColorAt(i, new THREE.Color(col));
+        const wp = wrapBulbPositions[i];
+        lightDummy.position.copy(wp.pos);
+        lightDummy.rotation.set(0.5, wp.ang, 0.4);
+        lightDummy.scale.setScalar(1);
+        lightDummy.updateMatrix();
+        wrapBulbsInst.setMatrixAt(i, lightDummy.matrix);
+
+        if (i % 2 === 0) {
+          const h = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: col, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false
+          }));
+          h.position.copy(wp.pos);
+          h.scale.set(0.28, 0.28, 1);
+          h.userData = { phase: wp.phase };
+          branchWrapLightsGroup.add(h);
+          wrapHalos.push(h);
+        }
+      }
+      if (wrapBulbsInst.instanceColor) wrapBulbsInst.instanceColor.needsUpdate = true;
+      wrapBulbsInst.instanceMatrix.needsUpdate = true;
+      branchWrapLightsGroup.add(wrapBulbsInst);
+      treeRoot.add(branchWrapLightsGroup);
+
+      // --- EFFECT 3 (Ref 3): Faceted Pointed C6 Strawberry Multi-Color String Lights ---
+      const strawPoints = [
+        new THREE.Vector2(0.001, -0.14),
+        new THREE.Vector2(0.036, -0.08),
+        new THREE.Vector2(0.056, -0.01),
+        new THREE.Vector2(0.048, 0.05),
+        new THREE.Vector2(0.026, 0.08),
+        new THREE.Vector2(0.026, 0.11),
+        new THREE.Vector2(0.001, 0.11)
+      ];
+      const strawGeo = new THREE.LatheGeometry(strawPoints, 7);
+      strawGeo.computeVertexNormals();
+      const strawMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.62,
+        roughness: 0.18,
+        metalness: 0.12,
+        flatShading: true
+      });
+
+      const strawPts = [];
+      for (let i = 0; i <= 180; i++) {
+        const t = i / 180;
+        const ang = -t * Math.PI * 10 + 1.2;
+        const droop = Math.abs(Math.sin(t * Math.PI * 20)) * 0.26 * (1 - t * 0.45);
+        const r = (1 - t * 0.9) * 3.38 + 0.24;
+        const y = 0.55 + t * 6.95 - droop;
+        strawPts.push(new THREE.Vector3(Math.cos(ang) * r, y, Math.sin(ang) * r));
+      }
+      const strawCurve = new THREE.CatmullRomCurve3(strawPts);
+      const greenCordMat = new THREE.MeshStandardMaterial({ color: 0x1e6b34, roughness: 0.7 });
+      strawberryLightsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(strawCurve, 200, 0.014, 5, false), greenCordMat));
+
+      const STRAW_COUNT = 132;
+      const strawInst = new THREE.InstancedMesh(strawGeo, strawMat, STRAW_COUNT);
+      const STRAW_COLS = [0xff2238, 0x16f072, 0x2688ff, 0xffaa1a];
+      const strawHalos = [];
+      for (let i = 0; i < STRAW_COUNT; i++) {
+        const t = (i + 0.5) / STRAW_COUNT;
+        const pt = strawCurve.getPointAt(t);
+        const col = STRAW_COLS[i % STRAW_COLS.length];
+        strawInst.setColorAt(i, new THREE.Color(col));
+        lightDummy.position.set(pt.x, pt.y - 0.09, pt.z);
+        lightDummy.rotation.set((Math.random() - 0.5) * 0.22, i * 0.6, (Math.random() - 0.5) * 0.22);
+        lightDummy.scale.setScalar(1.0);
+        lightDummy.updateMatrix();
+        strawInst.setMatrixAt(i, lightDummy.matrix);
+
+        if (i % 2 === 0) {
+          const sh = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: col, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false
+          }));
+          sh.position.set(pt.x, pt.y - 0.1, pt.z);
+          sh.scale.set(0.34, 0.34, 1);
+          sh.userData = { phase: i * 0.55 };
+          strawberryLightsGroup.add(sh);
+          strawHalos.push(sh);
+        }
+      }
+      if (strawInst.instanceColor) strawInst.instanceColor.needsUpdate = true;
+      strawInst.instanceMatrix.needsUpdate = true;
+      strawberryLightsGroup.add(strawInst);
+      treeRoot.add(strawberryLightsGroup);
 
       // 6 Orbiting Golden Comets racing along the spiral
       const cometSprites = [];
@@ -2923,41 +3404,51 @@
       // 6. 3D Star Topper
       // ==========================================
       const topperGroup = new THREE.Group();
+      // Imperial 8-Point Royal Star Crown (outer long rays + inner diamond rays)
       const starShape = new THREE.Shape();
-      const spikes = 4;
+      const spikes = 8;
       for (let i = 0; i < spikes * 2; i++) {
-        const r = i % 2 === 0 ? 0.56 : 0.18;
+        const isOuter = i % 2 === 0;
+        const isMajor = i % 4 === 0;
+        const r = isOuter ? (isMajor ? 0.72 : 0.48) : 0.2;
         const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
         if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
         else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
       starShape.closePath();
       const topperGeo = new THREE.ExtrudeGeometry(starShape, {
-        depth: 0.14,
+        depth: 0.16,
         bevelEnabled: true,
-        bevelThickness: 0.05,
-        bevelSize: 0.04,
-        bevelSegments: 2
+        bevelThickness: 0.06,
+        bevelSize: 0.045,
+        bevelSegments: 3
       });
       topperGeo.center();
       const topperMat = new THREE.MeshStandardMaterial({
-        color: 0xfff0c2,
-        emissive: 0xe6c786,
-        emissiveIntensity: 0.9,
-        metalness: 0.85,
-        roughness: 0.18
+        color: 0xfff3c4,
+        emissive: 0xffc857,
+        emissiveIntensity: 1.15,
+        metalness: 0.92,
+        roughness: 0.12
       });
       const topperMesh = new THREE.Mesh(topperGeo, topperMat);
       topperGroup.add(topperMesh);
 
+      // Inner jewel core on the Royal Star
+      const crownJewel = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.18, 0),
+        new THREE.MeshStandardMaterial({ color: 0xff2a44, emissive: 0xd91030, emissiveIntensity: 0.95, metalness: 0.9, roughness: 0.08 })
+      );
+      topperGroup.add(crownJewel);
+
       const topperHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex,
-        color: 0xffe4a8,
+        map: warmBloomTex,
+        color: 0xffb84d,
         transparent: true,
-        opacity: 0.78,
-        blending: THREE.AdditiveBlending
+        opacity: 0.34,
+        blending: THREE.NormalBlending
       }));
-      topperHalo.scale.set(2.4, 2.4, 1);
+      topperHalo.scale.set(1.8, 1.8, 1);
       topperGroup.add(topperHalo);
 
       // Dual intersecting astrolabe halo rings around topper
@@ -3398,10 +3889,16 @@
       // ==========================================
       let audioCtx = null;
       let musicTimer = null;
+      // Festive Christmas Music Box Medley (Jingle Bells + We Wish You a Merry Christmas!)
       const musicNotes = [
-        [523.25, 261.63], [659.25, 0], [783.99, 329.63], [1046.5, 0],
-        [880.0, 220.0], [783.99, 0], [659.25, 261.63], [587.33, 0],
-        [659.25, 196.0], [783.99, 0], [987.77, 246.94], [1174.66, 0]
+        [659.25, 261.63], [659.25, 0], [659.25, 329.63], [0, 0],
+        [659.25, 261.63], [659.25, 0], [659.25, 329.63], [0, 0],
+        [659.25, 261.63], [783.99, 0], [523.25, 329.63], [587.33, 0],
+        [659.25, 261.63], [0, 0], [0, 0], [0, 0],
+        [698.46, 349.23], [698.46, 0], [698.46, 220.0], [698.46, 0],
+        [698.46, 261.63], [659.25, 0], [659.25, 329.63], [659.25, 0],
+        [659.25, 196.0], [587.33, 0], [587.33, 246.94], [659.25, 0],
+        [587.33, 196.0], [0, 0], [783.99, 293.66], [0, 0]
       ];
       let noteStep = 0;
 
@@ -3458,7 +3955,7 @@
           icon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
           playStepChord();
           clearInterval(musicTimer);
-          musicTimer = setInterval(playStepChord, 680);
+          musicTimer = setInterval(playStepChord, 340);
           showToast('八音盒氛围音效已开启');
         } else {
           clearInterval(musicTimer);
@@ -3618,6 +4115,10 @@
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && state.cinemaMode) {
           document.getElementById('btn-cinema').click();
+        } else if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          triggerSparkleBurst();
+          playPluckNote(0.85);
         }
       });
 
@@ -3771,6 +4272,16 @@
         });
       });
 
+      // Bottom Center 3-Reference Light-String Switcher
+      document.querySelectorAll('#light-effect-group .model-chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.lightMode = btn.dataset.lightmode;
+          document.querySelectorAll('#light-effect-group .model-chip-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          const names = { all: '三种参考彩灯全开', charm: '参考1：圣诞挂饰灯串', branch: '参考2：缠枝彩色微灯', strawberry: '参考3：彩色菱格草莓灯' };
+          showToast('💡 ' + names[state.lightMode]);
+        });
+      });
+
       // Bottom Center Tint Dots
       document.querySelectorAll('#tint-group .tint-dot').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -3792,11 +4303,101 @@
         document.getElementById('val-rot').textContent = state.rotSpeed.toFixed(2);
       });
 
-      document.getElementById('input-glow').addEventListener('input', (e) => {
-        state.glowLevel = parseFloat(e.target.value);
-        pMat.size = 0.16 * state.glowLevel;
-        topGlowLight.intensity = 2.0 * state.glowLevel;
-        document.getElementById('val-glow').textContent = state.glowLevel.toFixed(2);
+      function applyLightingParams() {
+        renderer.toneMappingExposure = state.exposure;
+        keyLight.intensity = state.keyLight;
+        hemiLight.intensity = 0.78 * (state.keyLight / 1.35) + 0.25;
+        rimLight.intensity = state.neonRim;
+        neonLeftLight.intensity = state.neonRim * 0.65;
+        neonRightLight.intensity = state.neonRim * 0.78;
+        topGlowLight.intensity = 1.45 * state.topperGlow;
+        topperMat.emissiveIntensity = 0.8 * state.topperGlow;
+        topperHalo.material.opacity = Math.min(1.0, 0.52 * state.topperGlow);
+        const hsTop = 2.2 * (0.7 + 0.35 * state.topperGlow);
+        topperHalo.scale.set(hsTop, hsTop, 1);
+        pMat.opacity = Math.min(1.0, 0.48 * state.glowLevel);
+        ribbonMat.emissiveIntensity = 0.55 * (0.5 + 0.5 * state.fairyGlow);
+        try {
+          localStorage.setItem('manan_tree_lighting_v2', JSON.stringify({
+            exposure: state.exposure,
+            fairyGlow: state.fairyGlow,
+            blingGlow: state.blingGlow,
+            topperGlow: state.topperGlow,
+            keyLight: state.keyLight,
+            neonRim: state.neonRim,
+            glowLevel: state.glowLevel
+          }));
+        } catch (e) {}
+      }
+
+      function bindLightSlider(id, valId, key) {
+        const el = document.getElementById(id);
+        const lbl = document.getElementById(valId);
+        if (!el || !lbl) return;
+        el.value = String(state[key]);
+        lbl.textContent = state[key].toFixed(2);
+        el.addEventListener('input', (e) => {
+          state[key] = parseFloat(e.target.value);
+          lbl.textContent = state[key].toFixed(2);
+          applyLightingParams();
+        });
+      }
+
+      try {
+        const savedL = localStorage.getItem('manan_tree_lighting_v2');
+        if (savedL) {
+          const parsed = JSON.parse(savedL);
+          ['exposure', 'fairyGlow', 'blingGlow', 'topperGlow', 'keyLight', 'neonRim', 'glowLevel'].forEach((k) => {
+            if (typeof parsed[k] === 'number' && !isNaN(parsed[k])) state[k] = parsed[k];
+          });
+        }
+      } catch (e) {}
+
+      bindLightSlider('input-exposure', 'val-exposure', 'exposure');
+      bindLightSlider('input-fairy-glow', 'val-fairy-glow', 'fairyGlow');
+      bindLightSlider('input-bling', 'val-bling', 'blingGlow');
+      bindLightSlider('input-topper-glow', 'val-topper-glow', 'topperGlow');
+      bindLightSlider('input-key-light', 'val-key-light', 'keyLight');
+      bindLightSlider('input-neon-rim', 'val-neon-rim', 'neonRim');
+      bindLightSlider('input-glow', 'val-glow', 'glowLevel');
+      applyLightingParams();
+
+      document.getElementById('btn-copy-lighting').addEventListener('click', () => {
+        const text = '曝光=' + state.exposure.toFixed(2) + ', 彩灯光晕=' + state.fairyGlow.toFixed(2) + ', 星芒=' + state.blingGlow.toFixed(2) + ', 树顶星辉=' + state.topperGlow.toFixed(2) + ', 主光=' + state.keyLight.toFixed(2) + ', 霓虹补光=' + state.neonRim.toFixed(2) + ', 星尘=' + state.glowLevel.toFixed(2);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('📋 已复制参数，发给我就能写死成默认效果！')).catch(() => showToast(text));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          document.body.removeChild(ta);
+          showToast('📋 已复制参数，发给我就能写死成默认效果！');
+        }
+      });
+
+      document.getElementById('btn-reset-lighting').addEventListener('click', () => {
+        Object.assign(state, { exposure: 0.82, fairyGlow: 0.65, blingGlow: 0.85, topperGlow: 2.20, keyLight: 0.50, neonRim: 1.70, glowLevel: 1.05, modelScale: 0.75, rotSpeed: 0.45 });
+        [
+          ['input-exposure', 'val-exposure', 'exposure'],
+          ['input-fairy-glow', 'val-fairy-glow', 'fairyGlow'],
+          ['input-bling', 'val-bling', 'blingGlow'],
+          ['input-topper-glow', 'val-topper-glow', 'topperGlow'],
+          ['input-key-light', 'val-key-light', 'keyLight'],
+          ['input-neon-rim', 'val-neon-rim', 'neonRim'],
+          ['input-glow', 'val-glow', 'glowLevel']
+        ].forEach(([id, vId, k]) => {
+          document.getElementById(id).value = String(state[k]);
+          document.getElementById(vId).textContent = state[k].toFixed(2);
+        });
+        document.getElementById('input-model-scale').value = '0.75';
+        document.getElementById('val-scale').textContent = '0.75x';
+        document.getElementById('input-rot-speed').value = '0.45';
+        document.getElementById('val-rot').textContent = '0.45';
+        controls.autoRotateSpeed = state.rotSpeed * 2.2;
+        applyLightingParams();
+        showToast('已重置为默认圣诞发光参数');
       });
 
       // Resize Handler
@@ -3900,7 +4501,7 @@
           for (let k = 0; k < branchBuds.length; k++) {
             const bud = branchBuds[k];
             const twinkle = 0.72 + 0.55 * Math.pow(Math.sin(elapsed * 4.2 + k * 1.7) * 0.5 + 0.5, 2);
-            const bs = (k % 2 === 0 ? 0.42 : 0.28) * (twinkle + pulse * 0.55);
+            const bs = (k % 2 === 0 ? 0.24 : 0.16) * (twinkle + pulse * 0.3);
             bud.scale.set(bs, bs, 1);
           }
           // Gentle graceful 3D leaf breeze (smooth, zero jitter)
@@ -3916,6 +4517,19 @@
             leafInstanced.setMatrixAt(i, dummy.matrix);
           }
           leafInstanced.instanceMatrix.needsUpdate = true;
+        }
+
+        // Gently breathe internal warm Christmas lights & ribbon LEDs
+        for (let i = 0; i < innerLights.length; i++) {
+          const pl = innerLights[i];
+          pl.intensity = pl.userData.baseI * (0.86 + 0.22 * Math.sin(elapsed * 1.1 + pl.userData.phase) + pulse * 0.25);
+        }
+        for (let i = 0; i < ribbonLedSprites.length; i++) {
+          const led = ribbonLedSprites[i];
+          const tw = 0.68 + 0.32 * Math.sin(elapsed * 1.5 + led.userData.phase);
+          const ls = 0.56 + tw * 0.34 + pulse * 0.18;
+          led.scale.set(ls, ls, 1);
+          led.material.opacity = 0.66 + tw * 0.32;
         }
 
         // Animate Aurora, Starfield, Astronomical Dial & Shockwave Ripple
@@ -3969,9 +4583,9 @@
           sp.position.lerpVectors(d.basePos, d.scatterPos, sc);
           const wave = Math.sin(elapsed * d.speed + d.phase) * 0.5 + 0.5;
           const flash = Math.pow(wave, 3.0); // smooth dreamy shimmer
-          const sz = d.maxSize * (0.22 + flash * 0.88 + pulse * 0.28);
+          const sz = d.maxSize * (0.22 + flash * 0.78 + pulse * 0.22) * state.blingGlow;
           sp.scale.set(sz, sz, 1);
-          sp.material.opacity = 0.25 + flash * 0.75;
+          sp.material.opacity = Math.min(1.0, (0.18 + flash * 0.56) * state.blingGlow);
         }
 
         // Animate 36 Glossy Painted Christmas Baubles + Gold Caps (gentle hanging sway!)
@@ -3996,9 +4610,15 @@
         diamondInstanced.instanceMatrix.needsUpdate = true;
         baubleCapsInst.instanceMatrix.needsUpdate = true;
         starField.rotation.y = elapsed * 0.018;
+        for (let i = 0; i < bokehSprites.length; i++) {
+          const bk = bokehSprites[i];
+          bk.position.y = bk.userData.baseY + Math.sin(elapsed * 0.55 + bk.userData.phase) * 0.45;
+          bk.material.opacity = bk.userData.baseOp * (0.72 + 0.38 * Math.sin(elapsed * 1.1 + bk.userData.phase) + pulse * 0.35);
+        }
         dialRing.rotation.z = elapsed * 0.15;
         floorGlowMat.opacity = 0.24 + pulse * 0.22 + Math.sin(elapsed * 1.5) * 0.04;
-        pMat.size = 0.16 * state.glowLevel * (1 + pulse * 0.35);
+        pMat.size = 0.11 * state.glowLevel * (1 + pulse * 0.18);
+        pMat.opacity = (state.shape === 'tree' && sc < 0.25) ? 0.12 : 0.72;
 
         if (rippleLife > 0) {
           rippleLife = Math.max(0, rippleLife - 0.018);
@@ -4019,27 +4639,66 @@
           ribbonMesh2.rotation.y = -Math.sin(elapsed * 0.25) * 0.02;
         }
 
-        // Animate 220 Individual Point-Light Neon Christmas Fairy Bulbs
+        // Animate Authentic Socketed LED String Lights (83% steady warm glow + 17% subtle twinkle)
+        const treeIntact = state.shape === 'tree' && sc < 0.72;
+        charmLightsGroup.visible = treeIntact && (state.lightMode === 'all' || state.lightMode === 'charm');
+        branchWrapLightsGroup.visible = treeIntact && (state.lightMode === 'all' || state.lightMode === 'branch');
+        strawberryLightsGroup.visible = treeIntact && (state.lightMode === 'all' || state.lightMode === 'strawberry');
+
+        if (charmLightsGroup.visible) {
+          for (let i = 0; i < charmPendants.length; i++) {
+            const p = charmPendants[i];
+            p.rotation.z = Math.sin(elapsed * 1.4 + p.userData.phase) * 0.1 * Math.max(0.4, state.sway);
+          }
+        }
+        if (branchWrapLightsGroup.visible) {
+          for (let i = 0; i < wrapHalos.length; i++) {
+            const h = wrapHalos[i];
+            const tw = 0.55 + 0.45 * Math.sin(elapsed * 2.2 + h.userData.phase);
+            h.material.opacity = (0.28 + tw * 0.34) * (1 - sc);
+            const s = 0.22 + tw * 0.14;
+            h.scale.set(s, s, 1);
+          }
+        }
+        if (strawberryLightsGroup.visible) {
+          for (let i = 0; i < strawHalos.length; i++) {
+            const sh = strawHalos[i];
+            const tw = 0.55 + 0.45 * Math.sin(elapsed * 2.5 + sh.userData.phase);
+            sh.material.opacity = (0.25 + tw * 0.32) * (1 - sc);
+            const s = 0.26 + tw * 0.16;
+            sh.scale.set(s, s, 1);
+          }
+        }
+
         fairyGroup.visible = state.shape === 'tree' && sc < 0.85;
         if (fairyGroup.visible) {
+          ledWireMesh.visible = sc < 0.18;
           for (let i = 0; i < FAIRY_COUNT; i++) {
             const fd = fairyData[i];
             const fx = fd.base.x * (1 - sc) + fd.scatter.x * sc;
             const fy = fd.base.y * (1 - sc) + fd.scatter.y * sc;
             const fz = fd.base.z * (1 - sc) + fd.scatter.z * sc;
-            const tw = 0.55 + 0.45 * Math.sin(elapsed * fd.speed + fd.phase);
+            const tw = fd.twinkler ? (0.48 + 0.52 * Math.sin(elapsed * fd.speed + fd.phase)) : (0.94 + 0.06 * Math.sin(elapsed * 0.85 + fd.phase));
+
+            dummy.position.set(fd.socketBase.x * (1 - sc) + fd.scatter.x * sc, fd.socketBase.y * (1 - sc) + fd.scatter.y * sc, fd.socketBase.z * (1 - sc) + fd.scatter.z * sc);
+            dummy.quaternion.copy(fd.quat);
+            dummy.scale.setScalar(1 - sc * 0.85);
+            dummy.updateMatrix();
+            fairySocketsInst.setMatrixAt(i, dummy.matrix);
+
             dummy.position.set(fx, fy, fz);
             dummy.rotation.set(0, 0, 0);
-            dummy.scale.setScalar(0.85 + tw * 0.35 + pulse * 0.25);
+            dummy.scale.setScalar(0.9 + tw * 0.18 + pulse * 0.1);
             dummy.updateMatrix();
             fairyBulbsInst.setMatrixAt(i, dummy.matrix);
 
             const halo = fairyHalos[i];
             halo.position.set(fx, fy, fz);
-            const hs = (0.32 + tw * 0.36 + pulse * 0.22) * (1 - sc * 0.5);
+            const hs = (0.36 + tw * 0.34 + pulse * 0.18) * state.fairyGlow * (1 - sc * 0.45);
             halo.scale.set(hs, hs, 1);
-            halo.material.opacity = (0.45 + tw * 0.55) * (1 - sc);
+            halo.material.opacity = Math.min(1.0, (0.58 + tw * 0.42) * state.fairyGlow) * (1 - sc);
           }
+          fairySocketsInst.instanceMatrix.needsUpdate = true;
           fairyBulbsInst.instanceMatrix.needsUpdate = true;
         }
 

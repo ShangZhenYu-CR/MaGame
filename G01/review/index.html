@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8230,6 +8230,49 @@
         add('chest17-compare','三款高阶宝箱 · 同款新旧',F,compare,null,'比例审片','前排是新版白模及简材质，后排为原游戏闭合模型与原贴图。从左到右：鎏金、深海、神庙。','原版对照');
         add('chest17-rack','六阶宝箱 · 原尺寸陈列架验装',F,fit,window.G01StorageR9.models.rack.size,'3×1','下层木／铁／精铜，上层鎏金／深海／神庙。最宽圣匣左右各余 1 cm；展示为闭合停放，不缩放、不悬空。','比例验装');
         add('chest17-effects','三款高阶宝箱 · 独立效果试样',F,fxArea,null,'仅预览','暂看淡紫星点、金色水环和圣匣上方红金线。圣匣单独抬高 8 cm；不计入模型规格或六槽验装，也没有接入游戏。','视觉试样');
+      }
+      if(window.G01EncounterR18){
+        const D=window.G01EncounterR18,F='新版白模',fresh=k=>G01BatchMakeR3(THREE,k,D);
+        const bottle=fresh('bottle'),black=fresh('black');
+        bottle.traverse(o=>{if(o.isMesh&&o.name.startsWith('Sea glass /')){o.material.roughness=.21;o.material.metalness=.03;o.material.side=THREE.FrontSide;o.material.depthWrite=false;o.renderOrder=o.name.includes('inner and outer')?5:6;
+          if(o.name.includes('inner and outer'))o.material.onBeforeCompile=shader=>{
+            shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>','float grazing = 1.0 - abs(dot(normal, normalize(vViewPosition))); diffuseColor.a = min(0.71, diffuseColor.a + 0.40 * pow(grazing, 2.6));\n#include <output_fragment>');
+          };}});
+        black.traverse(o=>{if(o.isMesh&&/^Seal \/ (main|interlocked)/.test(o.name)){o.material.roughness=.37;o.material.side=THREE.FrontSide;o.material.depthWrite=false;o.renderOrder=o.name.includes('dark braid')?4:5;}});
+        add('enc18-bottle','漂流瓶 · 直立尺寸与瓶内卷轴',F,bottle,D.models.bottle.size,'直立占地参考 0.22×0.22 m','瓶体 Ø0.18 m，含软木塞总长 0.40 m。瓶身中段实测玻璃壁厚 7 mm；红绳和卷轴为可编辑几何。','比例白模');
+        add('enc18-black','诡异黑箱 · 沉船木与实体封印',F,black,D.models.black.size,'海面道具','0.68×0.50×0.52 m；焦黑木片、铁角和两组实际从正面绕过箱盖到背面的暗紫封印。烟与眼光不计外盒。','比例白模');
+        const compare=new THREE.Group();
+        for(const [i,k] of ['bottle','box'].entries()){
+          const old=window.G01EncounterArt.make(k);
+          if(k==='bottle'){old.children[0].rotation.set(0,0,0);old.children[0].position.set(0,0,0);old.children[0].scale.setScalar(1);}
+          const n=(i===0?bottle:black).clone(true);
+          n.position.set(i===0?-.43:.36,0,.42);old.position.set(i===0?-.43:.36,0,-.42);
+          compare.add(n,old);
+        }
+        add('enc18-compare','两款海面奇遇 · 同款新旧',F,compare,null,'比例审片','前排为新版结构白模与简材质，后排为原游戏原始模型，漂流瓶均直立；海面实际姿态另看。','原版对照');
+        const water=new THREE.Group(),horizontal=bottle.clone(true),floatBox=black.clone(true);
+        horizontal.rotation.z=-Math.PI/2;horizontal.position.set(-.59,.048,.04);floatBox.position.set(.32,-.066,0);water.add(horizontal,floatBox);
+        const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.68,.94),new THREE.MeshBasicMaterial({color:0x28587a,transparent:true,opacity:.60,depthWrite:false,side:THREE.DoubleSide}));
+        plane.rotation.x=-Math.PI/2;plane.position.y=.001;plane.name='water display helper';plane.renderOrder=10;water.add(plane);
+        const ripples=[];
+        for(const [x,z,a,b] of [[-.39,.04,.29,.135],[.31,0,.392,.278]]){
+          for(const s of [1,1.12])for(let i=0;i<36;i++){const p=i*2*Math.PI/36,q=(i+1)*2*Math.PI/36; if(i%11===9||i%11===10)continue;
+            ripples.push(new THREE.Vector3(x+a*s*Math.cos(p),.008,z+b*s*Math.sin(p)),new THREE.Vector3(x+a*s*Math.cos(q),.008,z+b*s*Math.sin(q)));}
+        }
+        const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ripples),new THREE.LineBasicMaterial({color:0x78b3b9,transparent:true,opacity:.52}));lines.renderOrder=12;water.add(lines);
+        add('enc18-water','海面奇遇 · 横漂水线试样',F,water,null,'仅静态试样','漂流瓶横放后占长 0.40 m，不拿 0.22 m 的直立格当横漂占长。水线与箱体浸水量只是审片示意，不是浮力模拟。','比例验装');
+        const fx=black.clone(true), eyeM=new THREE.MeshBasicMaterial({color:0xc5414b,transparent:true,opacity:.81,depthWrite:false});
+        for(const s of [-1,1]){
+          const shape=new THREE.Shape();shape.moveTo(s*.026,.339);shape.quadraticCurveTo(s*.053,.348,s*.091,.349);shape.quadraticCurveTo(s*.059,.337,s*.026,.339);
+          const o=new THREE.Mesh(new THREE.ShapeGeometry(shape),eyeM);o.position.z=.229;o.position.y=-.009;o.material.side=THREE.DoubleSide;o.renderOrder=17;fx.add(o);
+        }
+        for(let i=0;i<4;i++){
+          const path=[];
+          for(let j=0;j<=16;j++){const t=j/16;path.push(new THREE.Vector3(-.084+i*.058+(.017+.035*t)*Math.sin(t*5.8+i*.56),.338+.335*t,.232-.125*t+.022*Math.sin(t*6+i)));}
+          const m=new THREE.MeshBasicMaterial({color:i%2?0x8c6ca5:0x694d88,transparent:true,opacity:.19,depthWrite:false});
+          const s=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),32,.009+i*.0012,6,false),m);s.name='Glow effect smoke preview';s.renderOrder=18;fx.add(s);
+        }
+        add('enc18-effects','诡异黑箱 · 红眼与烟缕试样',F,fx,null,'仅静态试样','微弱红眼和幽紫烟缕独立测试，未接触发、粒子或正式开箱。','视觉试样');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

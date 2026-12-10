@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8045,6 +8045,16 @@
         const still=G01BatchMakeR3(THREE,'alchemy',D);
         for(const mesh of still.children)if(mesh.isMesh&&mesh.material.transparent){mesh.material.side=THREE.FrontSide;mesh.material.depthWrite=true;mesh.material.roughness=.23;}
         add('alchemy7-r3','炼制工坊 · 新白模','新版白模',still,D.models.alchemy.size,'2×1','台面 0.85 m，玻璃蒸馏架 1.45 m，晾晒架 1.75 m。分离材质区域，未展开 UV 或绘制贴图。','比例白模');
+      }
+      if(window.G01FeederNestR8){
+        const D=window.G01FeederNestR8,F='新版白模';
+        const legacyF=R.find(r=>r.id==='auto_feeder'), legacyN=R.find(r=>r.id==='pet_nest');
+        const freshF=G01BatchMakeR3(THREE,'feeder',D),freshN=G01BatchMakeR3(THREE,'nest',D);
+        for(const mesh of freshF.children)if(mesh.isMesh&&mesh.material.transparent)mesh.material.roughness=.20;
+        add('feeder8-r021','自动投喂台 · 原版',F,legacyF.node,null,'旧单格','旧版运行模型，仅用于比例对照。','原版对照');
+        add('feeder8-r3','自动投喂台 · 新白模',F,freshF,D.models.feeder.size,'1×1','空心透明储粮筒 Ø0.42 m，碗内接料面高 0.40 m，连同储粮筒盖最高 1.15 m。铜铃悬挂；样品食料未接入定时玩法。','比例白模');
+        add('petnest8-r021','萌宠小窝 · 原版',F,legacyN.node,null,'旧单格','旧版运行模型，仅用于比例对照。','原版对照');
+        add('petnest8-r3','萌宠小窝 · 新白模',F,freshN,D.models.nest.size,'2×1','贝壳门洞内实测留出 0.90 × 0.70 m 净矩形，横木露出净长 0.65 m（榫头另计）。尚未接入宠物通行碰撞。','比例白模');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

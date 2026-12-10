@@ -55,12 +55,12 @@ for(const a of items){
 const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
 const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
 const shell=document.createElement('div');shell.id='g01-review';
-shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r7 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r8 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
 document.body.appendChild(shell);
 const s=document.createElement('style');s.textContent=`
 #g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
 #g01-review #top{grid-column:1/3;display:flex;gap:18px;align-items:center;padding:0 18px;background:#12232e}
-#g01-review #top b{font-size:18px}#g01-review #top span{color:#9fbbc2}#g01-review #top a{margin-left:auto;color:#f1bd78}
+#g01-review #top b{font-size:18px}#g01-review #top span{color:#9fbbc2}#g01-review #top a{margin-left:auto;color:#f1bd78}#g01-review #top button{white-space:nowrap}
 #g01-review aside{grid-row:2/4;display:flex;flex-direction:column;min-height:0;padding:12px;background:#1a303d;border-right:1px solid #506d77;gap:10px}
 #g01-review nav{display:flex;flex-wrap:wrap;gap:5px}
 #g01-review button{font:inherit;background:#284755;color:#e4f1f3;border:1px solid #4b7281;border-radius:5px;padding:5px 8px;cursor:pointer;box-shadow:none}
@@ -73,18 +73,30 @@ const s=document.createElement('style');s.textContent=`
 #g01-review canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
 #g01-review #detail{padding:10px 16px;color:#d3e7e9;line-height:1.4;background:#12232e;font-size:12px;overflow:auto}
 @media(max-width:760px){#g01-review{grid-template-columns:163px 1fr}#g01-review #top span{display:none}#g01-review #top b{font-size:15px}}
+@media(max-width:820px) and (orientation:portrait){
+#g01-review{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 132px minmax(0,1fr) auto}
+#g01-review #top{grid-column:1;flex-wrap:wrap;gap:6px 10px;padding:8px}
+#g01-review #top b{flex:0 0 100%}#g01-review #top span{display:none}
+#g01-review #top a{margin:0;font-size:12px}#g01-review #top button{font-size:12px}
+#g01-review aside{grid-row:2;border-right:0;border-bottom:1px solid #506d77;padding:6px 8px;gap:4px;display:grid;grid-template-rows:32px 28px minmax(0,1fr)}
+#g01-review nav{flex-wrap:nowrap;overflow:auto}#g01-review nav button{flex:0 0 auto;font-size:12px}
+#g01-review #asset-list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:26px}
+#g01-review #asset-list button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;padding:2px 6px}
+#g01-review #detail{max-height:100px}
+}
+
 `;document.head.append(s);
 const spot=shell.querySelector('#stage');spot.append(renderer.domElement);renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
-let comparison=null, fixtureFocus=null,focusGround=null, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
+let comparison=null, fixtureFocus=null,focusGround=null,framed=[],pairId=null,portrait=false, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
 function draw(){if(!dirty)return;dirty=false;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(target);renderer.render(scene,cam);}
-function clearPair(){if(comparison){scene.remove(comparison);comparison=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
+function clearPair(){if(comparison){scene.remove(comparison);comparison=null;framed=[];pairId=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
 function clearFixtureFocus(){if(focusGround){scene.remove(focusGround);focusGround=null;stage.visible=true;}if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
 function focus(id){clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
- if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3)$/.test(id)){
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3)$/.test(id)){
   fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
   for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
-  if(/^(forge7|alchemy7)-r3$/.test(id)){
+  if(/^(forge7|alchemy7|feeder8|petnest8)-r3$/.test(id)){
    stage.visible=false;focusGround=new T.Group();focusGround.position.copy(v.group.position);scene.add(focusGround);
    const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
    const gg=new T.GridHelper(12,12,0x66808b,0x45626f);gg.position.y=-.023;focusGround.add(gg);
@@ -112,23 +124,23 @@ function pair(key){
  clearFixtureFocus();clearPair();
  const ids=[key+'-r021',key+'-r3'],v=ids.map(i=>shapes.get(i));if(v.some(x=>!x))return;
  chosen='本批对照';visibleId=null;stage.visible=false;for(const g of tabs.values())g.visible=false;
- comparison=new T.Group();comparison.position.set(24,0,44);scene.add(comparison);const floor=rect(20,20,0x354d58);floor.position.y=-.025;comparison.add(floor);const metre=new T.GridHelper(20,20,0x66808b,0x45626f);metre.position.y=-.024;comparison.add(metre);
+ comparison=new T.Group();pairId=key;framed=[];comparison.position.set(24,0,44);scene.add(comparison);const floor=rect(20,20,0x354d58);floor.position.y=-.025;comparison.add(floor);const metre=new T.GridHelper(20,20,0x66808b,0x45626f);metre.position.y=-.024;comparison.add(metre);
  v.forEach((rec,i)=>{
    const x=i===0?-2.1:key==='cabin'?2.1:1.5;
-   if(rec.data.actual){const model=rec.group.children[0].clone(true);model.position.x+=x;comparison.add(model);}
+   if(rec.data.actual){const model=rec.group.children[0].clone(true);model.position.x+=x;comparison.add(model);framed.push(model);}
    const marker=label(rec.data.actual?(i===0?'旧  ':'新  ')+fmt(rec.data.actual)+' m':'旧版无独立三级模型',i===0?'#f7ca91':'#d6edf2',2.94);
-   marker.position.set(i===0?-2.1:key==='cabin'?2.1:1.5,.19,key==='cabin'?1.75:1.3);comparison.add(marker);
+   marker.position.set(i===0?-2.1:key==='cabin'?2.1:1.5,.19,key==='cabin'?1.75:1.3);comparison.add(marker);framed.push(marker);
    const plinth=rect(2.52,2.1,i===0?0x654d54:0x4c6b6c);plinth.position.set(i===0?-2.1:1.5,-.018,0);comparison.add(plinth);
  });
- const h=human(1.80,0xf3aa56);h.position.set(-.36,0,.3);comparison.add(h);
+ const h=human(1.80,0xf3aa56);h.position.set(-.36,0,.3);comparison.add(h);framed.push(h);
  const d=v[1].data;target.copy(comparison.position);target.y=d.actual[2]*.43;target.x-=.26;
- r=['stove','bench','rain','net6','farm6','forge7','alchemy7'].includes(key)?10.35:key==='cabin'?13.7:12.0;az=key==='forge7'||key==='alchemy7'?.22:.04;pol=key==='stove'?1.16:1.29;dirty=true;list();
+ r=['stove','bench','rain','net6','farm6','forge7','alchemy7','feeder8','petnest8'].includes(key)?10.35:key==='cabin'?13.7:12.0;az=key==='forge7'||key==='alchemy7'?.22:.04;pol=key==='stove'?1.16:1.29;dirty=true;if(portraitFit())fitPair();list();
  shell.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.group===key));
  const de=document.querySelector('#detail'), st=document.createElement('b');st.textContent=d.name.replace(' · 新白模','')+(key==='forge7'?' ｜ 左侧无独立旧模・右侧为新版・标尺 1.80 m':' ｜ 左旧右新・同一镜头・橙色标尺 1.80 m');
  de.replaceChildren(st,document.createElement('br'),document.createTextNode(d.note));
 }
-for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照']])if(shapes.has(key+'-r3')){
- const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);shell.querySelector('nav').append(b);
+for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照'],['feeder8','投喂台对照'],['petnest8','萌宠小窝对照']])if(shapes.has(key+'-r3')){
+ const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);const nav=shell.querySelector('nav');if(key==='feeder8'||key==='petnest8')nav.prepend(b);else nav.append(b);
 }
 if(shapes.has('rain-filter-r5')){
  const b=document.createElement('button');b.textContent='蜂窝滤盖';b.onclick=()=>{pick('新版白模');focus('rain-filter-r5');};shell.querySelector('nav').append(b);
@@ -140,10 +152,27 @@ spot.onpointerup=spot.onpointercancel=()=>{drag=null;};spot.onpointermove=e=>{if
  else{az-=(e.clientX-drag.x)*.006;pol=Math.max(.30,Math.min(1.49,pol-(e.clientY-drag.y)*.009));}
  drag.x=e.clientX;drag.y=e.clientY;dirty=true;};
 spot.addEventListener('wheel',e=>{e.preventDefault();r=Math.min(165,Math.max(1.45,r*Math.exp(e.deltaY*.0012)));dirty=true;},{passive:false});
-new ResizeObserver(()=>{dirty=true;}).observe(spot);
+function framingPoints(){
+ const points=[];comparison?.updateMatrixWorld(true);
+ for(const o of framed){
+  if(o.isSprite){const c=o.getWorldPosition(new T.Vector3()),d=o.getWorldScale(new T.Vector3());for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])points.push(new T.Vector3(c.x+d.x*.5*x,c.y+d.y*.5*y,c.z+d.x*.13*z));}
+  else{const b=new T.Box3().setFromObject(o);for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])points.push(new T.Vector3(x,y,z));}
+ }return points;
+}
+function portraitFit(){return matchMedia("(max-width: 820px) and (orientation: portrait)").matches||spot.clientWidth<spot.clientHeight;}
+function fitPair(){
+ if(!comparison||!framed.length||!spot.clientWidth||!spot.clientHeight)return;
+ const pts=framingPoints(),bb=new T.Box3().setFromPoints(pts);bb.getCenter(target);
+ cam.aspect=spot.clientWidth/spot.clientHeight;cam.updateProjectionMatrix();const turn=new T.Vector3(Math.sin(pol)*Math.sin(az),Math.cos(pol),Math.sin(pol)*Math.cos(az));
+ const fit=(d)=>{cam.position.copy(target).addScaledVector(turn,d);cam.lookAt(target);cam.updateMatrixWorld(true);return pts.every(p=>{const v=p.clone().project(cam);return Math.abs(v.x)<=.85&&Math.abs(v.y)<=.80&&v.z<1;});};
+ let a=1.6,b=64;for(let i=0;i<18;i++){const m=(a+b)*.5;if(fit(m))b=m;else a=m;}
+ r=b;dirty=true;
+}
+shell.querySelector('#fit-view').onclick=()=>{if(pairId){const k=pairId;pair(k);fitPair();}else if(visibleId)focus(visibleId);else pick(chosen);};
+new ResizeObserver(()=>{const isPortrait=portraitFit();if(comparison&&(isPortrait||portrait))fitPair();portrait=isPortrait;dirty=true;}).observe(spot);
 pick('总览');const run=()=>{draw();requestAnimationFrame(run)};run();
 for(let i=1;i<=8;i++)setTimeout(()=>{dirty=true},i*260);
-window.__G01Review={records,tileStep,focus,pick,pair,state:()=>({shown:chosen,focused:visibleId,focusDistance:r,counts}),bounds:exact};
+window.__G01Review={records,tileStep,focus,pick,pair,state:()=>({shown:chosen,focused:visibleId,focusDistance:r,counts}),bounds:exact,pairedProjection:()=>framingPoints().map(p=>p.project(cam).toArray())};
 }
 window.G01ReviewVillaModel=function(T){
  const colors={stone:0x82939a,deck:0x9c8876,wood:0xa7805e,steel:0x5a6d77,alloy:0xdbe2e0,wall:0xb1bab9,fabric:0x779797};

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8055,6 +8055,27 @@
         add('feeder8-r3','自动投喂台 · 新白模',F,freshF,D.models.feeder.size,'1×1','空心透明储粮筒 Ø0.42 m，碗内接料面高 0.40 m，连同储粮筒盖最高 1.15 m。铜铃悬挂；样品食料未接入定时玩法。','比例白模');
         add('petnest8-r021','萌宠小窝 · 原版',F,legacyN.node,null,'旧单格','旧版运行模型，仅用于比例对照。','原版对照');
         add('petnest8-r3','萌宠小窝 · 新白模',F,freshN,D.models.nest.size,'2×1','贝壳门洞内实测留出 0.90 × 0.70 m 净矩形，横木露出净长 0.65 m（榫头另计）。尚未接入宠物通行碰撞。','比例白模');
+      }
+      if(window.G01StorageR9){
+        const D=window.G01StorageR9,F='新版白模';
+        const wh=G01BatchMakeR3(THREE,'warehouse',D), rack=G01BatchMakeR3(THREE,'rack',D);
+        const old=R.find(r=>r.id==='chest_rack');
+        add('warehouse9-r021','三级海岛货仓 · 旧版无独立模型',F,null,null,'—','旧版为普通通用仓库，不能当三级货仓。','无独立旧模');
+        add('warehouse9-r3','Lv.3 三级海岛货仓 · 新白模',F,wh,D.models.warehouse.size,'3×3','双扇门内开停靠，净入口 1.65 × 2.20 m，外侧铁滑轮轴 2.65 m。板捆、麻袋与铁桶不跨门洞。静态外观，无新碰撞。','比例白模');
+        add('rack9-r021','宝箱陈列架 · 原版',F,old.node,null,'旧单格','旧版通用展示架及其原装缩比展示。','原版对照');
+        add('rack9-r3','宝箱陈列架 · 新白模',F,rack,D.models.rack.size,'3×1','支承面离地 0.15 / 0.90 m；每层三格，净槽 0.82 × 0.65 m。点「六槽圣匣验装」看原尺寸闭合圣匣。','比例白模');
+        const testRack=rack.clone(true), loaded=[];
+        for(const slot of D.slots){
+          const box=G01Chests.instance(5);
+          box.position.set(slot.x,slot.y,slot.z); box.name=slot.id+' · 原尺寸圣匣（闭合）';
+          testRack.add(box);testRack.updateMatrixWorld(true);
+          const b=new THREE.Box3().setFromObject(box), dim=b.getSize(new THREE.Vector3());
+          loaded.push({id:slot.id,dims:[dim.x,dim.z,dim.y],min:b.min.toArray(),max:b.max.toArray(),
+            margin:[b.min.x-(slot.x-.41),(slot.x+.41)-b.max.x,b.min.z-(slot.z-.325),(slot.z+.325)-b.max.z,slot.ceiling-b.max.y],
+            floorGap:b.min.y-slot.y,scale:box.scale.toArray()});
+        }
+        window.G01StorageR9Receipt={loaded};
+        add('rack9-fit','陈列架 · 六槽原尺寸圣匣验装',F,testRack,D.models.rack.size,'3×1','闭合圣匣沿用旧版成品几何，0.80 × 0.58 × 0.62 m、未缩放，六个同时在位。只验静态入槽，不宣称游戏可开盖或收纳。','比例验装');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

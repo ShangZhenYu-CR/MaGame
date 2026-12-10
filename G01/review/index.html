@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8184,6 +8184,52 @@
           window.G01ChestsR16Fit=receipt;
           add('chest16-rack','基础三款宝箱 · 六槽原尺寸验装',F,fit,Q.models.rack.size,'3×1','按原尺寸每层放木、铁、精铜各一个，底在承托面 0.15 / 0.90 m。最宽的精铜箱左右各余 8.5 cm。这里只验证静态入槽，不修改收纳或开盖玩法。','比例验装');
         }
+      }
+      if(window.G01ChestR17&&window.G01ChestR16){
+        const D=window.G01ChestR17,A=window.G01ChestR16,F='新版白模',keys=['drift','iron','mariner','gilt','abyss','temple'];
+        const sizes=keys.map((k,i)=>(i<3?A:D).models[k].size);
+        const make=(k,i)=>{
+          const o=G01BatchMakeR3(THREE,k,i<3?A:D);
+          if(i>=3)o.traverse(m=>{if(m.isMesh&&/^(?:Temple base|Temple lid|Temple body) \//.test(m.name)){m.material=m.material.clone();m.material.flatShading=true;}if(m.isMesh&&/^(?:Gilt structure|Gull lock|Gilt lid \/ cast|Abyss frame|Gem mount|Temple metal|Temple lock|Dragon relief) \//.test(m.name)){m.material.metalness=.22;m.material.roughness=.49;}});
+          return o;
+        };
+        const row=new THREE.Group(),compare=new THREE.Group(),fxArea=new THREE.Group(),fit=G01BatchMakeR3(THREE,'rack',window.G01StorageR9);
+        const notes=['展翅海鸥是立体铸锁，深紫釉块上有镀金枝叶。','蓝珠在实体金杯与四枚座爪中，不是悬在盖上。','深红黑曜石斜切盖和附着在正面的凸起仙龙。静置外包盒不计浮空与光效。'];
+        for(const [i,k] of keys.entries()){
+          const n=make(k,i),o=G01Chests.instance(i);
+          if(i>=3){add('chest17-'+k,D.models[k].title+' · 新白模',F,n,sizes[i],'道具',notes[i-3],'比例白模');
+            add('chest17-old-'+k,D.models[k].title+' · 原游戏同款',F,o.clone(true),null,'道具','原游戏闭合模型与原贴图；仅用于结构与尺寸对照。','原版对照');
+            const u=n.clone(true),v=o.clone(true),f=n.clone(true);
+            u.position.set((i-4)*1.02,0,.56);v.position.set((i-4)*1.02,0,-.56);
+            f.position.set((i-4)*1.02,i===5?.08:0,0);
+            compare.add(u,v);fxArea.add(f);
+          }
+          const f=n.clone(true);f.position.x=(i-2.5)*.91;row.add(f);
+        }
+        const put=[];
+        for(const [i,p] of window.G01StorageR9.slots.entries()){
+          const k=keys[i],o=make(k,i);o.position.set(p.x,p.y,p.z);fit.add(o);fit.updateMatrixWorld(true);
+          const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
+          put.push({id:p.id,k,dimensions:[s.x,s.z,s.y],scale:o.scale.toArray(),bottom:b.min.y-p.y,
+            margin:[b.min.x-(p.x-.41),(p.x+.41)-b.max.x,b.min.z-(p.z-.325),(p.z+.325)-b.max.z,p.ceiling-b.max.y]});
+        }
+        const star=new THREE.BufferGeometry().setFromPoints(Array.from({length:12},(_,i)=>new THREE.Vector3(-1.02+.20*Math.cos(i*2.39),.42+i*.021,.17*Math.sin(i*2.39))));
+        fxArea.add(new THREE.Points(star,new THREE.PointsMaterial({size:.018,color:0xa992d9,transparent:true,opacity:.78})));
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(.435,.007,8,64),new THREE.MeshBasicMaterial({color:0xd9ad61,transparent:true,opacity:.57,depthWrite:false}));
+        ring.name='Glow effect only';ring.rotation.x=Math.PI/2;ring.position.y=.044;fxArea.add(ring);
+        const threads=[];
+        for(let j=0;j<5;j++)for(let i=0;i<12;i++){
+          const q=i/12,a=j*1.257+q*5.0,b=a+.416;const r=.276-.115*q;
+          threads.push(new THREE.Vector3(1.02+Math.cos(a)*r,.42+q*.44,Math.sin(a)*r),
+            new THREE.Vector3(1.02+Math.cos(b)*(r-.009),.42+(q+1/12)*.44,Math.sin(b)*(r-.009)));
+        }
+        fxArea.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(threads.slice(0,72)),new THREE.LineBasicMaterial({color:0xce7d89,transparent:true,opacity:.50})));
+        fxArea.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(threads.slice(72)),new THREE.LineBasicMaterial({color:0xd9ac63,transparent:true,opacity:.56})));
+        window.G01ChestsR17Fit=put;
+        add('chest17-line','六阶宝箱 · 全系列同尺度并排',F,row,null,'比例审片','从左到右：木、铁、精铜、鎏金、深海秘宝、神庙圣匣。各保持真实尺寸，不缩放，也不叠光效。','比例白模');
+        add('chest17-compare','三款高阶宝箱 · 同款新旧',F,compare,null,'比例审片','前排是新版白模及简材质，后排为原游戏闭合模型与原贴图。从左到右：鎏金、深海、神庙。','原版对照');
+        add('chest17-rack','六阶宝箱 · 原尺寸陈列架验装',F,fit,window.G01StorageR9.models.rack.size,'3×1','下层木／铁／精铜，上层鎏金／深海／神庙。最宽圣匣左右各余 1 cm；展示为闭合停放，不缩放、不悬空。','比例验装');
+        add('chest17-effects','三款高阶宝箱 · 独立效果试样',F,fxArea,null,'仅预览','暂看淡紫星点、金色水环和圣匣上方红金线。圣匣单独抬高 8 cm；不计入模型规格或六槽验装，也没有接入游戏。','视觉试样');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

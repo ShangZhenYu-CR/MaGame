@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>马楠与蒋玲 · 服装模型检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#142934;color:#e7f2f4}header{padding:14px 22px;background:#10212b;display:flex;gap:20px;align-items:center}header a{color:#ffd293}main{display:grid;grid-template-columns:290px 1fr;height:calc(100vh - 55px)}aside{padding:16px;overflow:auto;background:#1b3541}h1{font-size:18px;margin:0}h2{font-size:15px;margin:16px 0 8px}button{display:block;width:100%;text-align:left;padding:8px 10px;margin:4px 0;border:1px solid #41626c;background:#254653;color:#e7f2f4;border-radius:5px;cursor:pointer}button.active{background:#855d38;border-color:#f4bb77}#stage{position:relative;min-width:0}canvas{width:100%;height:100%;display:block}#info{position:absolute;left:16px;bottom:16px;background:#10212be8;padding:12px 15px;border-radius:7px;line-height:1.65;max-width:70%}#error{color:#ffaaa1}@media(max-width:700px){main{grid-template-columns:145px 1fr}aside{padding:8px}header{padding:10px}header span{display:none}#info{max-width:90%;font-size:12px}}
+</style>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+</head>
+<body>
+<header><h1>人物服装模型检查</h1><span>选择服装，拖动旋转，滚轮缩放</span><a href="./index.html">返回检查场景</a></header>
+<main><aside id="list"></aside><div id="stage"><div id="info"><strong id="name"></strong><div id="detail"></div><div id="error"></div></div></div></main>
+<script src="costumes.js"></script>
+</body>
+</html>

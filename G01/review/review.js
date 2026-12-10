@@ -55,7 +55,7 @@ for(const a of items){
 const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
 const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
 const shell=document.createElement('div');shell.id='g01-review';
-shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r14 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a href="./index.html">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r15 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a href="./index.html">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
 document.body.appendChild(shell);
 const s=document.createElement('style');s.textContent=`
 #g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
@@ -88,22 +88,22 @@ const s=document.createElement('style');s.textContent=`
 `;document.head.append(s);
 const spot=shell.querySelector('#stage');spot.append(renderer.domElement);renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 let comparison=null, fixtureFocus=null,focusGround=null,focusFrame=[],framed=[],pairId=null,portrait=false, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
-function draw(){if(!dirty)return;dirty=false;const r14=/^(eggnest14|nursery14)-/.test(visibleId||'');hemi.intensity=r14?.61:1.05;sun.intensity=r14?.53:.78;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
+function draw(){if(!dirty)return;dirty=false;const r14=/^(eggnest14|nursery14|manor15)-/.test(visibleId||'');hemi.intensity=r14?.61:1.05;sun.intensity=r14?.53:.78;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(target);renderer.render(scene,cam);}
 function clearPair(){if(comparison){scene.remove(comparison);comparison=null;framed=[];pairId=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
 function clearFixtureFocus(){if(focusGround){scene.remove(focusGround);focusGround=null;focusFrame=[];stage.visible=true;}if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
 function focus(id){clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
- if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut))$/.test(id)){
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony))$/.test(id)){
   fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
   for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
-  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut))$/.test(id)){
+  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony))$/.test(id)){
    stage.visible=false;focusGround=new T.Group();focusGround.position.copy(v.group.position);scene.add(focusGround);
    const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
    const gg=new T.GridHelper(12,12,0x66808b,0x45626f);gg.position.y=-.023;focusGround.add(gg);
-   if(id.startsWith('seawall11-')||id.startsWith('palace13-')||id==='nursery14-r3'){const h=human(1.8,0xf3aa56);h.position.set(id==='seawall11-levels'?-2.77:id==='seawall11-inside'?-1.49:id.startsWith('palace13-')?-2.38:id==='nursery14-r3'?-2.06:1.42,0,id.startsWith('palace13-')?.58:id==='nursery14-r3'?1.40:.27);focusGround.add(h);focusFrame=[v.group.children[0],h];}
+   if(id.startsWith('seawall11-')||id.startsWith('palace13-')||id==='nursery14-r3'||id==='manor15-ext'){const h=human(1.8,0xf3aa56);h.position.set(id==='seawall11-levels'?-2.77:id==='seawall11-inside'?-1.49:id.startsWith('palace13-')?-2.38:id==='nursery14-r3'?-2.06:id==='manor15-ext'?-2.95:1.42,0,id.startsWith('palace13-')?.58:id==='nursery14-r3'?1.40:id==='manor15-ext'?2.20:.27);focusGround.add(h);focusFrame=[v.group.children[0],h];}
   }
  }
- target.copy(v.group.position);target.y=(v.size?.[2]??1)*.39;az=id==='warehouse9-r3'||id==='woodstore10-r3'?-.38:id==='seawall11-inside'?-.66:id==='seawall11-outside'?.63:.37;pol=id==='seawall11-levels'?1.06:1.18;r=Math.max(3.3,...(v.size??[2]).map(x=>x*(id==='signal10-r3'?2.00:2.4)));if(id==='seawall11-inside'||id==='seawall11-outside')r=Math.max(r,5.25);if(id.startsWith('eggnest14-')||id.startsWith('nursery14-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id==='nursery14-cut'){target.y=.73;az=.53;pol=.87;r=7.50;}else if(id.startsWith('eggnest14-')){target.y=.65;az=.25;pol=1.04;r=5.75;}}if(focusFrame.length&&portraitFit())fitFrame(focusFrame);
+ target.copy(v.group.position);target.y=(v.size?.[2]??1)*.39;az=id==='warehouse9-r3'||id==='woodstore10-r3'?-.38:id==='seawall11-inside'?-.66:id==='seawall11-outside'?.63:.37;pol=id==='seawall11-levels'?1.06:1.18;r=Math.max(3.3,...(v.size??[2]).map(x=>x*(id==='signal10-r3'?2.00:2.4)));if(id==='seawall11-inside'||id==='seawall11-outside')r=Math.max(r,5.25);if(id.startsWith('eggnest14-')||id.startsWith('nursery14-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id==='nursery14-cut'){target.y=.73;az=.53;pol=.87;r=7.50;}else if(id.startsWith('eggnest14-')){target.y=.65;az=.25;pol=1.04;r=5.75;}}if(id.startsWith('manor15-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id.endsWith('ext')){target.y=2.88;az=.35;pol=1.27;r=13.3;}else if(id.endsWith('stair')){target.y=2.16;az=-.97;pol=.98;r=11.65;}else{target.x+=.54;target.y=3.0;az=.30;pol=.98;r=10.6;}}if(focusFrame.length&&portraitFit())fitFrame(focusFrame);
  const a=v.data; const de=document.querySelector('#detail');de.replaceChildren();const b=document.createElement('b');
  b.textContent=a.name+'  |  实测 '+fmt(a.actual)+' m  |  目标 '+fmt(a.target)+'  |  占格 '+a.grid;de.append(b,document.createElement('br'),document.createTextNode(a.note));dirty=true;list();
 }
@@ -142,6 +142,9 @@ function pair(key){
 }
 for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照'],['feeder8','投喂台对照'],['petnest8','萌宠小窝对照'],['warehouse9','海岛货仓审片'],['rack9','宝箱架对照'],['woodstore10','一级木仓对照'],['signal10','信号塔对照'],['spring12','灵泉池对照'],['treasure12','聚宝坛对照'],['lagoon13','浅海池对照'],['palace13','水晶宫审片']])if(shapes.has(key+'-r3')){
  const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);const nav=shell.querySelector('nav');if(key==='lagoon13'||key==='palace13')nav.prepend(b);else nav.append(b);
+}
+for(const [id,name] of [['manor15-balcony','大宅内凹阳台'],['manor15-stair','大宅楼梯剖面'],['manor15-ext','二级海岛家族大宅']])if(shapes.has(id)){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
 }
 for(const [id,name] of [['nursery14-cut','育婴房内部动线'],['nursery14-r3','一级育婴房'],['eggnest14-fit','三蛋槽验装'],['eggnest14-r3','珊瑚育卵巢']])if(shapes.has(id)){
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);

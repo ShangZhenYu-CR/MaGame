@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8141,6 +8141,24 @@
         pts.push(new THREE.Vector3(-.40,.175,-.745),new THREE.Vector3(.40,.175,-.745));
         cut.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),line));
         add('nursery14-cut','温馨育婴房 · 门至摇篮动线',F,cut,null,'3×3','屋顶和近侧墙隐藏，浅线表示已核的 0.80 m 净走道，停在摇篮床侧。实测摇篮 0.75×0.50 m，护理台为独立模型；没有实装角色碰撞。','净空检查');
+      }
+      if(window.G01ManorR15){
+        const D=window.G01ManorR15,F='新版白模',house=G01BatchMakeR3(THREE,'manor',D);
+        const lines=(n,points,col)=>{const q=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(...p))),new THREE.LineBasicMaterial({color:col}));q.name=n;return q;};
+        add('manor15-ext','Lv.2 海岛家族大宅 · 新白模',F,house,D.models.manor.size,'5×4','两层浅粉瓦顶木屋；结构层段 2.70 + 2.50 + 1.00 m，实际两层净高约 2.49 / 2.44 m，双开门净 1.60×2.15 m。橙色人形是 1.80 m 标尺。','比例白模');
+        const stair=house.clone(true);
+        stair.traverse(o=>{if(o.isMesh&&/^(Roof|Roof tiles|Roof supports|Gables|Upper ceiling|Front upper|Front lower|Left upper|Left lower|Double doors|Floor bands|Frame upper|Frame lower) \//.test(o.name))o.visible=false;});
+        const S=D.audit.stair,path=[];
+        for(const [x,z0,s,h] of [[-1.73,1.03,-1,.08],[-.81,-.85,1,1.39]])for(let i=0;i<8;i++){
+           const y=h+(i+1)*S.rise+.023,z=z0+s*i*.235;path.push([x,y,z],[x,y,z+s*.235]);if(i<7)path.push([x,y,z+s*.235],[x,y+S.rise,z+s*.235]);
+        }
+        path.push([-1.73,1.413,-.85],[-1.73,1.413,-1.22],[-1.73,1.413,-1.22],[-.81,1.413,-1.22],[-.81,1.413,-1.22],[-.81,1.413,-.85]);
+        stair.add(lines('Upper floor stair route scale',path,0xffdb9f));
+        add('manor15-stair','海岛家族大宅 · 楼梯剖切',F,stair,null,'5×4','去掉近侧墙与屋顶看双跑 16 级楼梯和转向平台；每级约 16.4 cm，踏面 23.5 cm，双跑净宽约 0.80 m。楼梯中心区最低竖向净空 2.44 m。静态量尺，不是实机角色通行。','净空检查');
+        const balcony=house.clone(true);
+        balcony.traverse(o=>{if(o.isMesh&&/^Roof|^Gables \/|^Upper ceiling \//.test(o.name))o.visible=false;});
+        balcony.add(lines('Recessed balcony measured depth and guard',[[.50,2.72,.88],[.50,2.72,1.78],[.50,2.72,1.78],[.50,3.65,1.78],[.41,2.72,.88],[.60,2.72,.88],[.41,2.72,1.78],[.60,2.72,1.78]],0xffd598));
+        add('manor15-balcony','海岛家族大宅 · 内凹晾衣阳台',F,balcony,null,'5×4','从阳台背墙到栏杆内面净深 0.90 m；从完成面到扶手上缘 0.95 m。阳台整体在 5×4 网格内。','净空检查');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

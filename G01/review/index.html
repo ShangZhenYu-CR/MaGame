@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8159,6 +8159,31 @@
         balcony.traverse(o=>{if(o.isMesh&&/^Roof|^Gables \/|^Upper ceiling \//.test(o.name))o.visible=false;});
         balcony.add(lines('Recessed balcony measured depth and guard',[[.50,2.72,.88],[.50,2.72,1.78],[.50,2.72,1.78],[.50,3.65,1.78],[.41,2.72,.88],[.60,2.72,.88],[.41,2.72,1.78],[.60,2.72,1.78]],0xffd598));
         add('manor15-balcony','海岛家族大宅 · 内凹晾衣阳台',F,balcony,null,'5×4','从阳台背墙到栏杆内面净深 0.90 m；从完成面到扶手上缘 0.95 m。阳台整体在 5×4 网格内。','净空检查');
+      }
+      if(window.G01ChestR16){
+        const D=window.G01ChestR16,F='新版白模',keys=['drift','iron','mariner'];
+        const notes=['泛白受潮木板、湿麻绳实绕箱体、角部少量海藻。','弧面铁盖、银铆钉和实体铜锁扣，绿色为收在闭合缝内的弱光色。','海蓝实木、厚铜角、凸起锚徽和两侧挂环，闭合处保留细青蓝缝。'];
+        const same=new THREE.Group(), compare=new THREE.Group();
+        keys.forEach((k,i)=>{
+          const n=G01BatchMakeR3(THREE,k,D);const old=G01Chests.instance(i);
+          n.traverse(o=>{if(o.isMesh&&/^(Copper hasp|Mariner brass|Mariner fittings|Mariner emblem) \//.test(o.name)){o.material.metalness=.29;o.material.roughness=.49;}});
+          add('chest16-'+k,D.models[k].title+' · 新白模',F,n,D.models[k].size,'道具',notes[i]+' 均为比例与结构审片，不替换正式游戏。','比例白模');
+          add('chest16-old-'+k,D.models[k].title+' · 原游戏同款',F,old,null,'道具','旧版同款闭合模型原尺寸，不加放大缩小。','原版对照');
+          const s=n.clone(true);s.position.x=(i-1)*.89;same.add(s);
+          const t=n.clone(true);t.position.set((i-1)*.89,0,.55);compare.add(t);old.position.set((i-1)*.89,0,-.55);compare.add(old);
+        });
+        add('chest16-trio','基础三款宝箱 · 同尺度并排',F,same,null,'比例审片','从左到右：55 cm 漂流破木箱、60 cm 密封铁宝箱、65 cm 精铜海员箱。间距和镜头一致；模型未缩放。','比例白模');
+        add('chest16-beforeafter','基础三款宝箱 · 新旧六件同台',F,compare,null,'比例审片','前排新版白模＋简材质、后排正式游戏原有贴图模型；都保持各自原尺寸。从左到右为木、铁、精铜。仅为新旧结构/尺寸对照，不等同成品材质替换。','原版对照');
+        if(window.G01StorageR9){
+          const Q=window.G01StorageR9,fit=G01BatchMakeR3(THREE,'rack',Q),receipt=[];
+          for(const [i,slot] of Q.slots.entries()){
+            const k=keys[i%3],asset=G01BatchMakeR3(THREE,k,D);
+            asset.position.set(slot.x,slot.y,slot.z);fit.add(asset);fit.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(asset),d=b.getSize(new THREE.Vector3());
+            receipt.push({p:slot.id,k,dimensions:[d.x,d.z,d.y],scale:asset.scale.toArray(),shelfGap:b.min.y-slot.y,margins:[b.min.x-(slot.x-.41),(slot.x+.41)-b.max.x,b.min.z-(slot.z-.325),(slot.z+.325)-b.max.z,slot.ceiling-b.max.y]});
+          }
+          window.G01ChestsR16Fit=receipt;
+          add('chest16-rack','基础三款宝箱 · 六槽原尺寸验装',F,fit,Q.models.rack.size,'3×1','按原尺寸每层放木、铁、精铜各一个，底在承托面 0.15 / 0.90 m。最宽的精铜箱左右各余 8.5 cm。这里只验证静态入槽，不修改收纳或开盖玩法。','比例验装');
+        }
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

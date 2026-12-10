@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8276,7 +8276,51 @@
         }
         add('enc18-effects','诡异黑箱 · 红眼与烟缕试样',F,fx,null,'仅静态试样','微弱红眼和幽紫烟缕独立测试，未接触发、粒子或正式开箱。','视觉试样');
       }
-      window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
+      if(window.G01WaterR19){
+        const D=window.G01WaterR19,F='新版白模',keys=['bottle','bucket','jade'],models={};
+        const notes=['保留旧版圆肚双壁玻璃与塞口；波浪标是独立简色几何，新增真正有体积的水。','保留合规的双壁蓝桶和提手。桶身高 35.8 cm；含提手 45 cm，提手实测最宽 28.6 cm，不超桶径 34 cm。','保留合规的青白葫芦几何、独立木塞与真实金丝，审片只填简材质。'];
+        for(const [i,k] of keys.entries()){
+          const n=G01BatchMakeR3(THREE,k,D);models[k]=n;
+          const authoredNormals=new Map(D.models[k].parts.filter(p=>p.normals).map(p=>[p.n,p.normals]));
+          n.traverse(o=>{if(!o.isMesh)return;
+            const N=authoredNormals.get(o.name);if(N)o.geometry.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+            if(/^(Bottle shell|Bucket shell \/ retained compliant)/.test(o.name)){
+              o.material.roughness=.25;o.material.side=THREE.FrontSide;o.material.depthWrite=false;o.renderOrder=6;
+            }
+            if(/^(Bottle|Bucket) water \//.test(o.name)){
+              o.material.roughness=.21;o.material.depthWrite=false;o.material.side=THREE.FrontSide;o.renderOrder=4;
+            }
+            if(/^(Bucket handle \/ original working|Spring jade \/ retained real)/.test(o.name)){o.material.metalness=.38;o.material.roughness=.43;}
+            if(/^Spring jade \/ retained compliant/.test(o.name))o.material.roughness=.41;
+          });
+          add('water19-'+k,D.models[k].title+' · 尺度白模',F,n,D.audit.nominal[k],'水源道具',notes[i],'比例白模');
+        }
+        const row=new THREE.Group(),compare=new THREE.Group();
+        for(const [i,k] of keys.entries()){
+          const x=(i-1)*.42,n=models[k].clone(true);n.position.x=x;row.add(n);
+          const f=models[k].clone(true);
+          let old;
+          if(k==='jade')old=G01Jade.make(false).node;
+          else{
+            const o=G01FreshWaterArt.make(k);o.water(.68,0);old=o.root;
+            const li=old.getObjectByName('liquid');if(li)li.rotation.set(0,0,0);
+          }
+          f.position.set(x,0,.29);old.position.set(x,0,-.29);compare.add(f,old);
+        }
+        add('water19-row','三款水源 · 同尺度并排',F,row,null,'比例审片','左为淡水瓶，中为淡水桶，右为灵泉玉瓶。沿用经实测合规的结构，新做淡水实体水体和波浪标；仅简材质。','比例白模');
+        add('water19-compare','三款水源 · 原模型对照',F,compare,null,'比例审片','前排新版白模与简材质，后排原游戏模型与原材质。保留的合规零件不重做。','原版对照');
+        const tilts=new THREE.Group(),still=models.bucket.clone(true),move=models.bucket.clone(true);
+        still.position.x=-.236;move.position.x=.236;
+        move.traverse(o=>{if(o.isMesh&&o.name.startsWith('Bucket water /')){
+          o.geometry=o.geometry.clone();
+          const a=o.geometry.attributes.position;
+          for(let i=0;i<a.count;i++){const y=a.getY(i);if(y>=.219){const w=Math.min(1,(y-.219)/.023);a.setY(i,y+w*.009*a.getX(i)/.143);}}
+          a.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingBox();
+        }});
+        tilts.add(still,move);
+        add('water19-level','淡水桶 · 静水与微晃试样',F,tilts,null,'仅审片','左侧静水，右侧只轻抬一侧水面 9 mm、另一侧低下 9 mm。两种姿态都在真实桶壁内；这不是游戏水量或流体模拟。','比例验装');
+      }
+      window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 
     })();
   </script>

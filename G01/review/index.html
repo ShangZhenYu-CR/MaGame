@@ -8244,12 +8244,14 @@
         const compare=new THREE.Group();
         for(const [i,k] of ['bottle','box'].entries()){
           const old=window.G01EncounterArt.make(k);
+          for(const decor of old.children.slice(1))decor.visible=false;
+          old.children[0].traverse(m=>{if(m.name==='eye')m.visible=false;});
           if(k==='bottle'){old.children[0].rotation.set(0,0,0);old.children[0].position.set(0,0,0);old.children[0].scale.setScalar(1);}
           const n=(i===0?bottle:black).clone(true);
           n.position.set(i===0?-.43:.36,0,.42);old.position.set(i===0?-.43:.36,0,-.42);
           compare.add(n,old);
         }
-        add('enc18-compare','两款海面奇遇 · 同款新旧',F,compare,null,'比例审片','前排为新版结构白模与简材质，后排为原游戏原始模型，漂流瓶均直立；海面实际姿态另看。','原版对照');
+        add('enc18-compare','两款海面奇遇 · 同款新旧',F,compare,null,'比例审片','前排为新版结构白模与简材质，后排为原游戏原始模型，两排都不叠光效、漂流瓶均直立；海面实际姿态另看。','原版对照');
         const water=new THREE.Group(),horizontal=bottle.clone(true),floatBox=black.clone(true);
         horizontal.rotation.z=-Math.PI/2;horizontal.position.set(-.59,.048,.04);floatBox.position.set(.32,-.066,0);water.add(horizontal,floatBox);
         const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.68,.94),new THREE.MeshBasicMaterial({color:0x28587a,transparent:true,opacity:.60,depthWrite:false,side:THREE.DoubleSide}));

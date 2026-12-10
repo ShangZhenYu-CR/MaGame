@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8401,6 +8401,22 @@
         add('rare21-compare','珍稀三件 · 原模型对照',F,compare,null,'比例审片','前排为简材质与独立可编辑零件，后排为原游戏贴图模型。合规结构保留，不再搭一遍。','原版对照');
         add('rare21-shafts','火山晶簇 · 五柱六棱拆看',F,spread,null,'仅拆审','原尺寸五根分开看，发亮轮廓是从最高晶柱中段实际网格截出的六边形。拆分不是成品占地。','拆分审片');
         add('rare21-fx','珊瑚精华 · 瓶内微光试样',F,fx,null,'仅审片','保留真实珊瑚露网格，额外试样只加少量静态光点，不计入正式游戏触发或模型测量。','视觉试样');
+      }
+      if(window.G01CuisineR22){
+        const D=window.G01CuisineR22,F='新版白模',feast=G01BatchMakeR3(THREE,'feast',D),soup=G01BatchMakeR3(THREE,'soup',D),row=new THREE.Group();
+        soup.traverse(m=>{if(m.isMesh&&m.name.startsWith('Ceramic /'))m.material.roughness=.64;});
+        const a=feast.clone(true),b=soup.clone(true);a.position.x=-.236;b.position.x=.305;row.add(a,b);
+        add('cuisine22-feast','极品海鲜宴 · 木盘、龙虾与整鱼',F,feast,D.models.feast.size,'料理','实测 Ø55×26 cm。木盘、龙虾尾节和螯、整条烤鱼、青柠均为真实几何；底部接触点已查。原版没定位到独立三维同款。','比例白模');
+        add('cuisine22-soup','灵泉滋补汤 · 青花瓦罐与奶白鱼汤',F,soup,D.models.soup.size,'料理','实测 Ø32×24 cm。独立瓦罐厚壁、鱼汤体积、鱼片与葱圈。原游戏有汤的资源记录，没找到独立三维旧件，不拿图标冒充。','比例白模');
+        add('cuisine22-row','海鲜宴与滋补汤 · 同尺度并排',F,row,null,'比例审片','左为 55 cm 木盘，右为 32 cm 瓦罐。正常摆放下不叠烟雾，不按单品强行放成一样大。','比例白模');
+        const fx=soup.clone(true),p=[];
+        for(let i=0;i<=84;i++){const t=2*Math.PI*i/84,x=Math.sin(t)**3*.079,y=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/29*.156+.360;p.push(new THREE.Vector3(x,y,.014+Math.sin(t*2)*.012));}
+        const heart=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),88,.007,7,false),new THREE.MeshBasicMaterial({color:0xffeed3,transparent:true,opacity:.32,depthWrite:false}));heart.name='Glow effect / static warm heart';fx.add(heart);
+        for(const x of [-.049,.044]){
+          const ps=[[x,.210,0],[x+.008,.244,-.005],[x-.017,.279,.003],[x+.019,.327,.008]].map(v=>new THREE.Vector3(...v));
+          const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps),24,.008,8,false),new THREE.MeshBasicMaterial({color:0xffeed2,transparent:true,opacity:.22,depthWrite:false}));o.name='Glow effect / static rising wisps';fx.add(o);
+        }
+        add('cuisine22-fx','灵泉滋补汤 · 暖汽试样',F,fx,null,'仅静态试样','暖白爱心雾单独看，不算瓦罐高度，不接正式游戏或料理效果。','视觉试样');
       }
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

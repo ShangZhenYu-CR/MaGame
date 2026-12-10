@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8127,6 +8127,20 @@
         const g=new THREE.BufferGeometry().setFromPoints([points[0],points[1],points[1],points[3],points[3],points[2],points[2],points[0]]);
         cut.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffca82})));
         add('palace13-portal','珊瑚水晶宫 · 门洞量尺',F,cut,null,'1 m 网格','剖开珊瑚冠顶，仅画出 1.80×2.60 m 净门洞。金线是审片量框，不是游戏碰撞体。','净空检查');
+      }
+      if(window.G01NurseryR14){
+        const D=window.G01NurseryR14,F='新版白模',make=k=>G01BatchMakeR3(THREE,k,D);
+        const nest=make('nest'), fit=nest.clone(true),room=make('room'),cut=room.clone(true);
+        fit.add(make('fit'));
+        add('eggnest14-r3','珊瑚育卵巢 · 新白模',F,nest,D.models.nest.size,'3×2','厚壁珊瑚粉砗磲壳与盘底相连；海草内衬、三个独立净径 0.50 m 的凹槽。','比例白模');
+        add('eggnest14-fit','珊瑚育卵巢 · 两蛋静态验装',F,fit,D.models.nest.size,'3×2','左槽是直径 0.34 m 灵珠，中槽是代表性宠物蛋，右槽保持空槽看开口。仅静态比例，不接入孵化。','比例验装');
+        add('nursery14-r3','Lv.1 温馨育婴房 · 新白模',F,room,D.models.room.size,'3×3','单层正门净 1.00×2.10 m，暖杏木墙、斜顶、海贝风铃、摇篮木牌；门内净高 2.45 m。橙色人形只表示 1.80 m 比例。','比例白模');
+        cut.traverse(o=>{if(o.isMesh&&/^(Roof|Gables|Ceiling|Front|Chime|Sign) \/|^Sides \/ vertical outer clapboard 1\//.test(o.name))o.visible=false;});
+        const line=new THREE.LineBasicMaterial({color:0xfdd29c}),pts=[];
+        for(const x of [-.40,.40])pts.push(new THREE.Vector3(x,.175,1.39),new THREE.Vector3(x,.175,-.745));
+        pts.push(new THREE.Vector3(-.40,.175,-.745),new THREE.Vector3(.40,.175,-.745));
+        cut.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),line));
+        add('nursery14-cut','温馨育婴房 · 门至摇篮动线',F,cut,null,'3×3','屋顶和近侧墙隐藏，浅线表示已核的 0.80 m 净走道，停在摇篮床侧。实测摇篮 0.75×0.50 m，护理台为独立模型；没有实装角色碰撞。','净空检查');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

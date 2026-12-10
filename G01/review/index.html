@@ -3,7 +3,7 @@
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8484,6 +8484,20 @@
          for(const {key,x,y,z} of D.fit){const o=make(key);o.position.set(x,y,z);nest.add(o);}
          add('hatch26-nest','珊瑚育卵巢 · 新版尺寸静态验装',F,nest,window.G01NurseryR14.models.nest.size,'原版巢槽 Ø0.50 m','从左至右为真尺寸灵珠、龟甲纹蛋、白羽纹蛋。三个模型落在凹槽内底；仅静态看比例，不接入孵化或晃动。','比例验装');
         }
+      }
+
+      if(window.G01GardenManualR27){
+       const D=window.G01GardenManualR27,F='新版白模';
+       const make=k=>G01BatchMakeR3(THREE,k,D);
+       const can=make('can'),book=make('navy'),row=new THREE.Group(),cap=new THREE.Group();
+       ['navy','plum','amber','carmine'].forEach((k,i)=>{const o=make(k);o.position.set((i%2-.5)*.31,0,(Math.floor(i/2)-.5)*.24);row.add(o);});
+       const sel=new Set(D.roseParts);can.children.forEach(o=>{if(o.isMesh&&sel.has(o.name))cap.add(o.clone());});
+       cap.position.set(-D.roseFocus[0],0,0);cap.updateMatrixWorld(true);
+       const detail=new THREE.Group();detail.add(cap);
+       add('craft27-can','蒋玲的浇水壶 · 薄荷绿铁皮',F,can,D.audit.can.target,'手持道具','壶口开放，提手与壶身接合；细斜嘴、莲蓬头及真实孔独立可看。', '比例白模');
+       add('craft27-rose','浇水壶 · 莲蓬头近看',F,detail,null,'局部审片','单独显示原模型的莲蓬头，孔洞贯通盖面，不靠黑点画出来。','结构审片');
+       add('craft27-book','功法秘籍 · 绢面线装',F,book,D.audit.navy.target,'手持道具','26 × 19 × 5 厘米；硬挺绢面、实体书帖、四处穿孔线装，封面用几何描金。','比例白模');
+       add('craft27-colors','功法秘籍 · 四色封套',F,row,null,'四色对照','从左上到右下是蓝、紫、金、红。仅对照封套，不重复计独立道具；未接玩法。','结构审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

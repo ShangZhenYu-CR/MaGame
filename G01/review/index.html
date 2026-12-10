@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
+  <script src="./nursery-supplies-r23-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8418,6 +8419,16 @@
         }
         add('cuisine22-fx','灵泉滋补汤 · 暖汽试样',F,fx,null,'仅静态试样','暖白爱心雾单独看，不算瓦罐高度，不接正式游戏或料理效果。','视觉试样');
       }
+      if(window.G01SuppliesR23){
+        const D=window.G01SuppliesR23,F='新版白模',roll=G01BatchMakeR3(THREE,'roll',D),warm=G01BatchMakeR3(THREE,'warm',D),row=new THREE.Group();
+        for(const g of [roll,warm])g.traverse(o=>{if(o.isMesh){if(o.name.startsWith('Satin /'))o.material.roughness=.41;if(o.name.startsWith('Bowl /'))o.material.roughness=.66;if(o.name.startsWith('Broth /'))o.material.roughness=.32;}});
+        const a=roll.clone(true),b=warm.clone(true);a.position.x=-.145;b.position.x=.261;row.add(a,b);
+        add('care23-cotton','柔软棉布卷 · 连续卷层与蓝丝带',F,roll,D.models.roll.size,'产后与育儿物资','棉布本体 42×18×18 cm，实体棉布连续卷绕。丝带加结后的总包围盒约 42×18×21.4 cm。未定位到独立同款旧模。','比例白模');
+        add('care23-soup','温热鱼汤碗 · 圆陶碗、金黄汤面、木勺',F,warm,D.models.warm.size,'产后与育儿物资','陶碗 Ø22×14 cm，汤体与陶壁分开。木勺承在碗沿，含勺约 26×22×16.2 cm。不以灵泉汤罐充当旧模。','比例白模');
+        add('care23-row','柔软棉布卷与温热鱼汤碗 · 同尺度并排',F,row,null,'比例审片','左侧是 42 cm 长棉卷，右侧是 22 cm 直径汤碗，均按实际米制比例。','比例白模');
+        add('care23-section','柔软棉布卷 · 端面与丝带结细看',F,roll.clone(true),D.models.roll.size,'产后与育儿物资','近看布从里向外连续卷绕，轴向布边有自然起伏。蓝带、系结、双环与两段尾带单独可编辑。','结构审片');
+      }
+
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 
     })();

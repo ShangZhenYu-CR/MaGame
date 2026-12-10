@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8076,6 +8076,15 @@
         }
         window.G01StorageR9Receipt={loaded};
         add('rack9-fit','陈列架 · 六槽原尺寸圣匣验装',F,testRack,D.models.rack.size,'3×1','闭合圣匣沿用旧版成品几何，0.80 × 0.58 × 0.62 m、未缩放，六个同时在位。只验静态入槽，不宣称游戏可开盖或收纳。','比例验装');
+      }
+      if(window.G01LandingR10){
+        const D=window.G01LandingR10,F='新版白模';
+        const wh=G01BatchMakeR3(THREE,'shed',D), tower=G01BatchMakeR3(THREE,'mast',D);
+        const old=R.find(r=>r.id==='warehouse'), oldSignal=R.find(r=>r.id==='trade');
+        add('woodstore10-r021','物资仓库 · 旧通用件',F,old.node,null,'旧单格','原游戏通用件，不把它当成已独立建模的一级。','原版对照');
+        add('woodstore10-r3','Lv.1 一级木板仓库 · 新白模',F,wh,D.models.shed.size,'2×2','单扇门内开。净入口 1.00 × 2.10 m，两侧实墙各 0.425 m。区别于三级大货仓，不带大型吊钩或双门。','比例白模');
+        add('signal10-r021','交易信号塔 · 原旗杆',F,oldSignal.node,null,'旧固定点','原游戏旗塔，按实测尺寸陈列。','原版对照');
+        add('signal10-r3','交易信号塔 / 漂流邮筒 · 新白模',F,tower,D.models.mast.size,'1×1','亮蓝邮筒底 1.10 m、0.45 × 0.35 × 0.50 m；瓶篮底 1.10 m、篮口 1.34 m。风向标与海蓝球为静态审片，不代表交易或闪烁逻辑已接入。','比例白模');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

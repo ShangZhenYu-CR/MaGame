@@ -3,7 +3,7 @@
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8510,6 +8510,18 @@
         add('filter28-compare','一级净化器 · 1.10 m 原版／1.25 m 新版',F,row,null,'1:1 同尺度排列','网格地面相同。左是审片台上一版的 1.10 m 帆布过滤器，右是 v1.2 候选。已确认的铜罐风格基准单独保留，不拿来冒充左边原版。','比例审片');
        }
        add('filter28-lvone','一级净化器 · v1.2 手动帆布过滤',F,m,D.audit.purifier.target_m,'1×1','木架 1.25 m；开口净径 Ø0.50 m，铜出水嘴下缘 0.65 m。空心帆布漏斗、厚壁透明罐和真木板支撑；不代表水流或正式游戏改动。','比例白模');
+      }
+
+      if(window.G01SteamR29){
+       const D=window.G01SteamR29,F='新版白模',m=G01BatchMakeR3(THREE,'steam',D),row=new THREE.Group();
+       m.traverse(o=>{if(o.isMesh&&/^(Boiler|Pipe|Vent|Condenser|Dial) /.test(o.name)){o.material.roughness=.46;o.material.metalness=.25;}});
+       const old=R.find(v=>v.id==='purifier2')?.node;
+       if(old){
+        const a=old.clone(true);a.visible=true;a.position.set(-.71,0,0);a.scale.setScalar(1);a.rotation.set(0,0,0);a.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(a);a.position.y=-bb.min.y;row.add(a);
+        const b=m.clone(true);b.position.set(.71,0,0);row.add(b);
+        add('filter29-compare','二级净化器 · 1.45 m 原版／1.60 m 新版',F,row,null,'1:1 同尺度排列','左为 1.45 m 旧件，右为按 v1.2 制作的 1.60 m 新白模；两件均为原尺寸。','比例审片');
+       }
+       add('filter29-lvtwo','二级净化器 · v1.2 蒸汽冷凝白模',F,m,D.audit.steam.target_m,'1×1','底座 0.86 × 0.86 m；铜铁锅炉外径 0.55 m；排气口最高到 1.60 m。冷凝铜管、表盘、接水罐分件；无真实压力参数、蒸汽或玩法。','比例白模');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8345,6 +8345,62 @@
         add('raw20-row','三款建材 · 同尺度并排',F,row,null,'比例审片','左至右：四板木捆、六块灰岩、梯形铁锭。均按实际原尺寸，不做满屏等大美化。','比例白模');
         add('raw20-compare','三款建材 · 同款新旧',F,compare,null,'比例审片','前排独立可编辑部件与简材质，后排原游戏材质。木板和铁锭结构合规，直接保留；石堆仅校正底石接地。','原版对照');
         add('raw20-exploded','漂浮木板捆 · 四板拆分核对',F,exploded,null,'仅拆审','只用于看四块原木板、四个完整绳圈及独立绳结。拆审的间距不是实际捆包尺寸；看正常占地请选三款建材并排。','拆分审片');
+      }
+      if(window.G01RaritiesR21){
+        const D=window.G01RaritiesR21,F='新版白模',keys=['pearl','crystal','dew'],fresh={};
+        const notes=['保留直径 18 cm 的天然圆润珠形。粉白与冷粉边缘用无贴图的简材质呈现。','五根独立六棱晶柱保留原形，前后错落，所有晶柱下端都嵌入玄武岩底座。实测 0.22×0.20×0.30 m。','保留真实玻璃、珊瑚露、塞、铜环、绳和贝壳挂件各自独立；实测外盒约 13.2×11.2×24.0 cm，规格表未规定强制尺寸。'];
+        const row=new THREE.Group(),compare=new THREE.Group();
+        for(const [i,k] of keys.entries()){
+          const n=G01BatchMakeR3(THREE,k,D);fresh[k]=n;
+          const nm=new Map(D.models[k].parts.map(p=>[p.n,p.normals]));
+          n.traverse(o=>{if(!o.isMesh)return;
+            if(nm.has(o.name))o.geometry.setAttribute('normal',new THREE.Float32BufferAttribute(nm.get(o.name),3));
+            if(o.name.startsWith('Pearl /')){
+              o.material=new THREE.MeshPhysicalMaterial({color:0xebd8df,metalness:.07,roughness:.32,clearcoat:.35,clearcoatRoughness:.40});
+              o.material.onBeforeCompile=s=>s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n float nacre=pow(1.0-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.0,1.0),1.8); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.91,1.16),nacre*.62);');
+            }
+            if(o.name.startsWith('Ruby /')){
+              o.material.roughness=.35;o.material.side=THREE.FrontSide;o.material.depthWrite=false;o.renderOrder=5;
+            }
+            if(o.name.startsWith('Vial /')){
+              o.material.roughness=.24;o.material.side=THREE.FrontSide;o.material.depthWrite=false;o.renderOrder=6;
+            }
+            if(o.name.startsWith('Essence /')){
+              o.material.roughness=.29;o.material.side=THREE.FrontSide;o.material.depthWrite=false;o.renderOrder=4;
+            }
+            if(o.name.startsWith('Fastener / retained copper')){o.material.metalness=.32;o.material.roughness=.46;}
+          });
+          add('rare21-'+k,D.models[k].title+' · 尺度白模',F,n,D.audit.nominal[k]||null,'珍稀特产',notes[i],'比例白模');
+          const x=(i-1)*.34,r=n.clone(true),f=n.clone(true),old=i===2?G01CoralDew.make():G01TreasureArt.make(k);
+          r.position.x=x;row.add(r);f.position.set(x,0,.24);old.position.set(x,0,-.24);compare.add(f,old);
+        }
+        const spread=new THREE.Group(),shaftList=fresh.crystal.children.filter(o=>o.isMesh&&o.name.startsWith('Ruby /'));
+        const projected=[];
+        shaftList.forEach((p,i)=>{
+          const q=p.clone(true);q.material=q.material.clone();q.material.opacity=.88;q.geometry.computeBoundingBox();
+          const b=q.geometry.boundingBox,v=b.getCenter(new THREE.Vector3());q.position.set((i-2)*.144-v.x,-b.min.y,.03-v.z);spread.add(q);
+          if(i===0){
+            const raw=D.models.crystal.parts.find(g=>g.n===p.name),y=b.min.y+(b.max.y-b.min.y)*.45,seen=new Map();
+            for(const f of raw.f)for(let j=0;j<f.length;j++){
+              const a=raw.v[f[j]],b=raw.v[f[(j+1)%f.length]];
+              if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y)){const t=(y-a[1])/(b[1]-a[1]);const H=[a[0]+t*(b[0]-a[0]),a[2]+t*(b[2]-a[2])];seen.set(H.map(v=>Math.round(v*1e7)).join(','),H);}
+            }
+            const v=[...seen.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),h=[],w=[];
+            const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+            for(const p of v){while(h.length>1&&cross(h.at(-2),h.at(-1),p)<2e-7)h.pop();h.push(p);}
+            for(const p of [...v].reverse()){while(w.length>1&&cross(w.at(-2),w.at(-1),p)<2e-7)w.pop();w.push(p);}
+            const u=[...h.slice(0,-1),...w.slice(0,-1)];window.G01R21MainSection=u.length;
+            for(let j=0;j<u.length;j++){const a=u[j],p=u[(j+1)%u.length];projected.push([a[0]+q.position.x,y+q.position.y,a[1]+q.position.z],[p[0]+q.position.x,y+q.position.y,p[1]+q.position.z]);}
+          }
+        });
+        const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(projected.map(x=>new THREE.Vector3(...x))),new THREE.LineBasicMaterial({color:0xffc795,depthTest:false,transparent:true,opacity:.84}));mark.renderOrder=11;spread.add(mark);
+        const fx=fresh.dew.clone(true);fx.traverse(o=>{if(o.isMesh&&o.name.startsWith('Essence /')){o.material=o.material.clone();o.material.emissiveIntensity=.28;}});
+        const lights=new THREE.Points(new THREE.BufferGeometry().setFromPoints([[-.016,.055,.016],[.020,.084,.006],[.002,.087,.020],[-.025,.099,.016],[.015,.069,.023],[-.024,.042,.008]].map(v=>new THREE.Vector3(...v))),new THREE.PointsMaterial({color:0xffc3a8,size:.008,transparent:true,opacity:.58,depthWrite:false}));
+        lights.renderOrder=7;fx.add(lights);
+        add('rare21-row','珍稀三件 · 同尺度并排',F,row,null,'比例审片','从左至右为深海珍珠、火山晶石、珊瑚精华瓶，保持已核实际比例。','比例白模');
+        add('rare21-compare','珍稀三件 · 原模型对照',F,compare,null,'比例审片','前排为简材质与独立可编辑零件，后排为原游戏贴图模型。合规结构保留，不再搭一遍。','原版对照');
+        add('rare21-shafts','火山晶簇 · 五柱六棱拆看',F,spread,null,'仅拆审','原尺寸五根分开看，发亮轮廓是从最高晶柱中段实际网格截出的六边形。拆分不是成品占地。','拆分审片');
+        add('rare21-fx','珊瑚精华 · 瓶内微光试样',F,fx,null,'仅审片','保留真实珊瑚露网格，额外试样只加少量静态光点，不计入正式游戏触发或模型测量。','视觉试样');
       }
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

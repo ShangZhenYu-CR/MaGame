@@ -55,7 +55,7 @@ for(const a of items){
 const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
 const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
 const shell=document.createElement('div');shell.id='g01-review';
-shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r6 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r7 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
 document.body.appendChild(shell);
 const s=document.createElement('style');s.textContent=`
 #g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
@@ -75,15 +75,20 @@ const s=document.createElement('style');s.textContent=`
 @media(max-width:760px){#g01-review{grid-template-columns:163px 1fr}#g01-review #top span{display:none}#g01-review #top b{font-size:15px}}
 `;document.head.append(s);
 const spot=shell.querySelector('#stage');spot.append(renderer.domElement);renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
-let comparison=null, fixtureFocus=null, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
+let comparison=null, fixtureFocus=null,focusGround=null, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
 function draw(){if(!dirty)return;dirty=false;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(target);renderer.render(scene,cam);}
 function clearPair(){if(comparison){scene.remove(comparison);comparison=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
-function clearFixtureFocus(){if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
+function clearFixtureFocus(){if(focusGround){scene.remove(focusGround);focusGround=null;stage.visible=true;}if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
 function focus(id){clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
- if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+)$/.test(id)){
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3)$/.test(id)){
   fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
   for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
+  if(/^(forge7|alchemy7)-r3$/.test(id)){
+   stage.visible=false;focusGround=new T.Group();focusGround.position.copy(v.group.position);scene.add(focusGround);
+   const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
+   const gg=new T.GridHelper(12,12,0x66808b,0x45626f);gg.position.y=-.023;focusGround.add(gg);
+  }
  }
  target.copy(v.group.position);target.y=(v.size?.[2]??1)*.39;az=.37;pol=1.18;r=Math.max(3.3,...(v.size??[2]).map(x=>x*2.4));
  const a=v.data; const de=document.querySelector('#detail');de.replaceChildren();const b=document.createElement('b');
@@ -109,19 +114,20 @@ function pair(key){
  chosen='本批对照';visibleId=null;stage.visible=false;for(const g of tabs.values())g.visible=false;
  comparison=new T.Group();comparison.position.set(24,0,44);scene.add(comparison);const floor=rect(20,20,0x354d58);floor.position.y=-.025;comparison.add(floor);const metre=new T.GridHelper(20,20,0x66808b,0x45626f);metre.position.y=-.024;comparison.add(metre);
  v.forEach((rec,i)=>{
-   const model=rec.group.children[0].clone(true);model.position.add(new T.Vector3(i===0?-2.1:key==='cabin'?2.1:1.5,0,0));comparison.add(model);
-   const marker=label((i===0?'旧  ':'新  ')+fmt(rec.data.actual)+' m',i===0?'#f7ca91':'#d6edf2',2.94);
+   const x=i===0?-2.1:key==='cabin'?2.1:1.5;
+   if(rec.data.actual){const model=rec.group.children[0].clone(true);model.position.x+=x;comparison.add(model);}
+   const marker=label(rec.data.actual?(i===0?'旧  ':'新  ')+fmt(rec.data.actual)+' m':'旧版无独立三级模型',i===0?'#f7ca91':'#d6edf2',2.94);
    marker.position.set(i===0?-2.1:key==='cabin'?2.1:1.5,.19,key==='cabin'?1.75:1.3);comparison.add(marker);
    const plinth=rect(2.52,2.1,i===0?0x654d54:0x4c6b6c);plinth.position.set(i===0?-2.1:1.5,-.018,0);comparison.add(plinth);
  });
  const h=human(1.80,0xf3aa56);h.position.set(-.36,0,.3);comparison.add(h);
  const d=v[1].data;target.copy(comparison.position);target.y=d.actual[2]*.43;target.x-=.26;
- r=['stove','bench','rain','net6','farm6'].includes(key)?10.35:key==='cabin'?13.7:12.0;az=.04;pol=key==='stove'?1.16:1.29;dirty=true;list();
+ r=['stove','bench','rain','net6','farm6','forge7','alchemy7'].includes(key)?10.35:key==='cabin'?13.7:12.0;az=key==='forge7'||key==='alchemy7'?.22:.04;pol=key==='stove'?1.16:1.29;dirty=true;list();
  shell.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.group===key));
- const de=document.querySelector('#detail'), st=document.createElement('b');st.textContent=d.name.replace(' · 新白模','')+' ｜ 左旧右新・同一镜头・橙色标尺 1.80 m';
+ const de=document.querySelector('#detail'), st=document.createElement('b');st.textContent=d.name.replace(' · 新白模','')+(key==='forge7'?' ｜ 左侧无独立旧模・右侧为新版・标尺 1.80 m':' ｜ 左旧右新・同一镜头・橙色标尺 1.80 m');
  de.replaceChildren(st,document.createElement('br'),document.createTextNode(d.note));
 }
-for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照']])if(shapes.has(key+'-r3')){
+for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照']])if(shapes.has(key+'-r3')){
  const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);shell.querySelector('nav').append(b);
 }
 if(shapes.has('rain-filter-r5')){

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8036,6 +8036,16 @@
          }
       }
       if(window.G01VillaV12&&window.G01ReviewVillaModel){add('villa-r021','原 r021 三级 · 同尺度对照','新版白模',shelterLv3,[5.8,4.8,6.8],'旧固定点','旧模型原尺寸，用来比较，不计入覆盖表。','原版对照');const n=window.G01ReviewVillaModel(THREE);add('villa-v12','Lv.3 三级避难所 · v1.2r2 动线白模','新版白模',n,[5.8,4.8,6.8],'6×5','基础埋板在0m以下，不计地上总高。纯色白模；可经顶部「三级动线」看开门、上楼、走廊和上屋顶。仅开发预检，未改正式建造。','比例白模');}
+      if(window.G01ForgeAlchemyR7){
+        const D=window.G01ForgeAlchemyR7;
+        const legacy=R.find(r=>r.id==='alchemy');
+        add('forge7-r021','精密锻造炉 · 旧版无独立模型','新版白模',null,null,'—','旧版工作台只是一张通用桌加铁砧，不能当独立三级锻造炉。','无独立旧模');
+        add('forge7-r3','Lv.3 精密锻造炉 · 新白模','新版白模',G01BatchMakeR3(THREE,'forge',D),D.models.forge.size,'3×2','炉体宽 1.20 m、高 2.30 m；铁砧顶 0.80 m，独立淬火槽 0.70 × 0.50 × 0.75 m。仅尺度审片，不改配方、摆放与玩法。','比例白模');
+        add('alchemy7-r021','炼制工坊 · 原版','新版白模',legacy.node,null,'旧单格','旧版实际模型，不代表 v1.2 的 2×1。','原版对照');
+        const still=G01BatchMakeR3(THREE,'alchemy',D);
+        for(const mesh of still.children)if(mesh.isMesh&&mesh.material.transparent){mesh.material.side=THREE.FrontSide;mesh.material.depthWrite=true;mesh.material.roughness=.23;}
+        add('alchemy7-r3','炼制工坊 · 新白模','新版白模',still,D.models.alchemy.size,'2×1','台面 0.85 m，玻璃蒸馏架 1.45 m，晾晒架 1.75 m。分离材质区域，未展开 UV 或绘制贴图。','比例白模');
+      }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 
     })();

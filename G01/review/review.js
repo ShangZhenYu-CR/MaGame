@@ -52,10 +52,16 @@ for(const a of items){
  if(!ok){const m=new T.GridHelper(1.35,2,0x718a93,0x52636a);m.position.y=.002;at.add(m);}
  const obj={id:a.id,name:a.name,section:a.cat,grid:a.grid,target:a.target,actual,diff:errors,state,status,note:a.note};records.push(obj);shapes.set(a.id,{data:obj,group:at,size:actual});
 }
+// Links bridge the historical baseline to independent current geometry.
+const reviewedCounterparts=new Map([
+ ['workbench3','forge7-r3'],['warehouse3','warehouse9-r3'],['fence2','seawall11-stone'],['fence3','seawall11-alloy'],['pool3','palace13-r3'],
+ ['nursery','nursery14-r3'],['nursery2','manor15-ext'],['seafood','cuisine22-feast'],['soup','cuisine22-soup'],['cotton','care23-cotton'],
+ ['fish-soup','care23-soup'],['picture-book','learning24-book'],['carving','learning24-boat'],['mini-rod','mini25-rod']
+].filter(([oldId,newId])=>shapes.has(oldId)&&!shapes.get(oldId).data.actual&&shapes.get(newId)?.data.actual));
 const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
 const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
 const shell=document.createElement('div');shell.id='g01-review';
-shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r24 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a id="return-game" href="${returnHref}">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r25 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a id="return-game" href="${returnHref}">返回原试玩</a></div><aside><nav id="categories" aria-label="资产分类"></nav><nav id="asset-shortcuts" aria-label="快速审片"></nav><input id="search" aria-label="查找资产" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
 document.body.appendChild(shell);
 const s=document.createElement('style');s.textContent=`
 #g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
@@ -63,24 +69,29 @@ const s=document.createElement('style');s.textContent=`
 #g01-review #top b{font-size:18px}#g01-review #top span{color:#9fbbc2}#g01-review #top a{margin-left:auto;color:#f1bd78}#g01-review #top button{white-space:nowrap}
 #g01-review aside{grid-row:2/4;display:flex;flex-direction:column;min-height:0;padding:12px;background:#1a303d;border-right:1px solid #506d77;gap:10px}
 #g01-review nav{display:flex;flex-wrap:wrap;gap:5px}
+#g01-review #categories{flex-shrink:0}
+#g01-review #asset-shortcuts{overflow:auto;max-height:34dvh;align-content:flex-start;flex-shrink:0}
 #g01-review button{font:inherit;background:#284755;color:#e4f1f3;border:1px solid #4b7281;border-radius:5px;padding:5px 8px;cursor:pointer;box-shadow:none}
 #g01-review button.on{background:#805636;border-color:#d9a463}
 #g01-review #search{background:#132631;color:#e4f1f3;border:1px solid #53717a;padding:7px 9px;border-radius:5px;min-width:0}
 #g01-review #asset-list{overflow:auto;display:grid;gap:4px;align-content:start;min-height:0}
 #g01-review #asset-list button{text-align:left;width:100%;font-size:12px}
 #g01-review #asset-list button em{font-style:normal;float:right;color:#ffce8b}
+#g01-review #asset-list button.has-counterpart{white-space:normal;overflow:visible;min-height:39px}
+#g01-review #asset-list button.has-counterpart em{display:block;float:none;color:#9de1ce;font-size:10px;line-height:13px}
+#g01-review #detail a{color:#9de1ce;white-space:nowrap}
 #g01-review #stage{min-width:0;min-height:0;overflow:hidden;position:relative}
 #g01-review canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
 #g01-review #detail{padding:10px 16px;color:#d3e7e9;line-height:1.4;background:#12232e;font-size:12px;overflow:auto}
 @media(max-width:760px){#g01-review{grid-template-columns:163px 1fr}#g01-review #top span{display:none}#g01-review #top b{font-size:15px}}
 @media(max-width:820px) and (orientation:portrait){
-#g01-review{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 132px minmax(0,1fr) auto}
+#g01-review{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 166px minmax(0,1fr) auto}
 #g01-review #top{grid-column:1;flex-wrap:wrap;gap:6px 10px;padding:8px}
 #g01-review #top b{flex:0 0 100%}#g01-review #top span{display:none}
 #g01-review #top a{margin:0;font-size:12px}#g01-review #top button{font-size:12px}
-#g01-review aside{grid-row:2;border-right:0;border-bottom:1px solid #506d77;padding:6px 8px;gap:4px;display:grid;grid-template-rows:32px 28px minmax(0,1fr)}
+#g01-review aside{grid-row:2;border-right:0;border-bottom:1px solid #506d77;padding:6px 8px;gap:4px;display:grid;grid-template-rows:28px 32px 28px minmax(0,1fr)}
 #g01-review nav{flex-wrap:nowrap;overflow:auto}#g01-review nav button{flex:0 0 auto;font-size:12px}
-#g01-review #asset-list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:26px}
+#g01-review #asset-list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(26px,auto)}
 #g01-review #asset-list button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;padding:2px 6px}
 #g01-review #detail{max-height:100px}
 }
@@ -88,24 +99,24 @@ const s=document.createElement('style');s.textContent=`
 `;document.head.append(s);
 const spot=shell.querySelector('#stage');spot.append(renderer.domElement);renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 let comparison=null, fixtureFocus=null,focusGround=null,focusFrame=[],framed=[],pairId=null,portrait=false, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
-function draw(){if(!dirty)return;dirty=false;const r14=/^(eggnest14|nursery14|manor15|chest16|chest17|enc18|water19|raw20|rare21|cuisine22|care23|learning24)-/.test(visibleId||'');hemi.intensity=r14?.61:1.05;sun.intensity=r14?.53:.78;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
+function draw(){if(!dirty)return;dirty=false;const r14=/^(eggnest14|nursery14|manor15|chest16|chest17|enc18|water19|raw20|rare21|cuisine22|care23|learning24|mini25)-/.test(visibleId||'');hemi.intensity=r14?.61:1.05;sun.intensity=r14?.53:.78;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(target);renderer.render(scene,cam);}
 function clearPair(){if(comparison){scene.remove(comparison);comparison=null;framed=[];pairId=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
 function clearFixtureFocus(){if(focusGround){scene.remove(focusGround);focusGround=null;focusFrame=[];stage.visible=true;}if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
 function focus(id){clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
- if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+)$/.test(id)){
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+|mini25-[a-z]+)$/.test(id)){
   fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
   for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
-  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+)$/.test(id)){
+  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+|mini25-[a-z]+)$/.test(id)){
    stage.visible=false;focusGround=new T.Group();focusGround.position.copy(v.group.position);scene.add(focusGround);
    const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
    const gg=new T.GridHelper(12,12,0x66808b,0x45626f);gg.position.y=-.023;focusGround.add(gg);
    if(id.startsWith('seawall11-')||id.startsWith('palace13-')||id==='nursery14-r3'||id==='manor15-ext'){const h=human(1.8,0xf3aa56);h.position.set(id==='seawall11-levels'?-2.77:id==='seawall11-inside'?-1.49:id.startsWith('palace13-')?-2.38:id==='nursery14-r3'?-2.06:id==='manor15-ext'?-2.95:1.42,0,id.startsWith('palace13-')?.58:id==='nursery14-r3'?1.40:id==='manor15-ext'?2.20:.27);focusGround.add(h);focusFrame=[v.group.children[0],h];}
   }
  }
- target.copy(v.group.position);target.y=(v.size?.[2]??1)*.39;az=id==='warehouse9-r3'||id==='woodstore10-r3'?-.38:id==='seawall11-inside'?-.66:id==='seawall11-outside'?.63:.37;pol=id==='seawall11-levels'?1.06:1.18;r=Math.max(3.3,...(v.size??[2]).map(x=>x*(id==='signal10-r3'?2.00:2.4)));if(id==='seawall11-inside'||id==='seawall11-outside')r=Math.max(r,5.25);if(id.startsWith('eggnest14-')||id.startsWith('nursery14-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id==='nursery14-cut'){target.y=.73;az=.53;pol=.87;r=7.50;}else if(id.startsWith('eggnest14-')){target.y=.65;az=.25;pol=1.04;r=5.75;}}if(id.startsWith('manor15-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id.endsWith('ext')){target.y=2.88;az=.35;pol=1.27;r=13.3;}else if(id.endsWith('stair')){target.y=2.16;az=-.97;pol=.98;r=11.65;}else{target.x+=.54;target.y=3.0;az=.30;pol=.98;r=10.6;}}if(id.startsWith('chest16-')){focusFrame=[v.group.children[0]];const rack=id.endsWith('rack'),compare=id.endsWith('beforeafter'),trio=id.endsWith('trio');target.y=rack?.75:compare?.21:.205;az=rack?.25:compare?.10:trio?.39:.38;pol=rack?1.17:compare?.77:1.06;r=rack?5.30:compare?4.05:trio?3.32:1.77;}if(id.startsWith('chest17-')){focusFrame=[v.group.children[0]];const rack=id.endsWith('rack'),cmp=id.endsWith('compare'),line=id.endsWith('line'),fx=id.endsWith('effects');target.y=rack?.76:fx?.32:.24;az=rack?.24:cmp?.10:line?.13:.34;pol=rack?1.17:cmp?.77:line?1.08:1.03;r=rack?5.45:cmp?4.44:line?5.68:fx?4.00:1.92;}if(id.startsWith('enc18-')){focusFrame=[v.group.children[0]];const b=id.endsWith('bottle'),w=id.endsWith('water'),c=id.endsWith('compare'),e=id.endsWith('effects');target.y=b?.195:w?.14:c?.18:e?.27:.24;az=b?.14:w?.29:c?.13:.43;pol=b?1.26:w?.90:c?.85:1.14;r=b?1.15:w?3.1:c?3.4:1.80;}if(id.startsWith('water19-')){focusFrame=[v.group.children[0]];const c=id.endsWith('compare'),row=id.endsWith('row'),lv=id.endsWith('level');target.y=.21;az=c?.10:row?.23:lv?.11:.26;pol=c?.86:lv?1.04:row?1.08:1.16;r=c?2.42:row?1.67:lv?1.72:1.14;}if(id.startsWith('raw20-')){focusFrame=[v.group.children[0]];const c=id.endsWith('compare'),row=id.endsWith('row'),q=id.endsWith('exploded');target.y=q?.19:.105;az=c?.10:row?.34:q?.14:.39;pol=c?.83:q?.69:1.03;r=c?2.86:row?2.26:q?1.98:1.20;}if(id.startsWith('rare21-')){focusFrame=[v.group.children[0]];const c=id.endsWith('compare'),row=id.endsWith('row'),q=id.endsWith('shafts');target.y=q?.13:.135;az=c?.10:row?.30:q?.21:.36;pol=c?.80:q?.79:1.06;r=c?1.87:row?1.33:q?1.20:.84;}if(id.startsWith('cuisine22-')){focusFrame=[v.group.children[0]];const f=id.endsWith('feast'),pair=id.endsWith('row'),fx=id.endsWith('fx');target.y=fx?.21:.119;az=f?-.17:pair?.24:.33;pol=f?.86:pair?.95:fx?1.20:.94;r=pair?1.63:f?1.22:fx?1.02:.95;}if(id.startsWith('care23-')){focusFrame=[v.group.children[0]];const p=id.endsWith('row'),c=id.endsWith('cotton'),q=id.endsWith('section');target.y=q?.092:c?.097:.075;az=c?-.74:p?-.39:q?-1.19:.43;pol=q?1.18:c?1.10:.89;r=p?1.03:c?.78:q?.69:.57;}if(id.startsWith('learning24-')){focusFrame=[v.group.children[0]];const row=id.endsWith('row'),book=id.endsWith('book'),ed=id.endsWith('edge');target.y=row?.084:book||ed?.021:.092;az=book?.36:ed?.56:row?.26:.29;pol=book?.46:ed?1.14:row?.95:1.26;r=row?.85:book?.56:ed?.53:.59;}if(focusFrame.length&&portraitFit())fitFrame(focusFrame);
+ target.copy(v.group.position);target.y=(v.size?.[2]??1)*.39;az=id==='warehouse9-r3'||id==='woodstore10-r3'?-.38:id==='seawall11-inside'?-.66:id==='seawall11-outside'?.63:.37;pol=id==='seawall11-levels'?1.06:1.18;r=Math.max(3.3,...(v.size??[2]).map(x=>x*(id==='signal10-r3'?2.00:2.4)));if(id==='seawall11-inside'||id==='seawall11-outside')r=Math.max(r,5.25);if(id.startsWith('eggnest14-')||id.startsWith('nursery14-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id==='nursery14-cut'){target.y=.73;az=.53;pol=.87;r=7.50;}else if(id.startsWith('eggnest14-')){target.y=.65;az=.25;pol=1.04;r=5.75;}}if(id.startsWith('manor15-')){if(!focusFrame.length)focusFrame=[v.group.children[0]];if(id.endsWith('ext')){target.y=2.88;az=.35;pol=1.27;r=13.3;}else if(id.endsWith('stair')){target.y=2.16;az=-.97;pol=.98;r=11.65;}else{target.x+=.54;target.y=3.0;az=.30;pol=.98;r=10.6;}}if(id.startsWith('chest16-')){focusFrame=[v.group.children[0]];const rack=id.endsWith('rack'),compare=id.endsWith('beforeafter'),trio=id.endsWith('trio');target.y=rack?.75:compare?.21:.205;az=rack?.25:compare?.10:trio?.39:.38;pol=rack?1.17:compare?.77:1.06;r=rack?5.30:compare?4.05:trio?3.32:1.77;}if(id.startsWith('chest17-')){focusFrame=[v.group.children[0]];const rack=id.endsWith('rack'),cmp=id.endsWith('compare'),line=id.endsWith('line'),fx=id.endsWith('effects');target.y=rack?.76:fx?.32:.24;az=rack?.24:cmp?.10:line?.13:.34;pol=rack?1.17:cmp?.77:line?1.08:1.03;r=rack?5.45:cmp?4.44:line?5.68:fx?4.00:1.92;}if(id.startsWith('enc18-')){focusFrame=[v.group.children[0]];const b=id.endsWith('bottle'),w=id.endsWith('water'),c=id.endsWith('compare'),e=id.endsWith('effects');target.y=b?.195:w?.14:c?.18:e?.27:.24;az=b?.14:w?.29:c?.13:.43;pol=b?1.26:w?.90:c?.85:1.14;r=b?1.15:w?3.1:c?3.4:1.80;}if(id.startsWith('water19-')){focusFrame=[v.group.children[0]];const c=id.endsWith('compare'),row=id.endsWith('row'),lv=id.endsWith('level');target.y=.21;az=c?.10:row?.23:lv?.11:.26;pol=c?.86:lv?1.04:row?1.08:1.16;r=c?2.42:row?1.67:lv?1.72:1.14;}if(id.startsWith('raw20-')){focusFrame=[v.group.children[0]];const c=id.endsWith('compare'),row=id.endsWith('row'),q=id.endsWith('exploded');target.y=q?.19:.105;az=c?.10:row?.34:q?.14:.39;pol=c?.83:q?.69:1.03;r=c?2.86:row?2.26:q?1.98:1.20;}if(id.startsWith('rare21-')){focusFrame=[v.group.children[0]];const c=id.endsWith('compare'),row=id.endsWith('row'),q=id.endsWith('shafts');target.y=q?.13:.135;az=c?.10:row?.30:q?.21:.36;pol=c?.80:q?.79:1.06;r=c?1.87:row?1.33:q?1.20:.84;}if(id.startsWith('cuisine22-')){focusFrame=[v.group.children[0]];const f=id.endsWith('feast'),pair=id.endsWith('row'),fx=id.endsWith('fx');target.y=fx?.21:.119;az=f?-.17:pair?.24:.33;pol=f?.86:pair?.95:fx?1.20:.94;r=pair?1.63:f?1.22:fx?1.02:.95;}if(id.startsWith('care23-')){focusFrame=[v.group.children[0]];const p=id.endsWith('row'),c=id.endsWith('cotton'),q=id.endsWith('section');target.y=q?.092:c?.097:.075;az=c?-.74:p?-.39:q?-1.19:.43;pol=q?1.18:c?1.10:.89;r=p?1.03:c?.78:q?.69:.57;}if(id.startsWith('learning24-')){focusFrame=[v.group.children[0]];const row=id.endsWith('row'),book=id.endsWith('book'),ed=id.endsWith('edge');target.y=row?.084:book||ed?.021:.092;az=book?.36:ed?.56:row?.26:.29;pol=book?.46:ed?1.14:row?.95:1.26;r=row?.85:book?.56:ed?.53:.59;}if(id.startsWith('mini25-')){focusFrame=[v.group.children[0]];const q=id.endsWith('detail'),cmp=id.endsWith('compare');target.y=q?.045:cmp?.19:.085;az=q?.40:cmp?.15:.24;pol=q?.80:cmp?.98:.88;r=q?.71:cmp?4.20:1.79;}if(focusFrame.length&&portraitFit())fitFrame(focusFrame);
  const a=v.data; const de=document.querySelector('#detail');de.replaceChildren();const b=document.createElement('b');
- b.textContent=a.name+'  |  实测 '+fmt(a.actual)+' m  |  目标 '+fmt(a.target)+'  |  占格 '+a.grid;de.append(b,document.createElement('br'),document.createTextNode(a.note));dirty=true;list();
+ b.textContent=a.name+'  |  实测 '+fmt(a.actual)+' m  |  目标 '+fmt(a.target)+'  |  占格 '+a.grid;de.append(b,document.createElement('br'),document.createTextNode(a.note));if(a.actual){const jump=document.createElement('a');jump.id='asset-deep-link';jump.href='#asset='+encodeURIComponent(id);jump.textContent='此模型直达链接';de.append(document.createTextNode('　'),jump);}dirty=true;list();
 }
 function pick(k){clearFixtureFocus();clearPair();chosen=k;visibleId=null;const a=[...shapes.values()].filter(v=>k==='总览'||v.data.section===k);
  for(const [j,g] of tabs)g.visible=k==='总览'||j===k;
@@ -114,13 +125,31 @@ function pick(k){clearFixtureFocus();clearPair();chosen=k;visibleId=null;const a
  az=.26;pol=.95;dirty=true;list();
  shell.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.group===k));
 }
-function list(){const t=shell.querySelector('#search').value.toLowerCase(),l=shell.querySelector('#asset-list');l.replaceChildren();
- for(const a of records){if(chosen!=='总览'&&a.section!==(chosen==='本批对照'?'新版白模':chosen)||!a.name.toLowerCase().includes(t)&&!a.id.includes(t))continue;
-  const b=document.createElement('button');b.dataset.asset=a.id;b.textContent=a.name;b.classList.toggle('on',a.id===visibleId);
-  const i=document.createElement('em');i.textContent=a.actual?(a.state==='外包盒偏差'?'偏差':''):'缺/待查';b.append(i);b.onclick=()=>focus(a.id);l.append(b);
+function openAsset(raw){
+ const id=reviewedCounterparts.get(raw)??raw,v=shapes.get(id);
+ if(!v)return false;
+ pick(v.data.section);focus(id);
+ return true;
+}
+function openHash(fallback){
+ const raw=new URLSearchParams(location.hash.slice(1)).get('asset');
+ if(raw&&openAsset(raw))return;
+ if(fallback)pick('总览');
+}
+function list(){
+ const t=shell.querySelector('#search').value.trim().toLowerCase(),l=shell.querySelector('#asset-list');l.replaceChildren();
+ for(const a of records){
+  const linked=reviewedCounterparts.get(a.id),related=linked&&shapes.get(linked).data;
+  if(chosen!=='总览'&&a.section!==(chosen==='本批对照'?'新版白模':chosen))continue;
+  if(t&&![a.name,a.id,related?.name,linked].some(k=>k?.toLowerCase().includes(t)))continue;
+  const b=document.createElement('button');b.dataset.asset=a.id;b.textContent=a.name;b.classList.toggle('on',a.id===visibleId||linked===visibleId);
+  const i=document.createElement('em');
+  i.textContent=linked?'原版无独立模型 · 新版可看':a.actual?(a.state==='外包盒偏差'?'偏差':''):'缺/待查';
+  if(linked){b.classList.add('has-counterpart');b.dataset.counterpart=linked;b.title=a.name+'：'+i.textContent;}
+  b.append(i);b.onclick=()=>linked?openAsset(linked):focus(a.id);l.append(b);
  }
 }
-for(const k of ['总览',...groupDefs.map(d=>d[0]).filter(k=>counts[k])]){const b=document.createElement('button');b.textContent=k;b.dataset.group=k;b.onclick=()=>pick(k);shell.querySelector('nav').append(b);}
+for(const k of ['总览',...groupDefs.map(d=>d[0]).filter(k=>counts[k])]){const b=document.createElement('button');b.textContent=k;b.dataset.group=k;b.onclick=()=>pick(k);shell.querySelector('#categories').append(b);}
 function pair(key){
  clearFixtureFocus();clearPair();
  const ids=[key+'-r021',key+'-r3'],v=ids.map(i=>shapes.get(i));if(v.some(x=>!x))return;
@@ -141,50 +170,53 @@ function pair(key){
  de.replaceChildren(st,document.createElement('br'),document.createTextNode(d.note));
 }
 for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照'],['feeder8','投喂台对照'],['petnest8','萌宠小窝对照'],['warehouse9','海岛货仓审片'],['rack9','宝箱架对照'],['woodstore10','一级木仓对照'],['signal10','信号塔对照'],['spring12','灵泉池对照'],['treasure12','聚宝坛对照'],['lagoon13','浅海池对照'],['palace13','水晶宫审片']])if(shapes.has(key+'-r3')){
- const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);const nav=shell.querySelector('nav');if(key==='lagoon13'||key==='palace13')nav.prepend(b);else nav.append(b);
+ const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);const nav=shell.querySelector('#asset-shortcuts');if(key==='lagoon13'||key==='palace13')nav.prepend(b);else nav.append(b);
 }
 for(const [id,name] of [['manor15-balcony','大宅内凹阳台'],['manor15-stair','大宅楼梯剖面'],['manor15-ext','二级海岛家族大宅']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['nursery14-cut','育婴房内部动线'],['nursery14-r3','一级育婴房'],['eggnest14-fit','三蛋槽验装'],['eggnest14-r3','珊瑚育卵巢']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['chest16-rack','基础宝箱上架'],['chest16-beforeafter','基础宝箱新旧'],['chest16-trio','基础三箱并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['chest17-effects','高阶宝箱光效'],['chest17-rack','六阶宝箱上架'],['chest17-compare','高阶宝箱新旧'],['chest17-line','六阶宝箱并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['enc18-effects','黑箱烟缕试样'],['enc18-compare','奇遇道具新旧'],['enc18-water','海面横漂试样'],['enc18-black','诡异黑箱'],['enc18-bottle','漂流瓶内卷轴']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['water19-jade','灵泉玉瓶近看'],['water19-level','桶内水面对照'],['water19-compare','水源道具新旧'],['water19-row','三款水源并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['raw20-exploded','木捆四板拆审'],['raw20-compare','基础建材新旧'],['raw20-row','三款建材并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['rare21-fx','珊瑚露微光'],['rare21-shafts','晶簇五柱六棱'],['rare21-compare','珍稀特产新旧'],['rare21-row','三款珍稀特产并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['cuisine22-fx','滋补汤暖汽'],['cuisine22-soup','灵泉滋补汤'],['cuisine22-feast','极品海鲜宴'],['cuisine22-row','两款料理并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['care23-section','棉布卷层与丝带'],['care23-soup','温热鱼汤碗'],['care23-cotton','柔软棉布卷'],['care23-row','两款育儿物资并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
 for(const [id,name] of [['learning24-edge','画册书脊与页块'],['learning24-boat','巧手木雕'],['learning24-book','启蒙画册'],['learning24-row','启蒙道具并排']])if(shapes.has(id)){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').prepend(b);
 }
-if(shapes.has('palace13-portal')){const b=document.createElement('button');b.textContent='水晶拱门净空';b.onclick=()=>{pick('新版白模');focus('palace13-portal');};shell.querySelector('nav').prepend(b);}
+for(const [id,name] of [['mini25-detail','迷你鱼竿绑绳与浮漂'],['mini25-compare','鱼竿真实尺寸并排'],['mini25-rod','迷你鱼竿']])if(shapes.has(id)){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>openAsset(id);shell.querySelector('#asset-shortcuts').prepend(b);
+}
+if(shapes.has('palace13-portal')){const b=document.createElement('button');b.textContent='水晶拱门净空';b.onclick=()=>{pick('新版白模');focus('palace13-portal');};shell.querySelector('#asset-shortcuts').prepend(b);}
 if(shapes.has('seawall11-levels')){
  for(const [id,name] of [['seawall11-outside','合金外角'],['seawall11-inside','合金内角'],['seawall11-levels','三阶防浪并排']]){
-  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').append(b);
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('#asset-shortcuts').append(b);
  }
 }
-if(shapes.has('rack9-fit')){const b=document.createElement('button');b.textContent='六槽圣匣验装';b.onclick=()=>{pick('新版白模');focus('rack9-fit');};shell.querySelector('nav').append(b);}
+if(shapes.has('rack9-fit')){const b=document.createElement('button');b.textContent='六槽圣匣验装';b.onclick=()=>{pick('新版白模');focus('rack9-fit');};shell.querySelector('#asset-shortcuts').append(b);}
 if(shapes.has('rain-filter-r5')){
- const b=document.createElement('button');b.textContent='蜂窝滤盖';b.onclick=()=>{pick('新版白模');focus('rain-filter-r5');};shell.querySelector('nav').append(b);
+ const b=document.createElement('button');b.textContent='蜂窝滤盖';b.onclick=()=>{pick('新版白模');focus('rain-filter-r5');};shell.querySelector('#asset-shortcuts').append(b);
 }
 shell.querySelector('#search').oninput=list;
 spot.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,shift:e.shiftKey};spot.setPointerCapture(e.pointerId);};
@@ -212,9 +244,9 @@ function fitFrame(objects){
 }
 shell.querySelector('#fit-view').onclick=()=>{if(pairId){const k=pairId;pair(k);fitPair();}else if(visibleId){focus(visibleId);if(focusFrame.length)fitFrame(focusFrame);}else pick(chosen);};
 new ResizeObserver(()=>{const isPortrait=portraitFit();if(comparison&&(isPortrait||portrait))fitPair();else if(focusFrame.length&&(isPortrait||portrait))fitFrame(focusFrame);portrait=isPortrait;dirty=true;}).observe(spot);
-pick('总览');const run=()=>{draw();requestAnimationFrame(run)};run();
+openHash(true);window.addEventListener('hashchange',()=>openHash(true));const run=()=>{draw();requestAnimationFrame(run)};run();
 for(let i=1;i<=8;i++)setTimeout(()=>{dirty=true},i*260);
-window.__G01Review={records,tileStep,focus,pick,pair,state:()=>({shown:chosen,focused:visibleId,focusDistance:r,counts}),bounds:exact,pairedProjection:()=>framingPoints().map(p=>p.project(cam).toArray()),focusProjection:()=>framingPoints(focusFrame).map(p=>p.project(cam).toArray())};
+window.__G01Review={records,reviewedCounterparts:Object.fromEntries(reviewedCounterparts),tileStep,focus,pick,pair,state:()=>({shown:chosen,focused:visibleId,focusDistance:r,counts}),bounds:exact,pairedProjection:()=>framingPoints().map(p=>p.project(cam).toArray()),focusProjection:()=>framingPoints(focusFrame).map(p=>p.project(cam).toArray())};
 }
 window.G01ReviewVillaModel=function(T){
  const colors={stone:0x82939a,deck:0x9c8876,wood:0xa7805e,steel:0x5a6d77,alloy:0xdbe2e0,wall:0xb1bab9,fabric:0x779797};

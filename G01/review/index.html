@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
-  <script src="./learning-props-r24-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./learning-props-r24-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8437,6 +8438,26 @@
         add('learning24-boat','巧手木雕 · 可自立的双帆木船',F,boat,D.models.boat.size,'启蒙道具','实测 16×14×22 cm。船体平底直接落地，不加底座。双帆是有厚度的木片，桅杆落在甲板圆孔内。未定位到独立同款旧模。','比例白模');
         add('learning24-row','启蒙画册与巧手木雕 · 同尺度并排',F,row,null,'比例审片','左是 28 厘米画册，右是 22 厘米高木雕；以真实米制比例摆放。','比例白模');
         add('learning24-edge','启蒙画册 · 硬壳、书脊与页块细看',F,book.clone(true),D.models.book.size,'启蒙道具','低角度查看上、下封壳对纸叠的贴合；蓝书脊为可编辑弧形壳。当前是合册结构，没有翻页交互。','结构审片');
+      }
+
+      if(window.G01MiniRodR25){
+        const D=window.G01MiniRodR25,F='新版白模',rod=G01BatchMakeR3(THREE,'rod',D),d=rod.clone(true),row=new THREE.Group();
+        const selected=new Set(D.detailParts);d.children.slice().forEach(o=>{if(o.isMesh&&!selected.has(o.name))d.remove(o);});
+        const young=rod.clone(true);young.position.set(0,0,.22);row.add(young);
+        const baseline=R.find(a=>a.id==='rod1')?.node;
+        let readout='没有重新缩放；标准竹竿是比例参照，不是旧迷你款。';
+        if(baseline){
+          const old=baseline.clone(true);old.visible=true;old.position.set(0,0,0);old.scale.setScalar(1);old.rotation.set(0,0,0);old.updateMatrixWorld(true);
+          let b=new THREE.Box3().setFromObject(old),extent=b.getSize(new THREE.Vector3());
+          if(extent.y>=extent.x&&extent.y>=extent.z)old.rotation.z=-Math.PI/2;
+          else if(extent.z>=extent.x)old.rotation.y=Math.PI/2;
+          old.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(old);
+          const c=b.getCenter(new THREE.Vector3());old.position.set(-c.x,-b.min.y,-c.z-.26);row.add(old);
+          readout='前排是 1.10 m 新迷你竿，后排是正式版的普通竹竿，均不放大。普通竹竿只作体量参照，不是旧迷你款。';
+        }
+        add('mini25-rod','迷你鱼竿 · 彩绳竹竿与收起的浮漂',F,rod,D.models.rod.size,'启蒙道具','竿长沿中心线是 1.10 m；游戏静态收线姿态。竹节、绑绳、收线木扣、绳线、珠饰与双色浮漂可独立编辑；外包盒不等于竿长。','比例白模');
+        add('mini25-compare','迷你鱼竿 · 与标准竹竿同尺度并排',F,row,null,'比例审片',readout,'比例白模');
+        add('mini25-detail','迷你鱼竿 · 握把绑绳、收线木扣与浮漂',F,d,null,'仅局部审片','仅隔离握把附近的原几何，不重新拉伸。橙白浮漂系回握把，收线状态没有伸出的钩。','结构审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8319,6 +8319,32 @@
         }});
         tilts.add(still,move);
         add('water19-level','淡水桶 · 静水与微晃试样',F,tilts,null,'仅审片','左侧静水，右侧只轻抬一侧水面 9 mm、另一侧低下 9 mm。两种姿态都在真实桶壁内；这不是游戏水量或流体模拟。','比例验装');
+      }
+      if(window.G01SalvageR20){
+        const D=window.G01SalvageR20,F='新版白模',keys=['wood','stone','iron'];
+        const row=new THREE.Group(),compare=new THREE.Group(),exploded=new THREE.Group();
+        const notes=['四块可单独编辑的原木板；两组共四圈实绑麻绳，独立绳结。外盒 0.65×0.28×0.18 m。','保留六块原始灰岩轮廓；五块底石贴地，上石保留支承。实测外盒 0.40×0.32×0.20 m，资产表未规定硬尺寸。','保留真实梯形铸锭：外盒 0.30×0.14×0.10 m，钢灰材料，非把漆边当成倒角。'];
+        for(const [i,k] of keys.entries()){
+          const n=G01BatchMakeR3(THREE,k,D);
+          const nm=new Map(D.models[k].parts.map(p=>[p.n,p.normals]));
+          n.traverse(o=>{if(!o.isMesh)return;if(nm.get(o.name))o.geometry.setAttribute('normal',new THREE.Float32BufferAttribute(nm.get(o.name),3));if(k==='iron'){o.material.metalness=.36;o.material.roughness=.43;}});
+          add('raw20-'+k,D.models[k].title+' · 尺度白模',F,n,D.audit.nominal[k]||null,'基础建材',notes[i],'比例白模');
+          const r=n.clone(true),f=n.clone(true),o=G01Salvage.model(k);
+          r.position.x=(i-1)*.63;row.add(r);
+          f.position.set((i-1)*.63,0,.39);o.position.set((i-1)*.63,0,-.39);compare.add(f,o);
+          if(k==='wood'){
+            let j=0;
+            for(const c of n.children.filter(x=>x.isMesh)){
+              const h=c.clone(true);
+              if(h.name.startsWith('Wood /')){const index=j++,b=h.geometry.boundingBox,c=b.getCenter(new THREE.Vector3());h.position.set(-.235-c.x,.013-b.min.y,(index-1.5)*.173-c.z);}
+              else{h.position.x=.48;}
+              exploded.add(h);
+            }
+          }
+        }
+        add('raw20-row','三款建材 · 同尺度并排',F,row,null,'比例审片','左至右：四板木捆、六块灰岩、梯形铁锭。均按实际原尺寸，不做满屏等大美化。','比例白模');
+        add('raw20-compare','三款建材 · 同款新旧',F,compare,null,'比例审片','前排独立可编辑部件与简材质，后排原游戏材质。木板和铁锭结构合规，直接保留；石堆仅校正底石接地。','原版对照');
+        add('raw20-exploded','漂浮木板捆 · 四板拆分核对',F,exploded,null,'仅拆审','只用于看四块原木板、四个完整绳圈及独立绳结。拆审的间距不是实际捆包尺寸；看正常占地请选三款建材并排。','拆分审片');
       }
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

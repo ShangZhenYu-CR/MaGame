@@ -1,0 +1,156 @@
+"use strict";
+window.G01ReviewStart=function({items,outlineMaterial,tileStep,renderer,data}){
+const T=THREE, scene=new T.Scene(), cam=new T.PerspectiveCamera(43,1,.05,430), target=new T.Vector3(), vec=new T.Vector3(), mat=new T.Matrix4();
+scene.background=new T.Color('#172a36');scene.fog=new T.FogExp2('#172a36',.0038);
+scene.add(new T.HemisphereLight(0xe6f2ff,0x809294,1.05));
+const sun=new T.DirectionalLight(0xffeccb,.78);sun.position.set(9,15,6);scene.add(sun);
+function exact(node,all=false){const b=new T.Box3();node.updateMatrixWorld(true);mat.copy(node.matrixWorld).invert();
+ function visit(o,vis){const ok=vis&&(o===node||o.visible);if(!ok&&!all)return;
+  if(o.isMesh&&o.material!==outlineMaterial&&!o.name.match(/flame|Glow|spark|foam|helper|beam effect|target range|light cone/i)){
+   const p=o.geometry?.attributes.position;if(p)for(let i=0;i<p.count;i++){vec.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).applyMatrix4(mat);if(Number.isFinite(vec.x+vec.y+vec.z))b.expandByPoint(vec);}
+  }for(const c of o.children)visit(c,ok);
+ }visit(node,true);return b;
+}
+function rect(w,h,fill){const g=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:fill}));g.rotation.x=-Math.PI/2;return g;}
+function cube(w,h,d,fill){return new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:fill,roughness:.82}));}
+function human(h,c){const g=new T.Group();
+ const C=(ra,rb,l,x,y,z)=>{const o=new T.Mesh(new T.CylinderGeometry(ra,rb,l,10),new T.MeshStandardMaterial({color:c,roughness:.86}));o.position.set(x*h,y*h,z*h);o.scale.setScalar(h);g.add(o);};
+ const body=new T.Mesh(new T.SphereGeometry(.104,14,10),new T.MeshStandardMaterial({color:c}));body.scale.set(h*.87,h*.72,h*.67);body.position.y=h*.92512;g.add(body);
+ C(.106,.081,.281,0,.67,0);C(.033,.043,.270,-.137,.67,0);C(.033,.043,.270,.137,.67,0);C(.047,.029,.445,-.055,.236,0);C(.047,.029,.445,.055,.236,0);
+ const feet=cube(.212*h,.028*h,.113*h,c);feet.position.y=.014*h;g.add(feet);return g;
+}
+const pl=human(1.8,0xf3aa56);items.unshift({id:'ref180',name:'马楠身高标尺 1.80 m',cat:'角色',node:pl,target:null,grid:'—',note:'仅中性等高标尺，非角色成品；不拿旧占位模型当基准。',status:'审片标尺'});
+function label(text,col='#e3f1f5',wide=3.6){
+ let c=document.createElement('canvas');c.width=704;c.height=106;let q=c.getContext('2d');q.fillStyle='#172631';q.fillRect(0,4,704,98);
+ q.font='600 38px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle=col;q.fillText(text,352,54,670);
+ let t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const s=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(wide,wide*.151,1);s.renderOrder=4;return s;
+}
+function fmt(a){return a?.map(v=>(v<.1?v.toFixed(3):v.toFixed(2))).join(' × ')||'未量／不适用';}
+const groupDefs=[['建筑',-21,0,7,5.4,7.0],['道具',23,1,7,3.35,4.25],['地块',23,-19,4,3.35,4.1],['角色',-16,40,6,4.05,4.5],['新版白模',24,40,4,6.3,7.5]];
+const counts={};const tabs=new Map();for(const [key] of groupDefs){const zone=new T.Group();zone.name=key;scene.add(zone);tabs.set(key,zone);}
+const shapes=new Map(),records=[]; const stage=new T.Group();scene.add(stage);
+for(const a of items){
+ const d=groupDefs.find(d=>d[0]===a.cat);if(!d)continue;const [_,x0,z0,cols,dx,dz]=d,i=counts[a.cat]=(counts[a.cat]??0)+1,j=i-1;
+ const x=x0+(j%cols-(cols-1)/2)*dx, z=z0+Math.floor(j/cols)*dz;
+ const at=new T.Group();at.position.set(x,0,z);tabs.get(a.cat).add(at);
+ const orig=a.node?.visible;if(a.node)a.node.visible=true;const b=a.node?exact(a.node):null;
+ if(a.node)a.node.visible=orig; const ok=b&&!b.isEmpty(),sd=ok?b.getSize(new T.Vector3()):null;
+ let actual=sd?[sd.x,sd.z,sd.y]:null;
+ if(ok){const model=a.node.clone(true);model.position.set(-.5*(b.max.x+b.min.x),-b.min.y,-.5*(b.max.z+b.min.z));model.rotation.set(0,0,0);model.scale.setScalar(1);model.visible=true;
+   // The model root's normal transform is intentionally removed to measure local authored geometry.
+   at.add(model);
+ }
+ const status=a.status, tol=.025;
+ const errors=a.target&&actual?actual.map((v,k)=>v-a.target[k]):null;
+ const state=!ok?'无独立测量':errors?(errors.every(d=>Math.abs(d)<=tol)?'外包盒近似一致':'外包盒偏差'):'另测子项';
+ const shade=status==='审片标尺'?0x746849:state==='外包盒偏差'?0x544751:!ok?0x354150:0x49656b;
+ const base=rect(dx*.88,dz*.67,shade);base.position.y=-.023;at.add(base);
+ if(a.cat==='建筑'||a.cat==='新版白模'){
+  const p=human(1.8,0xf3aa56);p.position.set(-dx*.44,0,dz*.17);at.add(p);
+ }
+ const l=label(a.name,!ok?'#a5b8bc':state==='外包盒偏差'?'#ffc784':'#d6edf2',Math.min(dx*.85,4.25));l.position.set(0,.46,dz*.34);at.add(l);
+ if(!ok){const m=new T.GridHelper(1.35,2,0x718a93,0x52636a);m.position.y=.002;at.add(m);}
+ const obj={id:a.id,name:a.name,section:a.cat,grid:a.grid,target:a.target,actual,diff:errors,state,status,note:a.note};records.push(obj);shapes.set(a.id,{data:obj,group:at,size:actual});
+}
+const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
+const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
+const shell=document.createElement('div');shell.id='g01-review';
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r6 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+document.body.appendChild(shell);
+const s=document.createElement('style');s.textContent=`
+#g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
+#g01-review #top{grid-column:1/3;display:flex;gap:18px;align-items:center;padding:0 18px;background:#12232e}
+#g01-review #top b{font-size:18px}#g01-review #top span{color:#9fbbc2}#g01-review #top a{margin-left:auto;color:#f1bd78}
+#g01-review aside{grid-row:2/4;display:flex;flex-direction:column;min-height:0;padding:12px;background:#1a303d;border-right:1px solid #506d77;gap:10px}
+#g01-review nav{display:flex;flex-wrap:wrap;gap:5px}
+#g01-review button{font:inherit;background:#284755;color:#e4f1f3;border:1px solid #4b7281;border-radius:5px;padding:5px 8px;cursor:pointer;box-shadow:none}
+#g01-review button.on{background:#805636;border-color:#d9a463}
+#g01-review #search{background:#132631;color:#e4f1f3;border:1px solid #53717a;padding:7px 9px;border-radius:5px;min-width:0}
+#g01-review #asset-list{overflow:auto;display:grid;gap:4px;align-content:start;min-height:0}
+#g01-review #asset-list button{text-align:left;width:100%;font-size:12px}
+#g01-review #asset-list button em{font-style:normal;float:right;color:#ffce8b}
+#g01-review #stage{min-width:0;min-height:0;overflow:hidden;position:relative}
+#g01-review canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+#g01-review #detail{padding:10px 16px;color:#d3e7e9;line-height:1.4;background:#12232e;font-size:12px;overflow:auto}
+@media(max-width:760px){#g01-review{grid-template-columns:163px 1fr}#g01-review #top span{display:none}#g01-review #top b{font-size:15px}}
+`;document.head.append(s);
+const spot=shell.querySelector('#stage');spot.append(renderer.domElement);renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+let comparison=null, fixtureFocus=null, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
+function draw(){if(!dirty)return;dirty=false;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
+ renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(target);renderer.render(scene,cam);}
+function clearPair(){if(comparison){scene.remove(comparison);comparison=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
+function clearFixtureFocus(){if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
+function focus(id){clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+)$/.test(id)){
+  fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
+  for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
+ }
+ target.copy(v.group.position);target.y=(v.size?.[2]??1)*.39;az=.37;pol=1.18;r=Math.max(3.3,...(v.size??[2]).map(x=>x*2.4));
+ const a=v.data; const de=document.querySelector('#detail');de.replaceChildren();const b=document.createElement('b');
+ b.textContent=a.name+'  |  实测 '+fmt(a.actual)+' m  |  目标 '+fmt(a.target)+'  |  占格 '+a.grid;de.append(b,document.createElement('br'),document.createTextNode(a.note));dirty=true;list();
+}
+function pick(k){clearFixtureFocus();clearPair();chosen=k;visibleId=null;const a=[...shapes.values()].filter(v=>k==='总览'||v.data.section===k);
+ for(const [j,g] of tabs)g.visible=k==='总览'||j===k;
+ if(a.length){const v=a.map(s=>s.group.position);target.set((Math.min(...v.map(x=>x.x))+Math.max(...v.map(x=>x.x)))/2,.6,(Math.min(...v.map(x=>x.z))+Math.max(...v.map(x=>x.z)))/2);
+ r=k==='总览'?114:k==='建筑'?55:k==='道具'?41:k==='新版白模'?23:k==='角色'?30:23;}
+ az=.26;pol=.95;dirty=true;list();
+ shell.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.group===k));
+}
+function list(){const t=shell.querySelector('#search').value.toLowerCase(),l=shell.querySelector('#asset-list');l.replaceChildren();
+ for(const a of records){if(chosen!=='总览'&&a.section!==(chosen==='本批对照'?'新版白模':chosen)||!a.name.toLowerCase().includes(t)&&!a.id.includes(t))continue;
+  const b=document.createElement('button');b.dataset.asset=a.id;b.textContent=a.name;b.classList.toggle('on',a.id===visibleId);
+  const i=document.createElement('em');i.textContent=a.actual?(a.state==='外包盒偏差'?'偏差':''):'缺/待查';b.append(i);b.onclick=()=>focus(a.id);l.append(b);
+ }
+}
+for(const k of ['总览',...groupDefs.map(d=>d[0]).filter(k=>counts[k])]){const b=document.createElement('button');b.textContent=k;b.dataset.group=k;b.onclick=()=>pick(k);shell.querySelector('nav').append(b);}
+function pair(key){
+ clearFixtureFocus();clearPair();
+ const ids=[key+'-r021',key+'-r3'],v=ids.map(i=>shapes.get(i));if(v.some(x=>!x))return;
+ chosen='本批对照';visibleId=null;stage.visible=false;for(const g of tabs.values())g.visible=false;
+ comparison=new T.Group();comparison.position.set(24,0,44);scene.add(comparison);const floor=rect(20,20,0x354d58);floor.position.y=-.025;comparison.add(floor);const metre=new T.GridHelper(20,20,0x66808b,0x45626f);metre.position.y=-.024;comparison.add(metre);
+ v.forEach((rec,i)=>{
+   const model=rec.group.children[0].clone(true);model.position.add(new T.Vector3(i===0?-2.1:key==='cabin'?2.1:1.5,0,0));comparison.add(model);
+   const marker=label((i===0?'旧  ':'新  ')+fmt(rec.data.actual)+' m',i===0?'#f7ca91':'#d6edf2',2.94);
+   marker.position.set(i===0?-2.1:key==='cabin'?2.1:1.5,.19,key==='cabin'?1.75:1.3);comparison.add(marker);
+   const plinth=rect(2.52,2.1,i===0?0x654d54:0x4c6b6c);plinth.position.set(i===0?-2.1:1.5,-.018,0);comparison.add(plinth);
+ });
+ const h=human(1.80,0xf3aa56);h.position.set(-.36,0,.3);comparison.add(h);
+ const d=v[1].data;target.copy(comparison.position);target.y=d.actual[2]*.43;target.x-=.26;
+ r=['stove','bench','rain','net6','farm6'].includes(key)?10.35:key==='cabin'?13.7:12.0;az=.04;pol=key==='stove'?1.16:1.29;dirty=true;list();
+ shell.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.group===key));
+ const de=document.querySelector('#detail'), st=document.createElement('b');st.textContent=d.name.replace(' · 新白模','')+' ｜ 左旧右新・同一镜头・橙色标尺 1.80 m';
+ de.replaceChildren(st,document.createElement('br'),document.createTextNode(d.note));
+}
+for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照']])if(shapes.has(key+'-r3')){
+ const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);shell.querySelector('nav').append(b);
+}
+if(shapes.has('rain-filter-r5')){
+ const b=document.createElement('button');b.textContent='蜂窝滤盖';b.onclick=()=>{pick('新版白模');focus('rain-filter-r5');};shell.querySelector('nav').append(b);
+}
+shell.querySelector('#search').oninput=list;
+spot.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,shift:e.shiftKey};spot.setPointerCapture(e.pointerId);};
+spot.onpointerup=spot.onpointercancel=()=>{drag=null;};spot.onpointermove=e=>{if(!drag)return;
+ if(drag.shift){target.x-=(e.clientX-drag.x)*r*.0012;target.z+=(e.clientY-drag.y)*r*.0012;}
+ else{az-=(e.clientX-drag.x)*.006;pol=Math.max(.30,Math.min(1.49,pol-(e.clientY-drag.y)*.009));}
+ drag.x=e.clientX;drag.y=e.clientY;dirty=true;};
+spot.addEventListener('wheel',e=>{e.preventDefault();r=Math.min(165,Math.max(1.45,r*Math.exp(e.deltaY*.0012)));dirty=true;},{passive:false});
+new ResizeObserver(()=>{dirty=true;}).observe(spot);
+pick('总览');const run=()=>{draw();requestAnimationFrame(run)};run();
+for(let i=1;i<=8;i++)setTimeout(()=>{dirty=true},i*260);
+window.__G01Review={records,tileStep,focus,pick,pair,state:()=>({shown:chosen,focused:visibleId,focusDistance:r,counts}),bounds:exact};
+}
+window.G01ReviewVillaModel=function(T){
+ const colors={stone:0x82939a,deck:0x9c8876,wood:0xa7805e,steel:0x5a6d77,alloy:0xdbe2e0,wall:0xb1bab9,fabric:0x779797};
+ const g=new T.Group(),mt=Object.fromEntries(Object.entries(colors).map(([a,b])=>[a,new T.MeshStandardMaterial({color:b,roughness:.84})]));
+ for(const [k,c] of [['glass',0x92cfd2],['rail',0xb6e0e5]])mt[k]=new T.MeshStandardMaterial({color:c,transparent:true,opacity:k==='glass'?.24:.30,side:T.DoubleSide,depthWrite:false,roughness:.18});
+ for(const a of window.G01VillaV12.parts){
+  if(a.name==='Sunken base plate')continue;
+  let b;
+  if(a.kind==='box')b=new T.BoxGeometry(...a.dim);
+  else{b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(a.verts.flat(),3));b.setIndex(a.faces.flatMap(([i,j,k,l])=>[i,j,k,i,k,l]));b.computeVertexNormals();}
+  const o=new T.Mesh(b,mt[a.mat]);o.position.fromArray(a.pos);o.rotation.y=a.angle??0;o.rotation.x=a.slope??0;o.name=a.name;if(a.kind==='pane')o.renderOrder=5;
+  // Audit prototype deliberately avoids authored UV unwrap and textures.
+  b.deleteAttribute('uv');g.add(o);
+ }
+ return g;
+};

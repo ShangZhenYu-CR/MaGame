@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G01 中心格与演出示意</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e7f1f4;background:#172a36;font:14px system-ui,'Microsoft YaHei',sans-serif}body{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#12232e}header strong{margin-right:5px}
+button{border:1px solid #52717b;border-radius:5px;min-height:30px;color:#e7f1f4;background:#284755;font:inherit;cursor:pointer;padding:4px 8px}button[aria-pressed=true]{background:#805636;border-color:#c99a65}a{color:#f1bd78}#stage{min-width:0;min-height:0;position:relative;overflow:hidden}canvas{width:100%!important;height:100%!important;display:block;touch-action:none}
+footer{padding:9px 13px;line-height:1.45;background:#12232e}footer span{display:block;color:#acc2cb}#reading{color:#fed090}
+@media(max-width:620px){header{padding:7px;gap:5px}header strong{width:100%}header button{font-size:12px}footer{font-size:12px}}
+</style></head>
+<body><header><strong>中心格与演出示意</strong><button data-asset="spring" aria-pressed="true">灵泉聚灵池</button><button data-asset="treasure" aria-pressed="false">潮汐聚宝坛</button><button data-view="shape" aria-pressed="true">看形体</button><button data-view="grid" aria-pressed="false">只看九格</button><button data-view="fx" aria-pressed="false">演出示意</button><button id="change">切换中心地块</button><button id="fit">适合画面</button><a href="./">全道具审片</a></header>
+<main id="stage" aria-label="中心格三维审片"></main><footer><strong id="reading"></strong><span>每格 1 m；金橙人形是 1.80 m 标尺。中心色格单独看，周围八格都示意为普通陆地。本页不接建造许可、存档或游戏特效。</span></footer>
+<script src="vendor/three.min.js"></script><script src="batch-r3.js"></script><script src="ritual-r12-data.js"></script><script src="center-r12.js"></script></body></html>

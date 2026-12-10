@@ -55,7 +55,7 @@ for(const a of items){
 const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
 const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
 const shell=document.createElement('div');shell.id='g01-review';
-shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r11 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · v1.2r12 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a href="../">返回原试玩</a></div><aside><nav></nav><input id="search" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
 document.body.appendChild(shell);
 const s=document.createElement('style');s.textContent=`
 #g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
@@ -93,10 +93,10 @@ function draw(){if(!dirty)return;dirty=false;const w=spot.clientWidth,h=spot.cli
 function clearPair(){if(comparison){scene.remove(comparison);comparison=null;framed=[];pairId=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
 function clearFixtureFocus(){if(focusGround){scene.remove(focusGround);focusGround=null;focusFrame=[];stage.visible=true;}if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
 function focus(id){clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
- if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels))$/.test(id)){
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3)$/.test(id)){
   fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
   for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
-  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels))$/.test(id)){
+  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3)$/.test(id)){
    stage.visible=false;focusGround=new T.Group();focusGround.position.copy(v.group.position);scene.add(focusGround);
    const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
    const gg=new T.GridHelper(12,12,0x66808b,0x45626f);gg.position.y=-.023;focusGround.add(gg);
@@ -135,17 +135,17 @@ function pair(key){
  });
  const h=human(1.80,0xf3aa56);h.position.set(-.36,0,.3);comparison.add(h);framed.push(h);
  const d=v[1].data;target.copy(comparison.position);target.y=d.actual[2]*.43;target.x-=.26;
- r=['stove','bench','rain','net6','farm6','forge7','alchemy7','feeder8','petnest8'].includes(key)?10.35:key==='cabin'?13.7:key==='warehouse9'?14.9:key==='rack9'?11.5:key==='signal10'?14.5:key==='woodstore10'?12.5:12.0;az=key==='warehouse9'||key==='woodstore10'?-.31:key==='forge7'||key==='alchemy7'?.22:.04;pol=key==='stove'?1.16:1.29;dirty=true;if(portraitFit())fitPair();list();
+ r=['stove','bench','rain','net6','farm6','forge7','alchemy7','feeder8','petnest8'].includes(key)?10.35:key==='cabin'?13.7:key==='warehouse9'?14.9:key==='rack9'?11.5:key==='signal10'?14.5:key==='woodstore10'?12.5:key==='treasure12'?15.3:key==='spring12'?14:12.0;az=key==='warehouse9'||key==='woodstore10'?-.31:key==='forge7'||key==='alchemy7'?.22:.04;pol=key==='stove'?1.16:1.29;dirty=true;if(portraitFit())fitPair();list();
  shell.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.group===key));
  const de=document.querySelector('#detail'), st=document.createElement('b');st.textContent=d.name.replace(' · 新白模','')+((key==='forge7'||key==='warehouse9')?' ｜ 左侧无独立旧模・右侧为新版・标尺 1.80 m':' ｜ 左旧右新・同一镜头・橙色标尺 1.80 m');
  de.replaceChildren(st,document.createElement('br'),document.createTextNode(d.note));
 }
-for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照'],['feeder8','投喂台对照'],['petnest8','萌宠小窝对照'],['warehouse9','海岛货仓审片'],['rack9','宝箱架对照'],['woodstore10','一级木仓对照'],['signal10','信号塔对照']])if(shapes.has(key+'-r3')){
- const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);const nav=shell.querySelector('nav');nav.append(b);
+for(const [key,name] of [['stove','石灶台对照'],['lighthouse','灯塔对照'],['shed','草棚对照'],['cabin','木屋对照'],['bench','木工台对照'],['rain','雨水槽对照'],['net6','捞网对照'],['farm6','种植箱对照'],['forge7','锻造炉审片'],['alchemy7','炼制工坊对照'],['feeder8','投喂台对照'],['petnest8','萌宠小窝对照'],['warehouse9','海岛货仓审片'],['rack9','宝箱架对照'],['woodstore10','一级木仓对照'],['signal10','信号塔对照'],['spring12','灵泉池对照'],['treasure12','聚宝坛对照']])if(shapes.has(key+'-r3')){
+ const b=document.createElement('button');b.textContent=name;b.dataset.group=key;b.onclick=()=>pair(key);const nav=shell.querySelector('nav');if(key==='spring12'||key==='treasure12')nav.prepend(b);else nav.append(b);
 }
 if(shapes.has('seawall11-levels')){
  for(const [id,name] of [['seawall11-outside','合金外角'],['seawall11-inside','合金内角'],['seawall11-levels','三阶防浪并排']]){
-  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').prepend(b);
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pick('新版白模');focus(id);};shell.querySelector('nav').append(b);
  }
 }
 if(shapes.has('rack9-fit')){const b=document.createElement('button');b.textContent='六槽圣匣验装';b.onclick=()=>{pick('新版白模');focus('rack9-fit');};shell.querySelector('nav').append(b);}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8101,6 +8101,16 @@
           ['outside','seawall11-outside','Lv.3 合金外角 · 1 m 网格验装','从海侧看为外角，连续折角且没有内藏重复端面。']
         ])add(id,name,F,build(k),D.models[k].size,'1×1·靠边',notes+' 仅静态审片，未实现游戏自动拼接。','比例白模');
         add('seawall11-levels','防浪设施 · 三级同尺度并排',F,levels,null,'1 m 网格','从左到右为原木 0.90 m、阶梯石 1.05 m、合金 1.25 m。旧版为整圈围栏，不能作为单段旧模。','比例验装');
+      }
+      if(window.G01RitualR12){
+        const D=window.G01RitualR12,F='新版白模';
+        const spring=R.find(r=>r.id==='spirit_pool'), treasure=R.find(r=>r.id==='treasure_altar');
+        add('spring12-r021','灵泉聚灵池 · 原版','新版白模',spring.node,null,'旧单格','原版单格暂用件；不代替中心格说明。','原版对照');
+        add('spring12-r3','灵泉聚灵池 · 新白模',F,G01BatchMakeR3(THREE,'spring',D),D.models.spring.size,'3×3','八角池内净 2.25 m、池壁 0.55 m，四道石槽。按本版量法，水面 0.35 m、球底离水 1.40 m、球径 0.45 m。','比例白模');
+        add('treasure12-r021','潮汐聚宝坛 · 原版','新版白模',treasure.node,null,'旧单格','原版祭坛仅作参照，不代替新三层规格。','原版对照');
+        const q=G01BatchMakeR3(THREE,'treasure',D);
+        q.traverse(o=>{if(o.isMesh&&o.name.startsWith('Artifact / true conch aperture'))o.material.side=THREE.DoubleSide;});
+        add('treasure12-r3','潮汐聚宝坛 · 新白模',F,q,D.models.treasure.size,'3×3','三层阶座，青铜星盘直径 2.10 m、高 0.90 m；海螺最大径 1.10 m。漩涡和符文另在「中心格审片」演示，不计实体。','比例白模');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

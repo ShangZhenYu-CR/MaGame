@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
-  <script src="./nursery-supplies-r23-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./nursery-supplies-r23-data.js"></script>
+  <script src="./learning-props-r24-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8427,6 +8428,15 @@
         add('care23-soup','温热鱼汤碗 · 圆陶碗、金黄汤面、木勺',F,warm,D.models.warm.size,'产后与育儿物资','陶碗 Ø22×14 cm，汤体与陶壁分开。木勺承在碗沿，含勺约 26×22×16.2 cm。不以灵泉汤罐充当旧模。','比例白模');
         add('care23-row','柔软棉布卷与温热鱼汤碗 · 同尺度并排',F,row,null,'比例审片','左侧是 42 cm 长棉卷，右侧是 22 cm 直径汤碗，均按实际米制比例。','比例白模');
         add('care23-section','柔软棉布卷 · 端面与丝带结细看',F,roll.clone(true),D.models.roll.size,'产后与育儿物资','近看布从里向外连续卷绕，轴向布边有自然起伏。蓝带、系结、双环与两段尾带单独可编辑。','结构审片');
+      }
+
+      if(window.G01LearningR24){
+        const D=window.G01LearningR24,F='新版白模',book=G01BatchMakeR3(THREE,'book',D),boat=G01BatchMakeR3(THREE,'boat',D),row=new THREE.Group();
+        const a=book.clone(true),b=boat.clone(true);a.position.x=-.132;b.position.x=.170;row.add(a,b);
+        add('learning24-book','启蒙画册 · 章鱼与浪花封面',F,book,D.models.book.size,'启蒙道具','实测 28×22×4 cm。封面是平贴色块、不是 UV 贴图；深蓝书脊、两片硬壳、八叠纸页都可独立编辑。未定位到独立同款旧模。','比例白模');
+        add('learning24-boat','巧手木雕 · 可自立的双帆木船',F,boat,D.models.boat.size,'启蒙道具','实测 16×14×22 cm。船体平底直接落地，不加底座。双帆是有厚度的木片，桅杆落在甲板圆孔内。未定位到独立同款旧模。','比例白模');
+        add('learning24-row','启蒙画册与巧手木雕 · 同尺度并排',F,row,null,'比例审片','左是 28 厘米画册，右是 22 厘米高木雕；以真实米制比例摆放。','比例白模');
+        add('learning24-edge','启蒙画册 · 硬壳、书脊与页块细看',F,book.clone(true),D.models.book.size,'启蒙道具','低角度查看上、下封壳对纸叠的贴合；蓝书脊为可编辑弧形壳。当前是合册结构，没有翻页交互。','结构审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8111,6 +8111,22 @@
         const q=G01BatchMakeR3(THREE,'treasure',D);
         q.traverse(o=>{if(o.isMesh&&o.name.startsWith('Artifact / true conch aperture'))o.material.side=THREE.DoubleSide;});
         add('treasure12-r3','潮汐聚宝坛 · 新白模',F,q,D.models.treasure.size,'3×3','三层阶座，青铜星盘直径 2.10 m、高 0.90 m；海螺最大径 1.10 m。漩涡和符文另在「中心格审片」演示，不计实体。','比例白模');
+      }
+      if(window.G01HabitatR13){
+        const D=window.G01HabitatR13,F='新版白模';
+        const oldPool=R.find(r=>r.id==='pool1');
+        const pool=G01BatchMakeR3(THREE,'lagoon',D), palace=G01BatchMakeR3(THREE,'palace',D);
+        palace.traverse(o=>{if(o.isMesh&&o.name.startsWith('Crystal /')){o.material.roughness=.20;o.material.side=THREE.FrontSide;o.material.depthWrite=true;}});
+        add('lagoon13-r021','浅海栖息池 · 原版通用池',F,oldPool.node,null,'原版','旧水面原尺寸与新池不同。','原版对照');
+        add('lagoon13-r3','Lv.1 浅海栖息池 · 新白模',F,pool,D.models.lagoon.size,'3×3','贝壳圆石池壁高 0.40 m。实测水面内径 2.35 m，0.60×1.20 m 海草垫独立置于角落抬高平台，板下至水面净 0.23 m。','比例白模');
+        add('lagoon13-mat','浅海池 · 单独海草垫',F,G01BatchMakeR3(THREE,'matModule',D),[.60,1.20,.052],'可拆部件','.60×1.20 m 原尺寸可移除软垫。','比例白模');
+        add('palace13-r021','珊瑚水晶宫 · 旧版无独立模型',F,null,null,'—','旧版未定位独立三级宫，不用一级池充当旧模。','无独立旧模');
+        add('palace13-r3','Lv.3 珊瑚水晶宫 · 新白模',F,palace,D.models.palace.size,'4×4','水面内净 3.16 m；以 0.40 m 入口面为基准，水晶拱门净宽 1.80 m、净高 2.60 m。后置珍珠吊灯不伸进门洞；未测试角色通行。','比例白模');
+        const cut=palace.clone(true);cut.traverse(o=>{if(o.isMesh){if(/^(Coral roof|Pearl lantern) \/|^Rear reef/.test(o.name))o.visible=false;}});
+        const points=[];for(const y of [.40,3.00])for(const x of [-.90,.90])points.push(new THREE.Vector3(x,y,1.755));
+        const g=new THREE.BufferGeometry().setFromPoints([points[0],points[1],points[1],points[3],points[3],points[2],points[2],points[0]]);
+        cut.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffca82})));
+        add('palace13-portal','珊瑚水晶宫 · 门洞量尺',F,cut,null,'1 m 网格','剖开珊瑚冠顶，仅画出 1.80×2.60 m 净门洞。金线是审片量框，不是游戏碰撞体。','净空检查');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

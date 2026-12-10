@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8085,6 +8085,22 @@
         add('woodstore10-r3','Lv.1 一级木板仓库 · 新白模',F,wh,D.models.shed.size,'2×2','单扇门内开。净入口 1.00 × 2.10 m，两侧实墙各 0.425 m。区别于三级大货仓，不带大型吊钩或双门。','比例白模');
         add('signal10-r021','交易信号塔 · 原旗杆',F,oldSignal.node,null,'旧固定点','原游戏旗塔，按实测尺寸陈列。','原版对照');
         add('signal10-r3','交易信号塔 / 漂流邮筒 · 新白模',F,tower,D.models.mast.size,'1×1','亮蓝邮筒底 1.10 m、0.45 × 0.35 × 0.50 m；瓶篮底 1.10 m、篮口 1.34 m。风向标与海蓝球为静态审片，不代表交易或闪烁逻辑已接入。','比例白模');
+      }
+      if(window.G01BreakwaterR11){
+        const D=window.G01BreakwaterR11,F='新版白模', build=k=>G01BatchMakeR3(THREE,k,D);
+        const levels=new THREE.Group();
+        for(const [i,k] of ['timber','stone','alloy'].entries()){
+          const n=build(k);n.position.x=(i-1)*1.75;levels.add(n);
+          const mark=new THREE.GridHelper(1.00,1,0x66808b,0x4a6773);mark.position.set(n.position.x,.004,0);levels.add(mark);
+        }
+        for(const [k,id,name,notes] of [
+          ['timber','seawall11-wood','Lv.1 原木防浪段 · 新白模','单段宽 1.00 m、深 0.32 m、高 0.90 m；Ø0.14 m 原木桩。'],
+          ['stone','seawall11-stone','Lv.2 阶梯石防浪段 · 新白模','单段宽 1.00 m、高 1.05 m。深 0.40 m 沿用设施基准，原表没有单列二级深度。'],
+          ['alloy','seawall11-alloy','Lv.3 合金导流直段 · 新白模','单段宽 1.00 m、深 0.42 m、高 1.25 m；弧形导流面与嵌入蓝条。'],
+          ['inside','seawall11-inside','Lv.3 合金内角 · 1 m 网格验装','从海侧看为内角，基座、板面和蓝条沿同一转角截面连续。'],
+          ['outside','seawall11-outside','Lv.3 合金外角 · 1 m 网格验装','从海侧看为外角，连续折角且没有内藏重复端面。']
+        ])add(id,name,F,build(k),D.models[k].size,'1×1·靠边',notes+' 仅静态审片，未实现游戏自动拼接。','比例白模');
+        add('seawall11-levels','防浪设施 · 三级同尺度并排',F,levels,null,'1 m 网格','从左到右为原木 0.90 m、阶梯石 1.05 m、合金 1.25 m。旧版为整圈围栏，不能作为单段旧模。','比例验装');
       }
       window.G01ReviewStart({items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});
 

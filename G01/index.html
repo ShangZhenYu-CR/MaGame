@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212a"></script>
+  <script src="assets-live/runtime.js?v=20261212b"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -642,6 +642,8 @@
       pointer-events: auto;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
+
+    #place-mode-banner #btn-island-online-cast { flex: 0 0 auto; white-space: nowrap; }
 
     #place-mode-banner.active {
       display: inline-flex;
@@ -1427,6 +1429,10 @@
     .top-left { max-height: calc(100vh - 28px); overflow-y: auto; pointer-events: auto; scrollbar-width: thin; }
     .top-left > * { flex-shrink: 0; }
     @media (max-width: 760px) { .top-left { max-height: calc(100vh - 100px); } }
+    @media (max-width: 760px) {
+      body.fishing-action .top-left,
+      body.fishing-action .scene-marker { opacity: 0; pointer-events: none; }
+    }
     .top-center .durability-wrap strong { color: #173f40 !important; }
     .top-left .widget-card [style*="color:"], .top-left .widget-card [style*="color: "] { color: #36776b !important; }
     .top-left .evo-bar, .top-left .crit-pip, .top-center .mini-bar { background: #d2e8da; }
@@ -1452,6 +1458,7 @@
     <span id="place-mode-text">🗺️ 拼装模式：点击海面发光方格放置地块</span>
     <button type="button" class="btn-sm cyan" id="btn-rotate-building" style="display:none;flex:0 0 auto;padding:4px 10px;">旋转建筑</button>
     <button type="button" class="btn-sm cyan" id="btn-quick-place" style="flex:0 0 auto;padding:4px 10px;">一键外扩</button>
+    <button type="button" class="btn-sm cyan" id="btn-island-online-cast" hidden>🎣 提竿</button>
     <button type="button" class="btn-sm danger" id="btn-cancel-place" style="flex:0 0 auto;padding:4px 10px;">退出</button>
   </div>
 
@@ -4437,6 +4444,15 @@
         return game.weatherForecast;
       }
       let rodCastAnim = 0;
+      let fishingFocusUntil = 0;
+      let fishingFocusShown = false;
+      function showFishingAction() {
+        fishingFocusUntil = performance.now() + 4200;
+        if (!fishingFocusShown) {
+          document.body.classList.add('fishing-action');
+          fishingFocusShown = true;
+        }
+      }
 
       // Active Boss Invasion runtime state
       const bossState = {
@@ -5695,7 +5711,7 @@
           game.specialBuildings[pending.id] = { gx, gz, level: pending.level, rotated: placingBuildingRotation };
           game.buildingCondition[`special:${pending.id}`] = 100;
           pending.commit();
-          liveArt.queueHumanAction('Anim_MN_Craft_Build');
+          liveArt.queueHumanAction(mananRig.root, 'Anim_MN_Craft_Build');
           pendingSpecialBuilding = null;
           pendingManagedBuilding = null;
           placingBuildingId = null;
@@ -5733,7 +5749,7 @@
         ghostSlotMeshes.length = 0;
         document.getElementById('place-mode-banner').classList.remove('active');
         rebuildPlacedBuildings3D();
-        liveArt.queueHumanAction('Anim_MN_Craft_Build');
+        liveArt.queueHumanAction(mananRig.root, 'Anim_MN_Craft_Build');
         sfx.crit();
         const wp = gridToWorld(gx, gz);
         const meta = GRID_BUILDINGS[bId];
@@ -6844,7 +6860,8 @@
         });
         game.resources.crates = getTotalChests();
         rodCastAnim = 1.0;
-        if (!isAuto) liveArt.queueFish(useCrit || unlocking);
+        if (!isMananSleeping()) liveArt.queueFish(mananRig.root, useCrit || unlocking, !!isAuto);
+        if (!isAuto) showFishingAction();
         const bobberPos = bobberGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0));
         if (!game.mermaidUnlocked) {
           game.fishingCasts += 1;
@@ -7195,7 +7212,7 @@
           spawnParticles(cPos, 12, 'splash');
           spawnFloatText(cPos, `${effTier.icon} ${rewards.join(' ')}`, '#ffffff');
         }
-        liveArt.queueHumanAction('Anim_CMN_Act_OpenChest');
+        liveArt.queueHumanAction(mananRig.root, 'Anim_CMN_Act_OpenChest');
         saveGame();
         updateHUD();
       }
@@ -11444,6 +11461,8 @@
         onlineVisitedFamily = null;
         document.getElementById('online-visited-family').style.display = 'none';
         onlineIslandViewing = false;
+        liveArt.resetFishing(onlineMananRig.root);
+        document.getElementById('btn-island-online-cast').hidden = true;
         document.body.classList.remove('online-island-view');
         onlineIslandGroup.visible = false;
         onlineCompanionGroup.visible = false;
@@ -11529,6 +11548,7 @@
         const name = building && (GRID_BUILDINGS[building.building_type]?.name || onlinePlacement.name);
         document.getElementById('place-mode-text').textContent = onlineVisitedFamily ? `🏠 正在拜访 ${onlineVisitedFamily.nickname} 的岛屿 · 退出返回` : tileType && onlinePlacement ? `🌐 拼装【${TILE_TYPES[tileType].name}】：${slots.length ? '点击海面上的发光位置' : '没有可扩建的位置'}` : !building ? '🌐 联机岛屿 · 点击退出返回单机岛屿' : slots.length ? `🌐 ${onlinePlacement.moving ? '移动' : '摆放'}【${name}】${layout.width}×${layout.depth}：点击联机岛屿上的发光地块` : `🌐 【${name}】没有合适位置，请旋转或扩建联机岛屿`;
         document.getElementById('place-mode-banner').classList.add('active');
+        document.getElementById('btn-island-online-cast').hidden = !!(onlineVisitedFamily || onlinePlacement);
         document.getElementById('btn-quick-place').style.display = 'none';
         document.getElementById('btn-rotate-building').style.display = !layout || layout.width === layout.depth ? 'none' : '';
         const geo = new THREE.BoxGeometry(1.56, 0.22, 1.56);
@@ -12661,6 +12681,7 @@
         const waterHelper = !waterResting || !sleeping || ((unlocked && snapshot.expedition.return_at === null && !snapshot.assisting && snapshot.player.mermaid_stage >= 3 && snapshot.mermaid.form === 'island' && !snapshot.mermaid.dragon_ritual_ms) || snapshot.offspring.some((child) => !child.away && child.stage >= 3 && child.form === 'island' && !child.ritual_ms)) || snapshot.children.some((child) => (child.stage === 2 || (child.stage >= 3 && child.role === 'water')) && !waterAway.includes(child.child_id));
         document.getElementById('online-water-status').textContent = `🌐 联机净水器 Lv.${progress.purifier_level} · ${Math.floor(progress.purifier_stored)}/${snapshot.purifierCapacity} · 库存💧${inventory.water || 0}${progress.auto_water && !waterHelper ? ' · 自动收水暂歇：无人搬运' : ''}`;
         document.getElementById('btn-online-cast').disabled = onlineTradeBusy || sleeping || progress.manan_stamina < onlineMananActionCost(snapshot, snapshot.family.manan_outfit === 'jacket' ? 3.4 : 4);
+        document.getElementById('btn-island-online-cast').disabled = document.getElementById('btn-online-cast').disabled;
         document.getElementById('btn-online-cast-bait').textContent = `🌐 鱼饵垂钓（额外海鱼 +1 · 库存 ${inventory.bait_basic || 0}）`;
         document.getElementById('btn-online-cast-bait').disabled = document.getElementById('btn-online-cast').disabled || (inventory.bait_basic || 0) < 1;
         document.getElementById('btn-online-crit-cast').disabled = onlineTradeBusy || sleeping || !unlocked || charges < 1 || progress.manan_stamina < onlineMananActionCost(snapshot, snapshot.family.manan_outfit === 'jacket' ? 3.4 : 4);
@@ -12802,6 +12823,15 @@
             showToast('🌐 淡水品质跃迁，获得灵泉 ×1！', 'gold');
           } else if (result.event && ['cast', 'collectWater'].includes(result.event.type)) {
             const rewards = Object.entries(result.event.rewards).map(([item, qty]) => `${ITEM_META[item].icon}${qty}`).join(' ');
+            if (result.event.type === 'cast' && !onlineVisitedFamily && onlineSession === session && session.snapshot) {
+              if (!onlineIslandViewing && !placingTileType && !placingBuildingId) {
+                onlinePlacement = null;
+                showOnlinePlacement();
+                setPanelTab('overview');
+              }
+              if (onlineIslandViewing) liveArt.queueFish(onlineMananRig.root, !!(result.event.usedCrit || result.event.mermaidUnlocked));
+              showFishingAction();
+            }
             const quantityMultiplier = result.event.type === 'collectWater' ? result.event.multiplier : result.event.quantityMultiplier;
             showToast(`🌐 ${result.event.mermaidUnlocked ? '钓起联机人鱼！ · ' : ''}${result.event.companionUnlocked ? '赤焰战姬加入编队！ · ' : ''}${result.event.usedCrit ? `数量暴击 ×${quantityMultiplier} · ` : ''}获得 ${rewards}`, 'gold');
           } else if (result.event && result.event.type === 'automation') {
@@ -13096,6 +13126,9 @@
         }
       });
       document.getElementById('btn-online-crit-art').addEventListener('click', () => onlineTradeCommand('/api/game/crit-art', {}));
+      document.getElementById('btn-island-online-cast').addEventListener('click', () => {
+        if (onlineIslandViewing && !onlineVisitedFamily && !onlinePlacement) onlineTradeCommand('/api/game/cast', { useCrit: false });
+      });
       document.getElementById('btn-online-cast').addEventListener('click', () => onlineTradeCommand('/api/game/cast', { useCrit: false }));
       document.getElementById('btn-online-cast-bait').addEventListener('click', () => onlineTradeCommand('/api/game/cast', { useBait: true }));
       document.getElementById('btn-online-crit-cast').addEventListener('click', () => onlineTradeCommand('/api/game/cast', { useCrit: true }));
@@ -15511,7 +15544,8 @@
       document.getElementById('btn-claim-encounter').addEventListener('click', claimSeaEncounter);
       document.getElementById('btn-spawn-encounter').addEventListener('click', () => spawnSeaEncounter());
       document.getElementById('btn-reset-save').addEventListener('click', () => {
-        liveArt.resetFishing();
+        liveArt.resetFishing(mananRig.root);
+        liveArt.resetFishing(onlineMananRig.root);
         try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
         game = createDefaultState();
         Object.assign(seaEncounter, { active: false, kind: 'bottle', x: 4.2, z: 4.2, timer: 26 });
@@ -15959,14 +15993,33 @@
         bobberGroup.position.set(bobberX, bobberY + 0.02, bobberZ);
         bobberGroup.rotation.z = Math.sin(elapsed * 2.8) * 0.14;
         const familyArt = ensureFamily();
-        const mainArt = liveArt.actor(mananRig.root,'manan',familyArt.mananOutfit,1.8,'Anim_CMN_Idle_Normal',dt,{external:true});
-        const newTip = liveArt.getFish(mananRig.root,mainArt,dt,game.heroes?.rodTier||0,isMananSleeping());
-        rodGroup.visible = newTip===null && !isMananSleeping() && !onlineIslandViewing;
-        fishingLine.visible = newTip!==false && !isMananSleeping() && !onlineIslandViewing;
+        const fishingOnline = onlineIslandViewing && !onlineVisitedFamily;
+        const fishingRoot = onlineIslandViewing ? onlineMananRig.root : mananRig.root;
+        const onlineSnapshot = fishingOnline ? onlineSession?.snapshot : null;
+        const fishingAsleep = onlineIslandViewing
+          ? !!onlineSnapshot && onlineSnapshot.family.sleep_until > onlineSnapshot.serverUtcMs
+          : isMananSleeping();
+        const mainArt = liveArt.actor(fishingRoot,'manan',
+          (onlineIslandViewing ? (onlineVisitedFamily?.scene || onlineSnapshot)?.family?.manan_outfit : familyArt.mananOutfit),
+          1.8, fishingAsleep?'Anim_CMN_Act_SleepLie':'Anim_CMN_Idle_Normal',dt,
+          {external: !onlineIslandViewing || fishingOnline});
+        liveArt.hideFishing(onlineIslandViewing ? mananRig.root : onlineMananRig.root);
+        if(onlineIslandViewing && !fishingOnline)liveArt.hideFishing(onlineMananRig.root);
+        const newTip = (onlineIslandViewing && !fishingOnline) ? false
+          : liveArt.getFish(fishingRoot,mainArt,dt,
+            fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
+            fishingAsleep);
+        rodGroup.visible = newTip===null && !fishingAsleep && !onlineIslandViewing;
+        fishingLine.visible = !fishingAsleep && (onlineIslandViewing ? !!newTip : newTip!==false);
         bobberGroup.visible = fishingLine.visible;
         const rodTipWorld = newTip || rodGroup.localToWorld(new THREE.Vector3(0.1, 1.38, 1.98));
+        if (fishingFocusShown && performance.now() >= fishingFocusUntil
+            && !/^Anim_MN_Fish_(Cast|Pull|CritCatch)$/.test(mainArt?.mesh?.userData.g01Clip || '')) {
+          document.body.classList.remove('fishing-action');
+          fishingFocusShown = false;
+        }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,online:fishingOnline,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes, companion:mermaidRoot, family:jianglingRig.root,
             children:children3DGroup, pets:[petTurtleGroup,petOctoGroup,scoutArt]});
@@ -16312,8 +16365,6 @@
         }else {
           scoutArt.visible=false;
           const displayed=onlineVisitedFamily ? onlineVisitedFamily.scene : onlineSession.snapshot;
-          liveArt.actor(onlineMananRig.root,'manan',displayed.family.manan_outfit,1.8,
-            displayed.family.sleep_until>displayed.serverUtcMs?'Anim_CMN_Act_SleepLie':'Anim_CMN_Idle_Normal',dt);
           liveArt.actor(onlineJianglingRig.root,'jiangling',displayed.family.jiangling_outfit,1.67,'Anim_CMN_Move_Walk',dt);
           onlineChildrenVisuals.forEach(({mesh,stage})=>presentChild(mesh,stage,dt));
         }

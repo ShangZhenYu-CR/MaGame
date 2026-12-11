@@ -121,7 +121,7 @@
     }
     requestedProps.set(group,{id});
     const last = props.get(group);
-    if (last?.id === id) {
+    if (last && last.id === id) {
       // Original game callbacks can turn old tiers/parts back on.
       last.hidden.forEach(o => { o.visible = false; });
       return last.mesh;
@@ -205,6 +205,7 @@
         loader.load(path+'?v='+BLUEPRINT,resolve,undefined,reject);
       });
       assets.set(path,pending);
+      pending.catch(()=>{if(assets.get(path)===pending)assets.delete(path);});
     }
     return assets.get(path);
   };
@@ -320,51 +321,75 @@
     if(!a)return;
     if(a.mesh){a.slot.visible=false;a.legacy.forEach(o=>{o.visible=true;});}
   }
-  let stagedFishing=null, rodRig=null, pending=null, phase='wait', requests=false, played=false;
+  const fishingByRoot = new WeakMap();
+  let stagedFishing=null, fishingRequest=null, retryFishingAt=0;
+  function fishingState(root) {
+    let f=fishingByRoot.get(root);
+    if(!f){f={rodRig:null,pending:null,phase:'wait',played:false,special:null,specialAction:null};fishingByRoot.set(root,f);}
+    return f;
+  }
+  function preloadFishing(){
+    if(!enabled || stagedFishing || fishingRequest || Date.now()<retryFishingAt)return;
+    fishingRequest=Promise.all(fishing.map(p=>load(P+p))).then(all=>{stagedFishing=all;})
+      .catch(()=>{retryFishingAt=Date.now()+5000;}).finally(()=>{fishingRequest=null;});
+  }
+  function hideFishing(root){
+    const f=fishingByRoot.get(root);
+    if(f?.rodRig)f.rodRig.slot.visible=false;
+  }
   const tip=new T.Vector3(), grip=new T.Vector3(), wrist=new T.Vector3(), rodAxis=new T.Vector3(0,1,0);
   const fishHand = a => a.mesh.getObjectByName('mixamorigRightHand') || a.mesh.getObjectByName('mixamorig:RightHand');
-  let special=null, specialAction=null;
-  function queueFish(critical) { special=null; pending=critical?'crit':'cast'; }
-  function queueHumanAction(clipName) { pending=null; special=clipName; specialAction=null; }
-  function resetFishing(){pending=null;special=null;phase='wait';played=false;}
+  function queueFish(root, critical, automatic=false) {
+    const f=fishingState(root);
+    if(automatic && (f.special || f.pending || f.phase!=='wait'))return;
+    f.special=null; f.pending=critical?'crit':'cast';
+    preloadFishing();
+  }
+  function queueHumanAction(root, clipName) {
+    const f=fishingState(root);
+    f.pending=null; f.special=clipName; f.specialAction=null;
+  }
+  function resetFishing(root){
+    const f=fishingState(root);
+    hideFishing(root);
+    Object.assign(f,{pending:null,special:null,specialAction:null,phase:'wait',played:false});
+  }
   function getFish(root, actorState, dt, tier, sleep) {
+    preloadFishing();
     if(!actorState) return null;
-    const a=actorState;
+    const a=actorState, f=fishingState(root);
+    let rodRig=f.rodRig;
     a.slot.visible=true;
-    if(!requests){
-      requests=true;
-      const files=[...fishing];
-      Promise.all(files.map(p=>load(P+p))).then(all=>{stagedFishing=all;}).catch(()=>{});
-    }
     if(sleep){
       if(rodRig)rodRig.slot.visible=false;
+      f.pending=null; f.phase='wait'; f.played=false;
       const clip=a.clips.get('Anim_CMN_Act_SleepLie');
       play(a,clip,true); a.mixer.update(dt); return null;
     }
-    if(special){
+    if(f.special){
       if(rodRig)rodRig.slot.visible=false;
-      const clip=a.clips.get(special);
+      const clip=a.clips.get(f.special);
       if(clip && clip.tracks.length){
-        if(!specialAction||!a.mixer.existingAction(clip))specialAction=play(a,clip,false,0);
+        if(!f.specialAction||!a.mixer.existingAction(clip))f.specialAction=play(a,clip,false,0);
         a.mixer.update(dt);
-        if(specialAction.time>=specialAction.getClip().duration-.005){special=null;phase='wait';played=false;}
+        if(f.specialAction.time>=f.specialAction.getClip().duration-.005){f.special=null;f.phase='wait';f.played=false;}
         return false;
       }
-      special=null;
+      f.special=null;
     }
     if(!stagedFishing){
       play(a,a.clips.get('Anim_CMN_Idle_Normal'),true); a.mixer.update(dt); return null;
     }
     if(!rodRig){
       const slot=new T.Group(); slot.name='G01FishingProp'; (fishHand(a)||a.slot).add(slot);
-      rodRig={slot, tier:-1, normal:null, instance:null, clips:new Map()};
+      f.rodRig=rodRig={slot, tier:-1, normal:null, instance:null, clips:new Map()};
     } else if(rodRig.slot.parent!==(fishHand(a)||a.slot)) (fishHand(a)||a.slot).add(rodRig.slot);
     rodRig.slot.visible=true;
-    if(pending){phase=pending;pending=null;played=false;}
-    const n={cast:0,wait:1,pull:2,crit:3}[phase];
+    if(f.pending){f.phase=f.pending;f.pending=null;f.played=false;}
+    const n={cast:0,wait:1,pull:2,crit:3}[f.phase];
     const g=stagedFishing[n];
-    if(!played || rodRig.g!==g || rodRig.actor!==a.mesh){
-      played=true;
+    if(!f.played || rodRig.g!==g || rodRig.actor!==a.mesh){
+      f.played=true;
       if(rodRig.instance){rodRig.mixer.stopAllAction();rodRig.slot.remove(rodRig.instance);rodRig.anchor.material.dispose();}
       const clip=g.animations[0];
       const source=g.scene.getObjectByName('PreviewFishingRod');
@@ -388,11 +413,11 @@
       const mixer=new T.AnimationMixer(instance);
       const visualTracks=clip.tracks.filter(t=>t.name.startsWith(anchor.name+'.'));
       const propClip=new T.AnimationClip(clip.name,clip.duration,visualTracks);
-      mixer.clipAction(propClip).setLoop(phase==='wait'?T.LoopRepeat:T.LoopOnce,phase==='wait'?Infinity:1).play();
+      mixer.clipAction(propClip).setLoop(f.phase==='wait'?T.LoopRepeat:T.LoopOnce,f.phase==='wait'?Infinity:1).play();
       if(!a.fishClips.has(clip.name))a.fishClips.set(clip.name,new T.AnimationClip(clip.name,
         clip.duration,clip.tracks.filter(t=>hasNode(a.mesh,t)&&!/^CostumeMesh/.test(t.name))));
       const bodyClip=a.fishClips.get(clip.name);
-      play(a,bodyClip,phase==='wait',0);
+      play(a,bodyClip,f.phase==='wait',0);
       Object.assign(rodRig,{g,instance,mixer,anchor,end:selectedTip,actor:a.mesh,tier:-1});
     }
     const r=rodRig;
@@ -426,13 +451,13 @@
     a.mixer.update(dt);
     r.mixer.update(dt);
     const lineAnchor=r.upgrade||r.anchor;
-    // r128 localToWorld does not refresh dirty parents. Update after mixer and before the line.
+    // Refresh the hand and rod transform before reading the line anchor.
     lineAnchor.updateWorldMatrix(true,false);
     const end=lineAnchor.localToWorld(tip.copy(r.upgrade?r.endUpgrade:r.end));
-    if(phase!=='wait' && a.current && a.current.time>=a.current.getClip().duration-.005){
-      phase=phase==='cast'?'pull':'wait'; played=false;
+    if(f.phase!=='wait' && a.current && a.current.time>=a.current.getClip().duration-.005){
+      f.phase=f.phase==='cast'?'pull':'wait'; f.played=false;
     }
     return end;
   }
-  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, enabled};
+  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, enabled};
 })();

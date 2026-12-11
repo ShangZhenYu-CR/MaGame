@@ -50,7 +50,7 @@
     for(const p of model.parts){
       if(!source.palette[p.m] || !p.v?.length || !p.f?.length)continue;
       const alpha=source.palette[p.m][1]??1, key=alpha<1?p.m+':'+p.n:p.m;
-      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false};
+      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
       const start=group.v.length/3;
       for(const v of p.v)group.v.push(...v);
       for(const f of p.f)for(let i=1;i<f.length-1;i++)group.i.push(start+f[0],start+f[i],start+f[i+1]);
@@ -101,7 +101,18 @@
       const mesh = new T.Mesh(geometry, material);
       mesh.castShadow = opacity === 1;
       mesh.receiveShadow = true;
-      g.add(mesh);
+      if(part.cropMaterial){
+        mesh.userData.cropMaterial=part.cropMaterial;
+        let plants=g.getObjectByName('G01FarmCrop');
+        if(!plants){
+          plants=new T.Group();
+          plants.name='G01FarmCrop';
+          plants.position.y=.275; // authored root/soil seam
+          g.add(plants);
+        }
+        mesh.position.y=-plants.position.y;
+        plants.add(mesh);
+      }else g.add(mesh);
     }
     g.userData.g01Model = id;
     templates.set(id, g);
@@ -148,9 +159,65 @@
     hidden.forEach(o => { o.userData.g01OldVisible = o.visible; o.visible = false; });
     group.add(mesh);
     props.set(group, { id, hidden, mesh });
+    if(id==='farm_box')applyFarmCrop(group,mesh);
     return mesh;
   }
 
+  // Different crop phases share the approved r6 planter mesh. Tint only
+  // the vegetation materials; cache immutable variants, not per-box clones.
+  const cropPalette={
+    wheat:null,
+    vegetable:{plant0:0x649742,plant1:0x84a44b,plant2:0x426e3a,bud:0xd4774a},
+    cotton:{plant0:0x72906e,plant1:0x849f70,plant2:0x4d6e52,bud:0xe1d5ba},
+    herb:{plant0:0x549a7a,plant1:0x74ae87,plant2:0x357459,bud:0xa683d2},
+    fruit:{plant0:0x578748,plant1:0x759d55,plant2:0x385c36,bud:0xb94d5c}
+  };
+  const cropMaterials=new WeakMap(), activeCrops=new Set();
+  function cropMaterial(base,crop,part){
+    const tint=cropPalette[crop]?.[part];
+    if(tint==null)return base;
+    let shades=cropMaterials.get(base);
+    if(!shades){shades=new Map();cropMaterials.set(base,shades);}
+    if(!shades.has(tint)){
+      const material=base.clone();
+      material.color.set(tint).convertSRGBToLinear();
+      if(material.emissiveIntensity)material.emissive.copy(material.color);
+      shades.set(tint,material);
+    }
+    return shades.get(tint);
+  }
+  function applyFarmCrop(group,mesh){
+    const crop=group.userData.g01Crop || 'wheat';
+    const plants=mesh?.getObjectByName('G01FarmCrop');
+    const source=template('farm_box')?.getObjectByName('G01FarmCrop');
+    if(!plants||!source)return;
+    plants.userData.crop=crop;
+    plants.children.forEach((part,i)=>{
+      part.material=cropMaterial(source.children[i].material,crop,part.userData.cropMaterial);
+    });
+    if(group.userData.g01CropCue && performance.now()-group.userData.g01CropCue<1500){
+      plants.scale.y=.30;
+      activeCrops.add(group);
+    }
+  }
+  function setFarmCrop(group,crop,changed=false){
+    if(!enabled || !group || !Object.hasOwn(cropPalette,crop))return;
+    group.userData.g01Crop=crop;
+    group.userData.g01CropCue=changed ? performance.now() : 0;
+    applyFarmCrop(group,props.get(group)?.mesh);
+  }
+  function tickFarmCrops(dt){
+    for(const group of activeCrops){
+      const plants=props.get(group)?.mesh.getObjectByName('G01FarmCrop');
+      if(!group.parent || !plants || !group.userData.g01CropCue){
+        if(plants)plants.scale.y=1;
+        activeCrops.delete(group);
+        continue;
+      }
+      plants.scale.y=Math.min(1,plants.scale.y+dt*1.32);
+      if(plants.scale.y===1){activeCrops.delete(group);group.userData.g01CropCue=0;}
+    }
+  }
   const P = 'review/motion-draft/';
   const bound = P + 'bound-costumes/';
   const BASE = { manan: 'manan-base', jiangling: '6f5a8242-57f3-4375-ac69-d33e11f1998a' };
@@ -688,5 +755,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, presentIdle, enabled};
 })();

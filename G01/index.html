@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212f"></script>
+  <script src="assets-live/runtime.js?v=20261212g"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -5650,6 +5650,7 @@
           const bId = game.placedBuildings[tileKey];
           const [gx, gz] = tileKey.split(',').map(Number);
           const mesh = createGridBuilding3D(bId, gx, gz);
+          if (bId === 'farm_box') liveArt.setFarmCrop(mesh,game.farmCrops[tileKey] || 'wheat');
           if (bId === 'chest_rack') setRackVisuals(mesh, game.chestRacks[tileKey] || [null, null, null]);
           const layout = (game.buildingFootprints || {})[tileKey];
           if (layout) {
@@ -11477,7 +11478,9 @@
         });
       }
 
+      const onlineFarmMeshes = new Map();
       function endOnlinePlacement() {
+        onlineFarmMeshes.clear();
         onlinePlacement = null;
         onlineVisitedFamily = null;
         document.getElementById('online-visited-family').style.display = 'none';
@@ -11503,6 +11506,7 @@
         const tileType = onlinePlacement?.tileType;
         const building = onlinePlacement?.buildingId && snapshot.buildings.find((item) => item.building_id === onlinePlacement.buildingId && item.status === (onlinePlacement.moving ? 'placed' : 'stored'));
         if (onlinePlacement && !building && (!tileType || !snapshot.inventory[`tile_${tileType}`])) onlinePlacement = null;
+        onlineFarmMeshes.clear();
         while (onlineIslandGroup.children.length) onlineIslandGroup.remove(onlineIslandGroup.children[0]);
         while (ghostSlotsGroup.children.length) ghostSlotsGroup.remove(ghostSlotsGroup.children[0]);
         ghostSlotMeshes.length = 0;
@@ -11522,6 +11526,10 @@
           let mesh;
           if (GRID_BUILDINGS[item.building_type]) {
             mesh = createGridBuilding3D(item.building_type, item.gx, item.gz);
+            if (item.building_type === 'farm_box') {
+              liveArt.setFarmCrop(mesh,item.crop || 'wheat');
+              onlineFarmMeshes.set(item.building_id,mesh);
+            }
             if (item.building_type === 'chest_rack') setRackVisuals(mesh, JSON.parse(item.rack_items));
           }
           else {
@@ -12792,7 +12800,10 @@
         document.getElementById('btn-online-goldbox').disabled = true;
         document.getElementById('btn-online-mutation').disabled = true;
         document.getElementById('btn-online-darkbox').disabled = true;
-        let wateredChild = null;
+        let wateredChild = null, farmChange = null;
+        const oldCrop = pending.path === '/api/game/set-farm-crop'
+          ? session.snapshot?.buildings?.find(b=>b.building_id===pending.body.buildingId)?.crop || 'wheat'
+          : null;
         try {
           const result = await onlineRequest(pending.path, pending.body);
           if (result.settled) updateOnlineOfflineReport({ elapsedSec: result.elapsedSec, offlineGains: result.settled });
@@ -12923,6 +12934,8 @@
           } else if (result.event && result.event.type === 'upgradeBuilding') {
             showToast(`🏗️ 建筑已升级至 Lv.${result.event.level}`, 'gold');
           } else if (result.event && result.event.type === 'setFarmCrop') {
+            if(result.event.buildingId===pending.body.buildingId && result.event.crop!==oldCrop)
+              farmChange=result.event;
             showToast(`🌾 种植箱已改种${ITEM_META[result.event.crop].name}`, 'gold');
           } else if (result.event && ['craftMaid', 'craftApron', 'craftShirt', 'craftWarrior', 'craftJacket', 'craftFisher', 'craftPolar'].includes(result.event.type)) {
             const name = { craftMaid: '女仆咖啡裙', craftApron: '田园围裙', craftShirt: '白衬衫', craftWarrior: '武者劲装', craftJacket: '防风夹克', craftFisher: '钓鱼佬套装', craftPolar: '极地大衣' }[result.event.type];
@@ -12969,6 +12982,12 @@
           document.getElementById('btn-online-mutation').disabled = false;
           document.getElementById('btn-online-darkbox').disabled = false;
           await refreshOnlineTrade();
+          if(farmChange && session===onlineSession && !onlineVisitedFamily
+              && !placingTileType && !placingBuildingId && !onlinePlacement
+              && session.snapshot?.buildings?.some(b=>b.building_id===farmChange.buildingId && b.status==='placed' && b.crop===farmChange.crop)){
+            if(!onlineIslandViewing)showOnlinePlacement();
+            presentPlotChange(onlineFarmMeshes.get(farmChange.buildingId),farmChange.crop);
+          }
           if(wateredChild!=null && session===onlineSession && session.snapshot?.children?.some(c=>c.child_id===wateredChild)
               && !onlineVisitedFamily && !placingTileType && !placingBuildingId && !onlinePlacement) {
             if(!onlineIslandViewing)showOnlinePlacement();
@@ -13810,6 +13829,16 @@
         showToast('🌧️ 滤网升级完成，酸雨可提纯化工原料');
         saveGame(); updateHUD();
       });
+      let visibleCropCue = null;
+      function presentPlotChange(mesh,crop) {
+        if(!liveArt.enabled || !mesh)return;
+        liveArt.setFarmCrop(mesh,crop,true);
+        if(matchMedia('(max-width: 760px)').matches){
+          setPanelTab('overview');
+          visibleCropCue=mesh;
+          showSceneAction(1900);
+        }
+      }
       document.getElementById('farm-plot-select').addEventListener('change', updateHUD);
       document.getElementById('farm-crop-select').addEventListener('change', updateHUD);
       document.getElementById('btn-set-crop').addEventListener('click', () => {
@@ -13819,11 +13848,13 @@
         if (crop === 'fruit' && game.gridTiles[anchor].type !== 'blacksoil') return showToast('高阶果树需要肥沃黑土', 'danger');
         if (!game.farmCrops) game.farmCrops = {};
         const seed = { vegetable: 'vegetable_seed', herb: 'herb_seed', fruit: 'fruit_seed' }[crop];
-        if (seed && (game.farmCrops[anchor] || 'wheat') !== crop) {
+        const changed = (game.farmCrops[anchor] || 'wheat') !== crop;
+        if (seed && changed) {
           if ((game.resources[seed] || 0) < 1) return showToast(`${ITEM_META[seed].name}不足`, 'danger');
           game.resources[seed] -= 1;
         }
         game.farmCrops[anchor] = crop;
+        if(changed)presentPlotChange(placedBuildingMeshes[anchor],crop);
         showToast(`🌾 已更换种植箱 ${anchor} 的作物`);
         saveGame(); updateHUD();
       });
@@ -15626,6 +15657,7 @@
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
+        liveArt.tickFarmCrops(dt);
         const elapsed = clock.getElapsedTime();
 
         const effectiveWave = renderSettings.waveSlider * moodConfigs[renderSettings.mood].waveBoost;
@@ -16073,7 +16105,11 @@
         const showLearning = [...childWaterEvents].some(([key, task]) =>
           !task.done && (task.started || Date.now()<task.expires) &&
           (onlineIslandViewing ? !onlineVisitedFamily && key.startsWith('online:'+onlineSession.playerId+':') : key.startsWith('local:')));
-        if (fishingFocusShown && !showLearning && !chestArt && performance.now() >= fishingFocusUntil
+        const cropCueTime = visibleCropCue?.userData.g01CropCue;
+        const showChangedCrop = cropCueTime && visibleCropCue.parent &&
+          performance.now()-cropCueTime<3500 && (onlineIslandViewing ? !onlineVisitedFamily && visibleCropCue.parent===onlineIslandGroup : visibleCropCue.parent===placedBuildingsGroup);
+        if(!showChangedCrop)visibleCropCue=null;
+        if (fishingFocusShown && !showLearning && !showChangedCrop && !chestArt && performance.now() >= fishingFocusUntil
             && !/^Anim_MN_Fish_(Cast|Pull|CritCatch)$/.test(mainArt?.mesh?.userData.g01Clip || '')) {
           document.body.classList.remove('fishing-action');
           fishingFocusShown = false;

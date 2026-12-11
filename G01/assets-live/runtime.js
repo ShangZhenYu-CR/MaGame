@@ -324,6 +324,25 @@
   }
   const fishingByRoot = new WeakMap();
   let stagedFishing=null, fishingRequest=null, retryFishingAt=0;
+  const playableRods = new Map();
+  function loadGameRod(id) {
+    if (!/^rod[12]$/.test(id)) return binding[id] ? loadProp(id) : Promise.resolve(null);
+    if (!playableRods.has(id)) {
+      const blueprint = load('assets-live/rod-'+id.at(-1)+'.glb').then(g=>{
+        const gripNode=g.scene.getObjectByName('RodGrip'), tipNode=g.scene.getObjectByName('RodTip');
+        if(!gripNode || !tipNode)throw new Error('Fishing rig anchors missing: '+id);
+        const grip=gripNode.getWorldPosition(new T.Vector3()).toArray();
+        const tip=tipNode.getWorldPosition(new T.Vector3()).toArray();
+        g.scene.userData.g01Model=id;
+        g.scene.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+        data[id]={meta:{grip,tip}};
+        templates.set(id,g.scene);
+        return g.scene;
+      }).catch(()=>{playableRods.delete(id);return null;});
+      playableRods.set(id,blueprint);
+    }
+    return playableRods.get(id);
+  }
   function fishingState(root) {
     let f=fishingByRoot.get(root);
     if(!f){f={rodRig:null,pending:null,phase:'wait',played:false,special:null,specialAction:null};fishingByRoot.set(root,f);}
@@ -424,7 +443,7 @@
     const r=rodRig;
     if(r.tier!==tier){
       if(r.upgrade)r.anchor.remove(r.upgrade);
-      const id='rod'+(tier+1), model=template(id);
+      const id='rod'+(tier+1), model=templates.get(id) || template(id);
       r.upgrade=null;
       if(model && data[id].meta.tip && data[id].meta.grip){
         // Artist rod meshes are in metres. The prop anchor is in normalized armature units.
@@ -447,7 +466,7 @@
       // Keep the transform/children active, hide only the handoff prop surface for upgraded rods.
       r.anchor.material.visible=!r.upgrade;
       r.tier=tier;
-      if(binding[id] && !model)loadProp(id).then(x=>{if(x && r.tier===tier)r.tier=-1;});
+      if(!model)loadGameRod(id).then(x=>{if(x && r.tier===tier)r.tier=-1;});
     }
     a.mixer.update(dt);
     r.mixer.update(dt);

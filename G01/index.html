@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212b"></script>
+  <script src="assets-live/runtime.js?v=20261212c"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -1425,6 +1425,10 @@
     }
     .top-left .title-text h1, .top-left .perf-item strong, .top-center .res-pill strong,
     body.online-island-view #hud-layer { visibility: hidden; }
+    body.online-island-view #place-mode-banner {
+      width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box;
+      bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 18px;
+    }
     body.online-island-view #marker-tower, body.online-island-view #marker-scout-encounter, body.online-island-view #marker-mist { visibility: visible; }
     .top-left { max-height: calc(100vh - 28px); overflow-y: auto; pointer-events: auto; scrollbar-width: thin; }
     .top-left > * { flex-shrink: 0; }
@@ -15999,8 +16003,11 @@
         const fishingAsleep = onlineIslandViewing
           ? !!onlineSnapshot && onlineSnapshot.family.sleep_until > onlineSnapshot.serverUtcMs
           : isMananSleeping();
+        const onlineFamilyArt = (onlineVisitedFamily?.scene || onlineSnapshot)?.family;
+        const heroOutfit = onlineIslandViewing ? onlineFamilyArt?.manan_outfit : familyArt.mananOutfit;
+        const partnerOutfit = onlineIslandViewing ? onlineFamilyArt?.jiangling_outfit : familyArt.jianglingOutfit;
         const mainArt = liveArt.actor(fishingRoot,'manan',
-          (onlineIslandViewing ? (onlineVisitedFamily?.scene || onlineSnapshot)?.family?.manan_outfit : familyArt.mananOutfit),
+          heroOutfit === 'groom' && partnerOutfit === 'wedding' ? 'groomTraditional' : heroOutfit,
           1.8, fishingAsleep?'Anim_CMN_Act_SleepLie':'Anim_CMN_Idle_Normal',dt,
           {external: !onlineIslandViewing || fishingOnline});
         liveArt.hideFishing(onlineIslandViewing ? mananRig.root : onlineMananRig.root);
@@ -16021,8 +16028,11 @@
         if(ART_DEBUG){
           Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,online:fishingOnline,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
-            placements:ghostSlotMeshes, companion:mermaidRoot, family:jianglingRig.root,
-            children:children3DGroup, pets:[petTurtleGroup,petOctoGroup,scoutArt]});
+            placements:ghostSlotMeshes,
+            children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
+            companion:onlineIslandViewing ? onlineMermaid : mermaidRoot,
+            family:onlineIslandViewing ? onlineJianglingRig.root : jianglingRig.root,
+            pets:onlineIslandViewing ? [onlineTurtle,onlineOcto,onlineScout] : [petTurtleGroup,petOctoGroup,scoutArt]});
         }
         const linePos = fishingLine.geometry.attributes.position;
         linePos.setXYZ(0, rodTipWorld.x, rodTipWorld.y, rodTipWorld.z);
@@ -16342,9 +16352,12 @@
         }
 
         if(!onlineIslandViewing){
-          liveArt.actor(jianglingRig.root,'jiangling',familyArt.jianglingOutfit,1.67,
+          const pregnant = !!familyArt.pregnant;
+          const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')
+            ? 'maternity' : familyArt.jianglingOutfit;
+          liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,
             jianglingCheerAnim > 0 ? 'Anim_CMN_Emo_Cheer' : isJianglingResting() ? 'Anim_CMN_Act_SitRest' :
-            'Anim_CMN_Move_Walk',dt);
+            pregnant ? 'Anim_JL_Preg_Walk' : 'Anim_CMN_Move_Walk',dt);
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
               mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
@@ -16365,7 +16378,18 @@
         }else {
           scoutArt.visible=false;
           const displayed=onlineVisitedFamily ? onlineVisitedFamily.scene : onlineSession.snapshot;
-          liveArt.actor(onlineJianglingRig.root,'jiangling',displayed.family.jiangling_outfit,1.67,'Anim_CMN_Move_Walk',dt);
+          const pregnant = displayed.family.pregnant_at != null;
+          const wardrobe = displayed.family.jiangling_outfit;
+          const outfit = pregnant && (!wardrobe || wardrobe === 'default') ? 'maternity' : wardrobe;
+          liveArt.actor(onlineJianglingRig.root,'jiangling',outfit,1.67,
+            displayed.family.postpartum_until > displayed.serverUtcMs ? 'Anim_CMN_Act_SitRest' :
+            pregnant ? 'Anim_JL_Preg_Walk' : 'Anim_CMN_Move_Walk',dt);
+          if (onlineMermaid.visible && displayed.player.mermaid_stage === 0 && displayed.mermaid.form === 'sea') {
+            liveArt.actor(onlineMermaid,'mermaid',null,1.15,'Anim_MRM_Swim_Move',dt,{rootPivot:true});
+          } else liveArt.resetActor(onlineMermaid);
+          liveArt.actor(onlineTurtle,'turtle',null,.41,'Anim_Turtle_Swim_Follow',dt,{rootPivot:true});
+          liveArt.actor(onlineOcto,'octopus',null,.45,'Anim_Octopus_Idle_Stick',dt,{originY:.07});
+          liveArt.actor(onlineScout,'gull',null,.43,'Anim_Gull_Fly_Circle',dt,{rootPivot:true});
           onlineChildrenVisuals.forEach(({mesh,stage})=>presentChild(mesh,stage,dt));
         }
         updateSceneMarker('marker-purifier', purifierGroup, game.started);

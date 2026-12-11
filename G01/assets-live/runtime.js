@@ -159,8 +159,8 @@
       jacket:'ee1cd448-a585-4a43-91ff-40a58764a8af', cloak:'7172a4eb-6e9c-4e29-9409-c872fa9006d5', polar:'86523095-ebb5-4bb3-99fb-8f545525cea5',
       warrior:'928d9aec-a892-46d0-ae66-2403c22ec867', fisher:'53da28cf-42bd-42a0-adb9-dd2dc218906b', captain:'13d1b475-96e0-4201-91b7-173f8dde0ccc',
       chef:'5b86cdec-ee0a-49bf-92ef-49ef7dc4d4e1', techwear:'cb30511c-16c0-4bfa-83a1-e85eabca45d5', hawaiian:'43b3900e-e9b3-45a7-957c-47b70c8f2ed7',
-      nightrobe:'1d86506b-97d7-4632-a78b-729bec55218e', dao:'307691d0-5955-459e-a357-13660f55c4f6', robe:'ee6786ba-5e76-431d-8ca9-1304578a9cf5',
-      groom:'0636e819-45ec-4fbe-89a5-3ca9c3183e6e'
+      nightrobe:'ee6786ba-5e76-431d-8ca9-1304578a9cf5', dao:'307691d0-5955-459e-a357-13660f55c4f6', robe:'1d86506b-97d7-4632-a78b-729bec55218e',
+      groom:'0636e819-45ec-4fbe-89a5-3ca9c3183e6e', groomTraditional:'aed4447c-713f-41eb-8c83-257660553fb1'
     },
     jiangling: {
       apron:'010b9f17-c266-4645-af54-642e36cb30c2', coral:'0d33cb63-6321-441c-b867-9aff3806a1b4', secretary:'15c93b2b-5fa4-4e93-9205-5019d84472d3',
@@ -170,7 +170,8 @@
       qipao:'97c73cbe-ccaf-430d-93b4-7471eb679e5c', denim:'996c04d6-8138-4537-9abe-26b2a5687325', rabbit:'b4243143-a2ae-4c3a-a6f1-cd203483d3b5',
       sport:'b7db0d3d-6266-4854-b7e7-edad9a8e49fc', fox:'bdc76a11-65a6-4872-8974-5f27c99c4825', nurse:'cb9ef144-2e35-43f0-9e4a-86316f9a2a66',
       dancer:'e0c1153c-ff5c-41cf-9895-277ed0f2a909', swan:'f3871369-3bad-4368-a045-78a36a6a9d37', warm:'fbd83b6d-8027-421c-9ed2-8839239fd22c',
-      pirate:'fe573516-0818-48bb-9247-5160a2ef540b', wedding:'jiangling-white-wedding'
+      pirate:'fe573516-0818-48bb-9247-5160a2ef540b', wedding:'e0a440c3-b5c2-40ff-9dd4-5c1d361bf3e9',
+      maternity:'44e2a03b-ab63-4948-a640-4e55b7508713'
     }
   };
   const species = {

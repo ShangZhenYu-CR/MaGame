@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212e"></script>
+  <script src="assets-live/runtime.js?v=20261212f"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -5591,11 +5591,23 @@
         return group;
       }
 
-      function presentChild(mesh,stage,dt){
+      const childWaterEvents = new Map();
+      function queueChildWater(key) {
+        if(!liveArt.enabled)return;
+        childWaterEvents.set(key,{expires:Date.now()+12000,dropAt:Date.now()+30000,time:0,done:false});
+        liveArt.preloadChildWater()?.catch(()=>{});
+        if(matchMedia('(max-width: 760px)').matches){
+          setPanelTab('overview');
+          showSceneAction(4600);
+        }
+      }
+      function presentChild(mesh,stage,dt,key){
         const k=Math.min(2,stage);
         const clip=['Anim_KID1_Sleep','Anim_KID2_Waddle','Anim_KID3_Walk'][k];
-        // The character group already carries the old per-stage scale used by game paths.
-        liveArt.actor(mesh,'kid'+(k+1),null,[.53,.72,1.10,1.26][stage]/mesh.scale.x,clip,dt);
+        const e = key ? childWaterEvents.get(key) : null;
+        if(e && (e.done || (!e.started && Date.now()>=e.expires)))childWaterEvents.delete(key);
+        const a=liveArt.actor(mesh,'kid'+(k+1),null,[.53,.72,1.10,1.26][stage]/mesh.scale.x,clip,dt,{external:true});
+        liveArt.presentChildAction(a,e,clip,dt);
       }
       function rebuildChildren3D() {
         while (children3DGroup.children.length > 0) children3DGroup.remove(children3DGroup.children[0]);
@@ -10360,6 +10372,7 @@
                   game.resources[item] -= 1;
                   ch.focus = target;
                   if (advanceChildGrowth(ch, 30)) rebuildChildren3D();
+                  if(item==='watering_can')queueChildWater('local:'+ch.id);
                   showToast(`📚 ${ch.name}使用${ITEM_META[item].name}，培养倾向与成长已更新`);
                   saveGame(); updateHUD();
                 });
@@ -11460,7 +11473,7 @@
           const angle = index * 1.4 + 0.6;
           mesh.position.set(Math.cos(angle) * 0.65, 0.31, Math.sin(angle) * 0.65);
           onlineChildrenGroup.add(mesh);
-          return { mesh, stage: child.stage, phase: index * 1.7, agile: child.trait === '身轻如燕' || child.second_trait === '身轻如燕' };
+          return { mesh, childId: child.child_id, stage: child.stage, phase: index * 1.7, agile: child.trait === '身轻如燕' || child.second_trait === '身轻如燕' };
         });
       }
 
@@ -12779,6 +12792,7 @@
         document.getElementById('btn-online-goldbox').disabled = true;
         document.getElementById('btn-online-mutation').disabled = true;
         document.getElementById('btn-online-darkbox').disabled = true;
+        let wateredChild = null;
         try {
           const result = await onlineRequest(pending.path, pending.body);
           if (result.settled) updateOnlineOfflineReport({ elapsedSec: result.elapsedSec, offlineGains: result.settled });
@@ -12874,6 +12888,9 @@
           } else if (result.event && ['beachPlay', 'feedMermaid', 'mermaidForm', 'salvageFocus', 'expedition', 'recruitMermaid', 'upgrade'].includes(result.event.type)) {
             const messages = { beachPlay: '沙滩玩耍：人鱼心情提升，下次出海暴击加成已准备', feedMermaid: result.event.multiplier > 1 ? `投喂暴击 ×${result.event.multiplier}${result.event.companionUnlocked ? ' · 赤焰战姬加入编队！' : ''}${result.event.radio ? ' · 获得旧式求救无线电' : ''}${result.event.lantern ? ' · 获得珊瑚星灯套件' : ''}` : '人鱼已投喂', mermaidForm: '人鱼形态已切换', salvageFocus: '打捞偏好已切换', expedition: '人鱼已出发探险', recruitMermaid: '第二只人鱼已加入', upgrade: '联机属性已升级' };
             showToast(`🌐 ${messages[result.event.type]}`, 'gold');
+          } else if (result.event && result.event.type === 'useLearningItem') {
+            if (result.event.item === 'watering_can') wateredChild = result.event.childId;
+            showToast(`📚 联机培养完成，成长 +${result.event.minutes} 分钟`, 'gold');
           } else if (result.event && result.event.type === 'careChild') {
             showToast(`💕 照料完成，成长 +${result.event.minutes} 分钟`, 'gold');
           } else if (result.event && ['focusChild', 'roleChild'].includes(result.event.type)) {
@@ -12952,6 +12969,12 @@
           document.getElementById('btn-online-mutation').disabled = false;
           document.getElementById('btn-online-darkbox').disabled = false;
           await refreshOnlineTrade();
+          if(wateredChild!=null && session===onlineSession && session.snapshot?.children?.some(c=>c.child_id===wateredChild)
+              && !onlineVisitedFamily && !placingTileType && !placingBuildingId && !onlinePlacement) {
+            if(!onlineIslandViewing)showOnlinePlacement();
+            setPanelTab('overview');
+            queueChildWater('online:'+session.playerId+':'+wateredChild);
+          }
         }
       }
       document.getElementById('btn-request-invasion-help').addEventListener('click', () => onlineTradeCommand('/api/game/request-invasion-help', {}));
@@ -15554,6 +15577,8 @@
       document.getElementById('btn-reset-save').addEventListener('click', () => {
         liveArt.resetFishing(mananRig.root);
         liveArt.clearChestOpening(chestGroup);
+        childWaterEvents.clear();
+        liveArt.clearWaterService(jianglingRig.root);
         liveArt.resetFishing(onlineMananRig.root);
         try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
         game = createDefaultState();
@@ -15681,7 +15706,11 @@
           if (game.autoWater && canCollectWater() && game.purifier.stored >= pCap) {
             const gain = addPassiveResource('water', Math.floor(game.purifier.stored));
             game.purifier.stored -= gain;
-            if (gain > 0) spawnFloatText(new THREE.Vector3(0.82, 1.35, -0.78), `💧 自动收水 +${gain}`, '#69f7ff');
+            if (gain > 0) {
+              spawnFloatText(new THREE.Vector3(0.82, 1.35, -0.78), `💧 自动收水 +${gain}`, '#69f7ff');
+              if(game.purifier.lv===2 && game.story.joined && !isJianglingResting() && !rescueWalk && !onlineIslandViewing)
+                liveArt.queueWaterService(purifierGroup,jianglingRig.root);
+            }
           }
 
           if (barrierActive()) game.barrierCharge = Math.max(0, game.barrierCharge - dt);
@@ -15997,7 +16026,9 @@
           onlineJianglingRig.armL.rotation.x = -walkSwing * 0.7;
           onlineJianglingRig.armR.rotation.x = walkSwing * 0.7;
           onlineChildrenVisuals.forEach((childVisual) => {
-            const { mesh, stage } = childVisual;
+            const { mesh, stage, childId } = childVisual;
+            const w = !onlineVisitedFamily && childWaterEvents.get('online:'+onlineSession.playerId+':'+childId);
+            if(w && !w.done && w.started){mesh.position.y=.31;mesh.rotation.y=camState.theta-.3;return;}
             if (stage < 1) return;
             childVisual.phase += dt * (stage === 1 ? 0.9 : 0.45) * (childVisual.agile ? 1.2 : 1) * (displayed.family.jiangling_outfit === 'sport' ? (displayed.family.manan_outfit === 'techwear' ? 1.4 : 1.2) : 1);
             const angle = childVisual.phase;
@@ -16035,7 +16066,14 @@
         fishingLine.visible = !fishingAsleep && (onlineIslandViewing ? !!newTip : newTip!==false);
         bobberGroup.visible = fishingLine.visible;
         const rodTipWorld = newTip || rodGroup.localToWorld(new THREE.Vector3(0.1, 1.38, 1.98));
-        if (fishingFocusShown && !chestArt && performance.now() >= fishingFocusUntil
+        for(const [key,task] of childWaterEvents){
+          if(task.done || Date.now()>=task.dropAt || (!task.started && Date.now()>=task.expires))
+            childWaterEvents.delete(key);
+        }
+        const showLearning = [...childWaterEvents].some(([key, task]) =>
+          !task.done && (task.started || Date.now()<task.expires) &&
+          (onlineIslandViewing ? !onlineVisitedFamily && key.startsWith('online:'+onlineSession.playerId+':') : key.startsWith('local:')));
+        if (fishingFocusShown && !showLearning && !chestArt && performance.now() >= fishingFocusUntil
             && !/^Anim_MN_Fish_(Cast|Pull|CritCatch)$/.test(mainArt?.mesh?.userData.g01Clip || '')) {
           document.body.classList.remove('fishing-action');
           fishingFocusShown = false;
@@ -16205,7 +16243,9 @@
           const famNow = ensureFamily();
           childMeshList.forEach((cmObj) => {
             const c = cmObj.child;
-            if (c.stage >= 1) {
+            const w = childWaterEvents.get('local:'+c.id);
+            if(w && !w.done && w.started){cmObj.mesh.position.y=.31;cmObj.mesh.rotation.y=camState.theta-.3;}
+            if (c.stage >= 1 && !(w && !w.done && w.started)) {
               cmObj.phase += dt * (c.stage === 1 ? 0.9 : 0.45) * (hasChildTrait(c, '身轻如燕') ? 1.2 : 1) * (famNow.jianglingOutfit === 'sport' ? (famNow.mananOutfit === 'techwear' ? 1.4 : 1.2) : 1);
               const a = cmObj.phase;
               const rC = c.stage === 1 ? 0.55 : 0.92;
@@ -16370,9 +16410,11 @@
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')
             ? 'maternity' : familyArt.jianglingOutfit;
-          liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,
-            jianglingCheerAnim > 0 ? 'Anim_CMN_Emo_Cheer' : isJianglingResting() ? 'Anim_CMN_Act_SitRest' :
-            pregnant ? 'Anim_JL_Preg_Walk' : 'Anim_CMN_Move_Walk',dt);
+          const jlIdle=jianglingCheerAnim > 0 ? 'Anim_CMN_Emo_Cheer' : isJianglingResting() ? 'Anim_CMN_Act_SitRest' :
+            pregnant ? 'Anim_JL_Preg_Walk' : 'Anim_CMN_Move_Walk';
+          const jlActor=liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,jlIdle,dt,{external:true});
+          if(isJianglingResting() || rescueWalk || game.purifier.lv!==2)liveArt.clearWaterService(jianglingRig.root);
+          if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
               mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
@@ -16389,9 +16431,10 @@
             gulls[0].wingL.visible=!gullArt;
             gulls[0].wingR.visible=!gullArt;
           }
-          childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt));
+          childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt,'local:'+child.id));
         }else {
           scoutArt.visible=false;
+          liveArt.clearWaterService(jianglingRig.root);
           const displayed=onlineVisitedFamily ? onlineVisitedFamily.scene : onlineSession.snapshot;
           const pregnant = displayed.family.pregnant_at != null;
           const wardrobe = displayed.family.jiangling_outfit;
@@ -16405,7 +16448,8 @@
           liveArt.actor(onlineTurtle,'turtle',null,.41,'Anim_Turtle_Swim_Follow',dt,{rootPivot:true});
           liveArt.actor(onlineOcto,'octopus',null,.45,'Anim_Octopus_Idle_Stick',dt,{originY:.07});
           liveArt.actor(onlineScout,'gull',null,.43,'Anim_Gull_Fly_Circle',dt,{rootPivot:true});
-          onlineChildrenVisuals.forEach(({mesh,stage})=>presentChild(mesh,stage,dt));
+          onlineChildrenVisuals.forEach(({mesh,stage,childId})=>presentChild(mesh,stage,dt,
+            !onlineVisitedFamily ? 'online:'+onlineSession.playerId+':'+childId : null));
         }
         updateSceneMarker('marker-purifier', purifierGroup, game.started);
         updateSceneMarker('marker-mermaid', mermaidRoot, game.started && mermaidRoot.visible);

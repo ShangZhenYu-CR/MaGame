@@ -531,5 +531,162 @@
     }
     return event;
   }
-  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, enabled};
+  // A learning event is keyed by child ID in the game, not by the visual
+  // object; feeding can rebuild that object immediately upon a stage change.
+  function preloadChildWater(){
+    if(!enabled)return null;
+    return load(P+'Kid3-new-water-draft-v2.glb');
+  }
+  function clearChildWater(a){
+    const job=a?.childWater;
+    if(!job)return;
+    if(job.action){
+      job.action.stop();
+      if(a.current===job.action)a.current=null;
+
+    }
+    if(job.prop)job.prop.visible=false;
+    a.childWater=null;
+  }
+  function bindChildWater(a,source){
+    const clip=source.animations.find(c=>c.name==='Anim_KID3_Water');
+    const grip=source.scene.getObjectByName('WaterCanGrip');
+    const fromArm=source.scene.getObjectByName('Forearm_R');
+    const toArm=a.mesh.getObjectByName('Forearm_R');
+    if(!clip || !grip || !fromArm || !toArm)return null;
+    // glTF keeps the real handle and pivot. Copy it to the active forearm
+    // socket, so the can follows curls instead of floating near the child.
+    const prop=grip.clone(true);
+    const ratio=fromArm.position.length()>1e-5
+      ? T.MathUtils.clamp(toArm.position.length()/fromArm.position.length(),.55,1.15) : 1;
+    prop.position.multiplyScalar(ratio);
+    toArm.add(prop);
+    prop.traverse(node=>{if(node.isMesh){node.castShadow=true;node.frustumCulled=false;}});
+    const tracks=[];
+    for(const track of clip.tracks){
+      const p=T.PropertyBinding.parseTrackName(track.name);
+      const rest=source.scene.getObjectByName(p.nodeName);
+      const dst=a.mesh.getObjectByName(p.nodeName);
+      if(!rest || !dst || p.nodeName==='KID3_Rig')continue;
+      if(p.nodeName==='WaterCanTilt'){tracks.push(track.clone());continue;}
+      // Keep each stage's native limb lengths. Only transfer angular pose
+      // deltas; don't write the older child's absolute translations/scales.
+      if(p.propertyName==='quaternion'){
+        const rtn=track.clone(), q=new T.Quaternion(), inv=rest.quaternion.clone().invert(), base=dst.quaternion.clone();
+        for(let j=0;j<rtn.values.length;j+=4)q.fromArray(track.values,j).premultiply(inv).premultiply(base).normalize().toArray(rtn.values,j);
+        tracks.push(rtn);
+      }
+    }
+    if(tracks.length<7){toArm.remove(prop);return null;}
+    return {prop,motion:new T.AnimationClip('Anim_KID3_Water',clip.duration,tracks)};
+  }
+  function presentChildAction(a,event,idle,dt){
+    if(!a)return;
+    if(event && !event.done && (event.started || Date.now()<event.expires)){
+      if(a.childWater?.event!==event){
+        clearChildWater(a);
+        const job=a.childWater={event,action:null,prop:null,motion:null};
+        const pose=a.mesh;
+        preloadChildWater()?.then(source=>{
+          if(a.mesh!==pose || a.childWater!==job || event.done || (!event.started && Date.now()>=event.expires) || !a.root.parent)return;
+          const cached=a.childWaterRig;
+          // Restore bind pose only for the first binding. Reuse the same
+          // actions/track bindings rather than removing them in a mixer tick.
+          if(!cached || cached.mesh!==pose){
+            a.mixer.stopAllAction(); a.current=null;
+            const built=bindChildWater(a,source);
+            if(!built){event.done=true;return;}
+            a.childWaterRig={...built,mesh:pose};
+          }
+          Object.assign(job,a.childWaterRig);
+          job.prop.visible=true;
+          job.action=play(a,job.motion,false,0);
+          job.action.time=Math.min(event.time||0,job.motion.duration-.05);
+          event.started=true;
+        }).catch(()=>{event.done=true;});
+      }
+      const job=a.childWater;
+      if(job?.action){
+        a.mixer.update(dt);
+        event.time=job.action.time;
+        if(!job.action.isRunning()){event.done=true;clearChildWater(a);}
+        return;
+      }
+    }else if(a.childWater)clearChildWater(a);
+    play(a,a.clips.get(idle) || a.clips.values().next().value,true,0);
+    a.mixer.update(dt);
+  }
+  const waterServiceByActor = new WeakMap();
+  function queueWaterService(purifier,root){
+    if(!enabled || waterServiceByActor.has(root))return;
+    const job={purifier,expires:Date.now()+12000};
+    waterServiceByActor.set(root,job);
+    load(P+'Anim_JL_Life_Purifier-project-interaction-v18.glb')
+      .then(g=>{job.source=g;}).catch(()=>waterServiceByActor.delete(root));
+  }
+  function clearWaterService(root){
+    const job=waterServiceByActor.get(root);
+    if(!job)return;
+    if(job.action){
+      job.action.stop();
+
+      if(job.a.current===job.action)job.a.current=null;
+      job.a.slot.scale.setScalar(job.baseScale);
+    }
+    if(job.props?.parent)job.props.parent.remove(job.props);
+    waterServiceByActor.delete(root);
+  }
+  function presentWaterService(root,actorState,dt){
+    const job=waterServiceByActor.get(root), a=actorState;
+    if(!job)return false;
+    if(Date.now()>=job.expires || (job.a && job.a.mesh!==job.actorMesh)){
+      clearWaterService(root);return false;
+    }
+    if(!a || !job.source)return false;
+    const anchor=job.purifier.children.find(x=>x.visible && x.userData.g01Model==='purifier2');
+    const reference=job.source.scene.getObjectByName('RealPurifier_Staging');
+    if(!anchor || !reference)return false;
+    if(!job.action){
+      const clip=job.source.animations.find(c=>c.name==='Anim_JL_Life_Purifier');
+      if(!clip){clearWaterService(root);return false;}
+      const props=new T.Group();
+      props.name='G01PurifierService';
+      for(const o of job.source.scene.children)if(o.name.startsWith('Preview'))props.add(o.clone(true));
+      props.matrixAutoUpdate=false;
+      reference.updateMatrix();
+      props.matrix.copy(reference.matrix).invert();
+      anchor.add(props);
+      const body=clip.tracks.filter(t=>hasNode(a.mesh,t)&&!/^Armature[.]/.test(t.name));
+      if(body.length<20){anchor.remove(props);clearWaterService(root);return false;}
+      if(a.waterServiceMotion?.mesh!==a.mesh){
+        a.waterServiceMotion={mesh:a.mesh,clip:new T.AnimationClip(clip.name,clip.duration,body)};
+      }
+      const motion=a.waterServiceMotion.clip;
+      const mixer=new T.AnimationMixer(props);
+      const propClip=new T.AnimationClip(clip.name,clip.duration,clip.tracks.filter(t=>hasNode(props,t)));
+      const propAction=mixer.clipAction(propClip).setLoop(T.LoopOnce,1);
+      propAction.clampWhenFinished=true;
+      propAction.play();
+      Object.assign(job,{props,mixer,motion,action:play(a,motion,false,0),actorMesh:a.mesh,a,baseScale:a.slot.scale.x});
+    }
+    if(job.props.parent!==anchor){clearWaterService(root);return false;}
+    // Both the performer and the bottle/tap use the same authored scene
+    // frame, measured from the visible boiler, not the old splash VFX.
+    anchor.updateWorldMatrix(true,false);
+    root.parent.updateWorldMatrix(true,false);
+    const framed=new T.Matrix4().copy(root.parent.matrixWorld).invert().multiply(anchor.matrixWorld).multiply(job.props.matrix);
+    const scale=new T.Vector3();
+    framed.decompose(root.position,root.quaternion,scale);
+    a.slot.scale.copy(scale);
+    a.mixer.update(dt);
+    job.mixer.update(dt);
+    if(!job.action.isRunning()){clearWaterService(root);}
+    return true;
+  }
+  function presentIdle(a,clipName,dt){
+    if(!a)return;
+    play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
+    a.mixer.update(dt);
+  }
+  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, presentIdle, enabled};
 })();

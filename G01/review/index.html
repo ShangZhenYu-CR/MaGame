@@ -3,7 +3,7 @@
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8557,6 +8557,23 @@
         add('camp31-compare','一级篝火 · 旧版／校尺新版',F,row,null,'1:1 同尺度排列','左为旧版，右为按 v1.2 实尺重做的 0.80 × 0.80 × 0.85 m 新版。两件都保持原生比例。','比例审片');
        }
        add('camp31-hero','一级篝火烤鱼架 · v1.2',F,m,D.models.camp.size,'1×1','16 块独立鹅卵石组成 Ø0.75 m 火圈；4 根落地分叉木支撑双横梁，烤架承托面离地 0.60 m。仅白模及基础填色，未接玩法。','比例白模');
+      }
+
+
+      if(window.G01_TRIPOD_R32){
+       const D=window.G01_TRIPOD_R32,F='新版白模',m=G01BatchMakeR3(THREE,'tripod',D),row=new THREE.Group(),materials=new Set();
+       m.traverse(o=>{
+        if(!o.isMesh||materials.has(o.material))return;
+        materials.add(o.material);o.material.color.convertSRGBToLinear();o.material.emissive.convertSRGBToLinear();
+        if(!o.name.startsWith('Cold charred wood')){o.material.roughness=.53;o.material.metalness=.19;}
+       });
+       const old=R.find(v=>v.id==='fire2')?.node;
+       if(old){
+        const a=old.clone(true);a.visible=true;a.position.set(-.64,0,0);a.scale.setScalar(1);a.rotation.set(0,0,0);a.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(a);a.position.y=-bb.min.y;row.add(a);
+        const b=m.clone(true);b.position.set(.64,0,0);row.add(b);
+        add('grill32-compare','二级吊锅与烤网 · 旧版／校尺新版',F,row,null,'1:1 同尺度排列','左为旧版，右为按 v1.2 重做的三脚铁架、悬吊锅和独立烤网；两件均保持原生比例。','比例审片');
+       }
+       add('grill32-hero','二级吊锅与烤网 · v1.2',F,m,D.models.tripod.size,'1×1','铁架高 1.25 m，三脚落地；开口吊锅有挂钩、四节链环和提梁，烤网 48 个贯通开格。仅模型与基础材质，未接玩法。','比例白模');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

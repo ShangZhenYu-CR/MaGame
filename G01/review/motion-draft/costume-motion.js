@@ -80,6 +80,7 @@ function startAction(){
   Anim_CMN_Act_OpenChest:'Anim_CMN_OpenChest_Crit-export-test-v8.glb',
   Anim_JL_Baby_Cradle:'Anim_JL_Baby_Cradle-export-test-v2.glb',
   Anim_JL_Farm_Water:'Anim_JL_Farm_Water-export-test-v7.glb',
+  Anim_JL_Farm_Harvest:'Harvest-props-draft-v1.glb',
   Anim_JL_Life_Cook:'Anim_JL_Life_Cook-export-test-v14.glb',
   Anim_JL_Life_Purifier:'Anim_JL_Life_Purifier-project-interaction-v18.glb',
   Anim_JL_Outfit_Glasses:'Anim_JL_Outfit_Glasses-export-test-v6.glb',

@@ -174,7 +174,7 @@ Promise.all([
 }).catch(()=>{status.textContent='动作库加载失败';});
 costumeSelect.addEventListener('change',loadCostume);
 actionSelect.addEventListener('change',startAction);
-playButton.addEventListener('click',()=>{if(!playing&&currentAction&&currentAction.time>=currentAction.getClip().duration){currentAction.reset().play();}playing=!playing;playButton.textContent=playing?'暂停':'播放';});
+playButton.addEventListener('click',()=>{if(!playing&&currentAction&&currentAction.time>=currentAction.getClip().duration){currentAction.reset().play();if(partnerMixer)partnerMixer.setTime(0);if(propMixer)propMixer.setTime(0);}playing=!playing;playButton.textContent=playing?'暂停':'播放';});
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
 renderer.domElement.addEventListener('pointerup',()=>{dragging=false;});
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;azimuth-=(e.clientX-lastX)*.008;elevation=Math.max(-1.3,Math.min(1.3,elevation+(e.clientY-lastY)*.008));lastX=e.clientX;lastY=e.clientY;updateCamera();});

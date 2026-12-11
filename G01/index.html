@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212g"></script>
+  <script src="assets-live/runtime.js?v=20261212h"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -6079,6 +6079,34 @@
         });
       }
 
+      function planStoveWalk(start,goal,entry) {
+        const tileOf=point=>`${Math.round(point.x/TILE_STEP+.5)},${Math.round(point.z/TILE_STEP+.5)}`;
+        const full=occupiedBuildingCells(), obstacles=occupiedBuildingCells('grill');
+        const [from,to,approach]=[start,goal,entry].map(tileOf);
+        if(!game.gridTiles[from] || !game.gridTiles[to] || obstacles.has(to))return null;
+        if(from===to && start.distanceTo(goal)<.6)return [goal];
+        const walkable=key=>game.gridTiles[key] && game.gridTiles[key].hp>0 && (!full.has(key) || key===from);
+        if(approach===to || !walkable(approach))return null;
+        const queue=[from], came=new Map([[from,null]]);
+        for(let i=0;i<queue.length && !came.has(approach);i++){
+          const [x,z]=queue[i].split(',').map(Number);
+          for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
+            const next=`${x+dx},${z+dz}`;
+            if(came.has(next) || !walkable(next))continue;
+            came.set(next,queue[i]);queue.push(next);
+          }
+        }
+        if(!came.has(approach))return null;
+        const path=[];
+        for(let k=approach;k!==from;k=came.get(k)){
+          const w=gridToWorld(...k.split(',').map(Number));
+          const t=game.gridTiles[k], y=.31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+          path.unshift(new THREE.Vector3(w.x,y,w.z));
+        }
+        path.push(new THREE.Vector3(entry.x,.31,entry.z),goal);
+        return path;
+      }
+
       function applySpecialArt(group,id,level,online=false) {
         const key = id === 'shelter' || id === 'grill' || id === 'fence'
           ? id + Math.min(3,level)
@@ -11170,6 +11198,10 @@
         game.resources.fish_soup = (game.resources.fish_soup || 0) + ordinary;
         game.resources.premium_fish_soup = (game.resources.premium_fish_soup || 0) + premium;
         showToast(`🍲 鱼汤 ${ordinary} 份 · 极品 ${premium} 份`);
+        if(liveArt.enabled && !onlineIslandViewing && game.buildings.grillLv===3 && game.story.joined && !isJianglingResting() && !rescueWalk){
+          liveArt.queueFishSoup(grillGroup,jianglingRig.root);
+          if(matchMedia('(max-width: 760px)').matches){setPanelTab('overview');showSceneAction(4000);}
+        }
         saveGame(); updateHUD();
       });
       document.getElementById('btn-cook-tonic').addEventListener('click', () => {
@@ -15609,6 +15641,7 @@
         liveArt.resetFishing(mananRig.root);
         liveArt.clearChestOpening(chestGroup);
         childWaterEvents.clear();
+        liveArt.clearFishSoup(jianglingRig.root);
         liveArt.clearWaterService(jianglingRig.root);
         liveArt.resetFishing(onlineMananRig.root);
         try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
@@ -16450,7 +16483,10 @@
             pregnant ? 'Anim_JL_Preg_Walk' : 'Anim_CMN_Move_Walk';
           const jlActor=liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,jlIdle,dt,{external:true});
           if(isJianglingResting() || rescueWalk || game.purifier.lv!==2)liveArt.clearWaterService(jianglingRig.root);
-          if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
+          if(isJianglingResting() || rescueWalk || game.buildings.grillLv!==3)liveArt.clearFishSoup(jianglingRig.root);
+          const cooking = liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
+          if(cooking){liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
+          else if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
               mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
@@ -16470,6 +16506,7 @@
           childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt,'local:'+child.id));
         }else {
           scoutArt.visible=false;
+          liveArt.clearFishSoup(jianglingRig.root);
           liveArt.clearWaterService(jianglingRig.root);
           const displayed=onlineVisitedFamily ? onlineVisitedFamily.scene : onlineSession.snapshot;
           const pregnant = displayed.family.pregnant_at != null;

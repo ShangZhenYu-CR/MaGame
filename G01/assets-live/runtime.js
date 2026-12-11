@@ -40,6 +40,7 @@
   Object.entries(groups).forEach(([file, entries])=>{
     for(const [key,id] of Object.entries(entries))binding[id]={file,key};
   });
+  binding.cookPot={file:'tripod-grill-r32',key:'tripod'};
   function readProp(id) {
     if(data[id])return data[id];
     const ref=binding[id];
@@ -48,6 +49,7 @@
     if(!model?.parts || !source.palette)return null;
     const buffers=Object.create(null),meta={};
     for(const p of model.parts){
+      if(id==='cookPot' && !/^(Cast pot |Pot rolled lip$)/i.test(p.n))continue;
       if(!source.palette[p.m] || !p.v?.length || !p.f?.length)continue;
       const alpha=source.palette[p.m][1]??1, key=alpha<1?p.m+':'+p.n:p.m;
       const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
@@ -683,6 +685,111 @@
     play(a,a.clips.get(idle) || a.clips.values().next().value,true,0);
     a.mixer.update(dt);
   }
+  // Safe first cook pose: the front grate on the Lv3 art supports this
+  // real pot at the hand-authored tasting height, unlike the lower Lv2 bowl.
+  const cookByActor = new WeakMap();
+  const cookLocal = new T.Vector3();
+  const cookYaw = new T.Quaternion(), cookParentYaw=new T.Quaternion();
+  function queueFishSoup(grill,root){
+    if(!enabled || cookByActor.has(root))return;
+    const job={grill,expires:Date.now()+20000};
+    cookByActor.set(root,job);
+    Promise.all([load(P+'Anim_JL_Life_Cook-export-test-v14.glb'),loadProp('cookPot')]).then(([source,pot])=>{
+      if(cookByActor.get(root)!==job)return;
+      if(!pot){clearFishSoup(root);return;}
+      job.source=source;
+    }).catch(()=>{if(cookByActor.get(root)===job)clearFishSoup(root);});
+  }
+  function clearFishSoup(root){
+    const job=cookByActor.get(root);
+    if(!job)return;
+    if(job.action){
+      job.action.stop();
+      if(job.a.current===job.action)job.a.current=null;
+    }
+    for(const o of job.handProps || [])o.visible=false;
+    if(job.pot?.parent)job.pot.parent.remove(job.pot);
+    cookByActor.delete(root);
+  }
+  function presentFishSoup(root,a,dt,routeToStove){
+    const job=cookByActor.get(root);
+    if(!job)return false;
+    const anchor=props.get(job.grill)?.mesh;
+    if(Date.now()>=job.expires || !job.grill.visible || (anchor && anchor.userData.g01Model!=='grill3')
+       || (job.a && job.a.mesh!==job.mesh) || (job.pot && job.pot.parent!==anchor)){
+      clearFishSoup(root);return false;
+    }
+    if(!a || !job.source || !anchor)return false;
+    anchor.updateWorldMatrix(true,false);
+    const toLocal=(x,z)=>root.parent.worldToLocal(anchor.localToWorld(new T.Vector3(x,0,z)));
+    if(!job.route){
+      const goal=toLocal(.092,.680), entry=toLocal(.092,1.55);
+      const planned=routeToStove(root.position.clone(),goal,entry);
+      if(!planned?.length){clearFishSoup(root);return false;}
+      job.route=planned;
+      job.waypoint=0;
+      job.location=root.position.clone();
+      job.startPose=job.location.clone();
+      job.anchor=anchor;
+      job.anchorPosition=job.grill.position.clone();
+      job.anchorYaw=job.grill.rotation.y;
+      job.expires=Date.now()+100000;
+    }
+    if(job.anchor!==anchor || job.anchorYaw!==job.grill.rotation.y || !job.anchorPosition.equals(job.grill.position)){
+      clearFishSoup(root);return false;
+    }
+    if(job.waypoint<job.route.length){
+      const next=job.route[job.waypoint], delta=cookLocal.copy(next).sub(job.location);
+      root.rotation.set(0,Math.atan2(delta.x,delta.z),0);
+      const step=1.68*dt;
+      if(delta.length()<=step){job.location.copy(next);job.waypoint++;}
+      else job.location.addScaledVector(delta.normalize(),step);
+      root.position.copy(job.location);
+      presentIdle(a,'Anim_CMN_Move_Walk',dt);
+      if(job.waypoint<job.route.length)return true;
+    }
+    if(job.returning){clearFishSoup(root);return true;}
+    if(!job.action){
+      const clip=job.source.animations.find(c=>c.name==='Anim_JL_Life_Cook');
+      const kin=clip?.tracks.filter(t=>hasNode(a.mesh,t)&&!/^Armature[.]/.test(t.name));
+      if(!kin || kin.length<20){clearFishSoup(root);return false;}
+      if(a.cookRig?.mesh!==a.mesh){
+        const specs=['PreviewFish','PreviewSpoon','PreviewSpoonBowl'].map(name=>{
+          const prop=job.source.scene.getObjectByName(name);
+          const bone=prop?.parent && a.mesh.getObjectByName(prop.parent.name);
+          return {prop,bone};
+        });
+        if(specs.some(x=>!x.bone)){clearFishSoup(root);return false;}
+        const handProps=specs.map(({prop,bone})=>{const o=prop.clone(true);bone.add(o);return o;});
+        a.cookRig={mesh:a.mesh,motion:new T.AnimationClip(clip.name,clip.duration,kin),handProps};
+      }
+      const pot=template('cookPot').clone(true);
+      pot.name='G01FishSoupPot';
+      pot.position.set(.197,.871-.407,.206);
+      anchor.add(pot);
+      const {handProps,motion}=a.cookRig;
+      handProps.forEach(o=>{o.visible=true;});
+      Object.assign(job,{a,mesh:a.mesh,handProps,pot,action:play(a,motion,false,0)});
+    }
+    root.position.copy(job.location);
+    anchor.getWorldQuaternion(cookYaw);
+    root.parent.getWorldQuaternion(cookParentYaw).invert();
+    root.quaternion.copy(cookParentYaw.multiply(cookYaw)).multiply(new T.Quaternion(0,1,0,0));
+    a.mixer.update(dt);
+    if(!job.action.isRunning()){
+      job.handProps.forEach(o=>{o.visible=false;});
+      if(job.pot?.parent)job.pot.parent.remove(job.pot);
+      job.pot=null;
+      job.action.stop();
+      if(a.current===job.action)a.current=null;
+      job.action=null;
+      job.returning=true;
+      job.route=job.route.slice(0,-1).reverse().concat(job.startPose);
+      job.waypoint=0;
+    }
+    return true;
+  }
+
   const waterServiceByActor = new WeakMap();
   function queueWaterService(purifier,root){
     if(!enabled || waterServiceByActor.has(root))return;
@@ -755,5 +862,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, presentIdle, enabled};
 })();

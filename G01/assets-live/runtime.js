@@ -1,0 +1,438 @@
+/* G01 presentation only. Game rules, save schema and authoritative positions stay in index.html. */
+(() => {
+  'use strict';
+  const T = window.THREE;
+  const data = Object.create(null);
+  const qs = new URLSearchParams(location.search);
+  const enabled = !qs.has('legacyArt');
+  const templates = new Map(), props = new WeakMap(), actors = new WeakMap(), assets = new Map();
+  const BLUEPRINT = '20261212a';
+  const groups={
+ 'manual-filter-r28':{purifier:'purifier1'}, 'steam-filter-r29':{steam:'purifier2'}, 'solar-filter-r30':{solar:'purifier3'},
+ 'campfire-r31':{camp:'grill1'}, 'tripod-grill-r32':{tripod:'grill2'}, 'batch-r3':{stove:'grill3',lighthouse:'lighthouse'},
+ 'fixtures-r5':{bench:'workbench',rain:'rain_collector'}, 'coastal-r6':{salvageNet:'net',ripe:'farm_box'},
+ 'forge-alchemy-r7':{alchemy:'alchemy'}, 'feeder-nest-r8':{feeder:'auto_feeder',nest:'pet_nest'},
+ 'warehouse-rack-r9':{warehouse:'warehouse',rack:'chest_rack'}, 'woodstore-signal-r10':{mast:'tower'},
+ 'shelters-r4':{shed:'shelter1',cabin:'shelter2'}, 'manor-r15':{manor:'shelter3'},
+ 'habitat-r13':{lagoon:'pool1',palace:'pool3'}, 'nursery-r14':{nest:'coralNest'},
+ 'ritual-r12':{spring:'spirit_pool',treasure:'treasure_altar'},
+ 'breakwater-r11':{timber:'fence1',stone:'fence2',alloy:'fence3'},
+ 'chests-r16':{drift:'chest'}, 'chests-r17':{gilt:'goldbox'}, 'encounters-r18':{bottle:'bottle',black:'darkbox'},
+ 'driftwood-tile-r36':{tile:'driftwood'}, 'soil-tile-r37':{tile:'soil'}, 'sand-tile-r38':{tile:'sand'},
+ 'blacksoil-tile-r39':{tile:'blacksoil'}, 'basalt-tile-r40':{tile:'volcano'},
+ 'salvage-r20':{wood:'salvageWood',stone:'salvageStone',iron:'salvageIron'},
+ 'carbon-rod-r33':{carbon:'rod3'},'mithril-rod-r34':{mithril:'rod4'},'dragon-rod-r35':{dragon:'rod5'}
+};
+
+  const binding = Object.create(null), scripts = new Map(), requestedProps = new WeakMap();
+  const globals = {
+    'manual-filter-r28':'G01FilterR28','steam-filter-r29':'G01SteamR29','solar-filter-r30':'G01_SOLAR_R30',
+    'campfire-r31':'G01_CAMP_R31','tripod-grill-r32':'G01_TRIPOD_R32','batch-r3':'G01BatchR3',
+    'fixtures-r5':'G01FixturesR5','coastal-r6':'G01CoastalR6','forge-alchemy-r7':'G01ForgeAlchemyR7',
+    'feeder-nest-r8':'G01FeederNestR8','warehouse-rack-r9':'G01StorageR9','woodstore-signal-r10':'G01LandingR10',
+    'shelters-r4':'G01SheltersR4','manor-r15':'G01ManorR15','habitat-r13':'G01HabitatR13','nursery-r14':'G01NurseryR14',
+    'ritual-r12':'G01RitualR12','breakwater-r11':'G01BreakwaterR11','chests-r16':'G01ChestR16',
+    'chests-r17':'G01ChestR17','encounters-r18':'G01EncounterR18','driftwood-tile-r36':'G01_DRIFT_R36',
+    'soil-tile-r37':'G01_SOIL_R37','sand-tile-r38':'G01_SAND_R38','blacksoil-tile-r39':'G01_BLACKSOIL_R39',
+    'basalt-tile-r40':'G01_BASALT_R40','salvage-r20':'G01SalvageR20','carbon-rod-r33':'G01_CARBON_R33',
+    'mithril-rod-r34':'G01_MITHRIL_R34','dragon-rod-r35':'G01_DRAGON_R35'
+  };
+  Object.entries(groups).forEach(([file, entries])=>{
+    for(const [key,id] of Object.entries(entries))binding[id]={file,key};
+  });
+  function readProp(id) {
+    if(data[id])return data[id];
+    const ref=binding[id];
+    if(!ref)return null;
+    const source=window[globals[ref.file]], model=source && (source.models||source)[ref.key];
+    if(!model?.parts || !source.palette)return null;
+    const buffers=Object.create(null),meta={};
+    for(const p of model.parts){
+      if(!source.palette[p.m] || !p.v?.length || !p.f?.length)continue;
+      const alpha=source.palette[p.m][1]??1, key=alpha<1?p.m+':'+p.n:p.m;
+      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false};
+      const start=group.v.length/3;
+      for(const v of p.v)group.v.push(...v);
+      for(const f of p.f)for(let i=1;i<f.length-1;i++)group.i.push(start+f[0],start+f[i],start+f[i+1]);
+      if(p.cast==='cropLeaf')group.double=true;
+      if(/^rod[345]$/.test(id) && /butt grip/i.test(p.n))
+        meta.grip=p.v.reduce((a,v)=>a.map((x,i)=>x+v[i]/p.v.length),[0,0,0]);
+      if(/^rod[345]$/.test(id) && /composite blank|alloy blank|sculpted shaft/i.test(p.n)){
+        const max=p.v.reduce((m,v)=>Math.max(m,v[2]),-Infinity), end=p.v.filter(v=>v[2]>=max-.008);
+        if(end.length)meta.tip=end.reduce((a,v)=>a.map((x,i)=>x+v[i]/end.length),[0,0,0]);
+      }
+    }
+    const parts=Object.values(buffers);
+    return parts.length ? data[id]={parts,meta} : null;
+  }
+  function loadProp(id) {
+    const ref=binding[id];
+    if(!ref || !enabled) return Promise.resolve(null);
+    if(window[globals[ref.file]])return Promise.resolve(readProp(id));
+    if(!scripts.has(ref.file)){
+      const loading=new Promise(resolve=>{
+        const script=document.createElement('script');
+        script.src='review/'+ref.file+'-data.js?v='+BLUEPRINT;
+        script.onload=()=>resolve(true);
+        script.onerror=()=>resolve(false);
+        document.head.append(script);
+      });
+      scripts.set(ref.file,loading);
+    }
+    return scripts.get(ref.file).then(ok=>ok?readProp(id):null);
+  }
+  function template(id) {
+    if (!enabled || !readProp(id)) return null;
+    if (templates.has(id)) return templates.get(id);
+    const g = new T.Group();
+    for (const part of data[id].parts) {
+      const [color, opacity = 1, emission = 0] = part.c;
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(part.v, 3));
+      geometry.setIndex(part.i);
+      geometry.computeVertexNormals();
+      const material = new T.MeshStandardMaterial({
+        color: new T.Color(color).convertSRGBToLinear(),
+        roughness: opacity < 1 ? 0.32 : 0.84,
+        emissive: emission ? new T.Color(color).convertSRGBToLinear() : 0, emissiveIntensity: emission,
+        transparent: opacity < 1, opacity, depthWrite: opacity === 1,
+        side: opacity < 1 || part.double ? T.DoubleSide : T.FrontSide
+      });
+      const mesh = new T.Mesh(geometry, material);
+      mesh.castShadow = opacity === 1;
+      mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    g.userData.g01Model = id;
+    templates.set(id, g);
+    return g;
+  }
+
+  function prop(group, id, opts = {}) {
+    if (!group || !enabled) return null;
+    const previousRequest=requestedProps.get(group);
+    if(binding[id] && !readProp(id)){
+      if(previousRequest?.id===id)return null;
+      const request={id}; requestedProps.set(group,request);
+      loadProp(id).then(data=>{
+        if(data && requestedProps.get(group)===request && group.parent)prop(group,id,opts);
+      });
+      return null;
+    }
+    requestedProps.set(group,{id});
+    const last = props.get(group);
+    if (last?.id === id) {
+      // Original game callbacks can turn old tiers/parts back on.
+      last.hidden.forEach(o => { o.visible = false; });
+      return last.mesh;
+    }
+    if (last) {
+      group.remove(last.mesh);
+      last.hidden.forEach(o => { o.visible = o.userData.g01OldVisible; delete o.userData.g01OldVisible; });
+      props.delete(group);
+    }
+    // A cloned special building can contain the local model and hidden procedural parts.
+    for (const o of [...group.children]) {
+      if (o.userData.g01Model) group.remove(o);
+      else if (Object.hasOwn(o.userData, 'g01OldVisible')) {
+        o.visible = o.userData.g01OldVisible; delete o.userData.g01OldVisible;
+      }
+    }
+    const base = template(id);
+    if (!base) return null;
+    const mesh = base.clone(true);
+    mesh.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    mesh.scale.set(opts.sx ?? 1, opts.sy ?? 1, opts.sz ?? 1);
+    mesh.rotation.y = opts.yaw ?? 0;
+    const hidden = group.children.filter(o => !(opts.keep || []).includes(o));
+    hidden.forEach(o => { o.userData.g01OldVisible = o.visible; o.visible = false; });
+    group.add(mesh);
+    props.set(group, { id, hidden, mesh });
+    return mesh;
+  }
+
+  const P = 'review/motion-draft/';
+  const bound = P + 'bound-costumes/';
+  const BASE = { manan: 'manan-base', jiangling: '6f5a8242-57f3-4375-ac69-d33e11f1998a' };
+  const outfits = {
+    manan: {
+      jacket:'ee1cd448-a585-4a43-91ff-40a58764a8af', cloak:'7172a4eb-6e9c-4e29-9409-c872fa9006d5', polar:'86523095-ebb5-4bb3-99fb-8f545525cea5',
+      warrior:'928d9aec-a892-46d0-ae66-2403c22ec867', fisher:'53da28cf-42bd-42a0-adb9-dd2dc218906b', captain:'13d1b475-96e0-4201-91b7-173f8dde0ccc',
+      chef:'5b86cdec-ee0a-49bf-92ef-49ef7dc4d4e1', techwear:'cb30511c-16c0-4bfa-83a1-e85eabca45d5', hawaiian:'43b3900e-e9b3-45a7-957c-47b70c8f2ed7',
+      nightrobe:'1d86506b-97d7-4632-a78b-729bec55218e', dao:'307691d0-5955-459e-a357-13660f55c4f6', robe:'ee6786ba-5e76-431d-8ca9-1304578a9cf5',
+      groom:'0636e819-45ec-4fbe-89a5-3ca9c3183e6e'
+    },
+    jiangling: {
+      apron:'010b9f17-c266-4645-af54-642e36cb30c2', coral:'0d33cb63-6321-441c-b867-9aff3806a1b4', secretary:'15c93b2b-5fa4-4e93-9205-5019d84472d3',
+      firefly:'3d4bbd20-d5a1-41d7-8fb3-a6d1de928b4e', tide:'5b61383d-e7de-40a5-8d87-ab580902ca9f', bikini:'60ac0fd4-4e3b-4a6b-a5c4-24ce62e76997',
+      tennis:'6526eaf7-63c1-4396-a8a1-2151cdf73d3a', silk:'658e78ec-f0bd-4c50-992c-f206cd00a334', shirt:'7a1dc8a0-974f-47a6-9076-02a5107b5c60',
+      champagne:'7bfc767c-b9ea-4ead-87c5-da72d65050ed', onsen:'88724559-66d3-40a4-a096-0700d4585995', maid:'93673680-7bd3-4938-9768-87c7973c81a5',
+      qipao:'97c73cbe-ccaf-430d-93b4-7471eb679e5c', denim:'996c04d6-8138-4537-9abe-26b2a5687325', rabbit:'b4243143-a2ae-4c3a-a6f1-cd203483d3b5',
+      sport:'b7db0d3d-6266-4854-b7e7-edad9a8e49fc', fox:'bdc76a11-65a6-4872-8974-5f27c99c4825', nurse:'cb9ef144-2e35-43f0-9e4a-86316f9a2a66',
+      dancer:'e0c1153c-ff5c-41cf-9895-277ed0f2a909', swan:'f3871369-3bad-4368-a045-78a36a6a9d37', warm:'fbd83b6d-8027-421c-9ed2-8839239fd22c',
+      pirate:'fe573516-0818-48bb-9247-5160a2ef540b', wedding:'jiangling-white-wedding'
+    }
+  };
+  const species = {
+    mermaid: P + 'Mermaid-stage1-rigged-motion-draft-v4.glb',
+    kid1: P + 'Kid1-rigged-motion-draft-v1.glb', kid2:P + 'Kid2-rigged-motion-draft-v3.glb',
+    kid3: P + 'Kid3-rigged-motion-draft-v2.glb', turtle:'assets-live/turtle-v5.glb',
+    gull:P + 'Gull-rigged-motion-draft-v2.glb', octopus:P + 'Octopus-rigged-motion-draft-v4.glb'
+  };
+  const fishing = [
+    'Anim_MN_Fish_Cast-project-rod-test-v3.glb',
+    'Anim_MN_Fish_Wait-project-rod-test-v2.glb',
+    'Anim_MN_Fish_Pull-project-rod-test-v2.glb',
+    'Anim_MN_Fish_CritCatch-project-rod-props-test-v3.glb'
+  ];
+  const load = path => {
+    if (!assets.has(path)) {
+      const pending = new Promise((resolve, reject) => {
+        if (!T.GLTFLoader) return reject(new Error('GLTFLoader not available'));
+        const loader=new T.GLTFLoader();
+        if(path.includes('shared-clips') || path.includes('/Anim_MN_Fish_')){
+          // Drop unused preview skin/scene artifacts before decode, not the live skeleton or rod.
+          loader.register(parser=>({name:'G01GameClipFilter',beforeRoot(){
+            const doc=parser.json;
+            doc.nodes.forEach(node=>{
+              if(node.name!=='PreviewFishingRod'){delete node.mesh;delete node.skin;}
+            });
+            doc.animations.forEach(clip=>{
+              clip.channels=clip.channels.filter(c=>c.target.path!=='weights');
+            });
+          }}));
+        }
+        loader.load(path+'?v='+BLUEPRINT,resolve,undefined,reject);
+      });
+      assets.set(path,pending);
+    }
+    return assets.get(path);
+  };
+  const hasNode = (root, track) => {
+    const p = T.PropertyBinding.parseTrackName(track.name);
+    if (p.propertyName === 'morphTargetInfluences') return false;
+    return !!T.PropertyBinding.findNode(root,p.nodeName);
+  };
+  function cloneGltf(gltf) {
+    const copy=gltf.scene.clone(true);
+    const from=new Map(), to=new Map();
+    const pair=(source, target)=>{
+      from.set(target,source);to.set(source,target);
+      source.children.forEach((node,i)=>pair(node,target.children[i]));
+    };
+    pair(gltf.scene,copy);
+    copy.traverse(node=>{
+      if(!node.isSkinnedMesh)return;
+      const original=from.get(node);
+      node.skeleton=original.skeleton.clone();
+      node.skeleton.bones=original.skeleton.bones.map(b=>to.get(b));
+      node.bind(node.skeleton,original.bindMatrix);
+    });
+    return copy;
+  }
+  function play(a, clip, loop = true, fade = .15) {
+    if (!clip) return null;
+    const old = a.current;
+    const action = a.mixer.clipAction(clip);
+    if (old === action && loop) return action;
+    if (old && old !== action) {
+      if (fade) old.fadeOut(fade); else old.stop();
+    }
+    action.reset().setEffectiveWeight(1).setEffectiveTimeScale(1);
+    action.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1);
+    action.clampWhenFinished = !loop;
+    if (old && old !== action && fade) action.fadeIn(fade);
+    action.play();
+    a.current = action;
+    a.mesh.userData.g01Clip = clip.name;
+    return action;
+  }
+  function actor(root, role, outfit, height, clipName, dt, opts = {}) {
+    if (!enabled || !root || !root.visible || !role) return null;
+    const human = !!BASE[role];
+    const costume = human ? (outfits[role][outfit] || BASE[role]) : role;
+    const path = human ? bound + costume + '.glb' : species[role];
+    const idle = human ? 'Anim_CMN_Idle_Normal' : undefined;
+    let a = actors.get(root);
+    if (!a) {
+      a={ key:null, slot:new T.Group(), legacy:root.children.filter(o=>!opts.keep?.includes(o)), token:0, current:null,
+        clips:new Map(), root };
+      a.slot.name = 'G01LiveActor';
+      root.add(a.slot); actors.set(root,a);
+    }
+    if (a.key !== path) {
+      a.key = path;
+      const mark = ++a.token;
+      const library = human ? load(P + 'Human-61-shared-clips-draft-v2.glb') : Promise.resolve(null);
+      Promise.all([load(path),library]).then(([g,lib])=>{
+        if(mark!==a.token || !root.parent) return;
+        const mesh = cloneGltf(g);
+        if (!mesh.getObjectByProperty('isSkinnedMesh',true)) throw Error('Skinned mesh missing');
+        const box = new T.Box3().setFromObject(mesh);
+        const modelHeight = box.max.y - box.min.y;
+        if (!(modelHeight > 0 && Number.isFinite(modelHeight))) throw Error('Invalid bounds');
+        mesh.name='G01Actor:'+costume;
+        mesh.userData.g01Model=path;
+        mesh.traverse(o=>{
+          if(o.isMesh){
+            o.frustumCulled=false;
+            o.castShadow=true; o.receiveShadow=false;
+            // With Three r128 the glTF's skinned normals are reliable with the standard material.
+          }
+        });
+        if(a.mesh){a.mixer.stopAllAction();a.mixer.uncacheRoot(a.mesh);}
+        a.slot.clear(); a.slot.add(mesh);
+        a.slot.rotation.y=opts.yaw ?? 0;
+        // The shared human armature is in a normalized metre tall pose. Do not resize based on hats or dress hems.
+        const scale=human ? height : (opts.exactScale ?? height/modelHeight);
+        a.slot.scale.setScalar(scale);
+        a.slot.position.y=(opts.originY ?? 0) - (human || opts.rootPivot ? 0 : box.min.y)*scale;
+        a.mesh=mesh; a.mixer=new T.AnimationMixer(mesh); a.current=null; a.fishClips=new Map();
+        a.clips=new Map((lib||g).animations.map(clip=>{
+          const tracks=clip.tracks.filter(track=>hasNode(mesh,track) &&
+            (!human || !/^(Armature|CostumeMesh)\./.test(track.name)) &&
+            (!human || !/Hips\.position$/.test(track.name) || !/^Anim_CMN_Move_/.test(clip.name)));
+          return [clip.name,new T.AnimationClip(clip.name,clip.duration,tracks)];
+        }));
+        if(!a.clips.size || ![...a.clips.values()].some(c=>c.tracks.length)) throw Error('No matching animation tracks');
+        a.legacy.forEach(o=>{o.visible=false;});
+      }).catch(()=>{
+        if(mark===a.token && !a.mesh && human && costume!==BASE[role]) {
+          // The same user selection can keep a visible base model if an optional costume is unavailable.
+          a.key=null;
+          outfits[role][outfit]=BASE[role];
+        }
+      });
+    }
+    if (!a.mesh) return null;
+    a.slot.visible=true;
+    a.legacy.forEach(o=>{o.visible=false;});
+    if (!opts.external) {
+      const clip= a.clips.get(clipName) || a.clips.get(idle) || a.clips.values().next().value;
+      if(clip && clip.tracks.length) play(a,clip,true);
+      a.mixer.update(dt);
+    }
+    return a;
+  }
+
+  function resetActor(root) {
+    const a=actors.get(root);
+    if(!a)return;
+    if(a.mesh){a.slot.visible=false;a.legacy.forEach(o=>{o.visible=true;});}
+  }
+  let stagedFishing=null, rodRig=null, pending=null, phase='wait', requests=false, played=false;
+  const tip=new T.Vector3(), grip=new T.Vector3(), wrist=new T.Vector3(), rodAxis=new T.Vector3(0,1,0);
+  const fishHand = a => a.mesh.getObjectByName('mixamorigRightHand') || a.mesh.getObjectByName('mixamorig:RightHand');
+  let special=null, specialAction=null;
+  function queueFish(critical) { special=null; pending=critical?'crit':'cast'; }
+  function queueHumanAction(clipName) { pending=null; special=clipName; specialAction=null; }
+  function resetFishing(){pending=null;special=null;phase='wait';played=false;}
+  function getFish(root, actorState, dt, tier, sleep) {
+    if(!actorState) return null;
+    const a=actorState;
+    a.slot.visible=true;
+    if(!requests){
+      requests=true;
+      const files=[...fishing];
+      Promise.all(files.map(p=>load(P+p))).then(all=>{stagedFishing=all;}).catch(()=>{});
+    }
+    if(sleep){
+      if(rodRig)rodRig.slot.visible=false;
+      const clip=a.clips.get('Anim_CMN_Act_SleepLie');
+      play(a,clip,true); a.mixer.update(dt); return null;
+    }
+    if(special){
+      if(rodRig)rodRig.slot.visible=false;
+      const clip=a.clips.get(special);
+      if(clip && clip.tracks.length){
+        if(!specialAction||!a.mixer.existingAction(clip))specialAction=play(a,clip,false,0);
+        a.mixer.update(dt);
+        if(specialAction.time>=specialAction.getClip().duration-.005){special=null;phase='wait';played=false;}
+        return false;
+      }
+      special=null;
+    }
+    if(!stagedFishing){
+      play(a,a.clips.get('Anim_CMN_Idle_Normal'),true); a.mixer.update(dt); return null;
+    }
+    if(!rodRig){
+      const slot=new T.Group(); slot.name='G01FishingProp'; (fishHand(a)||a.slot).add(slot);
+      rodRig={slot, tier:-1, normal:null, instance:null, clips:new Map()};
+    } else if(rodRig.slot.parent!==(fishHand(a)||a.slot)) (fishHand(a)||a.slot).add(rodRig.slot);
+    rodRig.slot.visible=true;
+    if(pending){phase=pending;pending=null;played=false;}
+    const n={cast:0,wait:1,pull:2,crit:3}[phase];
+    const g=stagedFishing[n];
+    if(!played || rodRig.g!==g || rodRig.actor!==a.mesh){
+      played=true;
+      if(rodRig.instance){rodRig.mixer.stopAllAction();rodRig.slot.remove(rodRig.instance);rodRig.anchor.material.dispose();}
+      const clip=g.animations[0];
+      const source=g.scene.getObjectByName('PreviewFishingRod');
+      if(!source || !fishHand(a))return null;
+      // The handoff rod is already a direct child of RightHand. Keep its authored
+      // local transform on the live skeleton; no extra preview character or prop.
+      const anchor=source.clone(false);
+      anchor.material=source.material.clone();
+      const instance=new T.Group(); instance.add(anchor);
+      anchor.geometry.computeBoundingBox();
+      const bounds=anchor.geometry.boundingBox;
+      let selectedTip=new T.Vector3();
+      const positions=anchor.geometry.attributes.position;
+      let k=0;
+      for(let i=0;i<positions.count;i++) if(positions.getY(i)>bounds.max.y-.012){
+        selectedTip.x+=positions.getX(i);selectedTip.y+=positions.getY(i);selectedTip.z+=positions.getZ(i);k++;
+      }
+      if(!k)return null;
+      selectedTip.multiplyScalar(1/k);
+      rodRig.slot.add(instance);
+      const mixer=new T.AnimationMixer(instance);
+      const visualTracks=clip.tracks.filter(t=>t.name.startsWith(anchor.name+'.'));
+      const propClip=new T.AnimationClip(clip.name,clip.duration,visualTracks);
+      mixer.clipAction(propClip).setLoop(phase==='wait'?T.LoopRepeat:T.LoopOnce,phase==='wait'?Infinity:1).play();
+      if(!a.fishClips.has(clip.name))a.fishClips.set(clip.name,new T.AnimationClip(clip.name,
+        clip.duration,clip.tracks.filter(t=>hasNode(a.mesh,t)&&!/^CostumeMesh/.test(t.name))));
+      const bodyClip=a.fishClips.get(clip.name);
+      play(a,bodyClip,phase==='wait',0);
+      Object.assign(rodRig,{g,instance,mixer,anchor,end:selectedTip,actor:a.mesh,tier:-1});
+    }
+    const r=rodRig;
+    if(r.tier!==tier){
+      if(r.upgrade)r.anchor.remove(r.upgrade);
+      const id='rod'+(tier+1), model=template(id);
+      r.upgrade=null;
+      if(model && data[id].meta.tip && data[id].meta.grip){
+        // Artist rod meshes are in metres. The prop anchor is in normalized armature units.
+        const next=model.clone(true);
+        const p=new T.Vector3(...data[id].meta.grip).multiplyScalar(1/1.8);
+        next.scale.setScalar(1/1.8);
+        const shaft=new T.Vector3(...data[id].meta.tip).sub(new T.Vector3(...data[id].meta.grip)).normalize();
+        next.quaternion.setFromUnitVectors(shaft,rodAxis);
+        const hand=fishHand(a);
+        const middle=a.mesh.getObjectByName('mixamorigRightHandMiddle1') || a.mesh.getObjectByName('mixamorig:RightHandMiddle1');
+        hand.getWorldPosition(wrist);
+        if(middle)middle.getWorldPosition(grip).lerp(wrist,.38);else grip.copy(wrist);
+        r.anchor.updateWorldMatrix(true,false);
+        r.anchor.worldToLocal(grip);
+        next.position.copy(grip).sub(p.applyQuaternion(next.quaternion));
+        r.anchor.add(next);
+        r.upgrade=next;
+        r.endUpgrade=new T.Vector3(...data[id].meta.tip);
+      }
+      // Keep the transform/children active, hide only the handoff prop surface for upgraded rods.
+      r.anchor.material.visible=!r.upgrade;
+      r.tier=tier;
+      if(binding[id] && !model)loadProp(id).then(x=>{if(x && r.tier===tier)r.tier=-1;});
+    }
+    a.mixer.update(dt);
+    r.mixer.update(dt);
+    const lineAnchor=r.upgrade||r.anchor;
+    // r128 localToWorld does not refresh dirty parents. Update after mixer and before the line.
+    lineAnchor.updateWorldMatrix(true,false);
+    const end=lineAnchor.localToWorld(tip.copy(r.upgrade?r.endUpgrade:r.end));
+    if(phase!=='wait' && a.current && a.current.time>=a.current.getClip().duration-.005){
+      phase=phase==='cast'?'pull':'wait'; played=false;
+    }
+    return end;
+  }
+  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, enabled};
+})();

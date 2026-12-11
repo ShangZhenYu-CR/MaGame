@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="review/vendor/three.min.js"></script>
+  <script src="review/vendor/GLTFLoader.js"></script>
+  <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
+  <script src="assets-live/runtime.js?v=20261212a"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -3155,6 +3158,7 @@
       tileOffsets.forEach(([tx, tz], idx) => {
         const tileGroup = new THREE.Group();
         tileGroup.position.set(tx, 0.24, tz);
+        tileGroup.userData.starterTile = true;
         for (let p = 0; p < 5; p++) {
           const pw = 1.62 + ((p + idx) % 3) * 0.06;
           const plank = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.11, 0.28), (p + idx) % 2 === 0 ? matWood : matDarkWood);
@@ -3201,6 +3205,19 @@
 
       // P0: Dynamic 3D Grid Tiles & Edge Placement Ghosts
       const TILE_STEP = 1.76;
+      const liveArt = window.G01Live;
+      // Keep the starter reef below the deck datum; its original peak crossed the new plank tops.
+      if (liveArt.enabled) reefMesh.position.y = -.90;
+      // The original game uses a 1.76-unit grid. Tile textures/mesh cover that
+      // footprint without moving gameplay anchors or vertically scaling the art.
+      const liveTileProps = { driftwood:'driftwood', soil:'soil', sand:'sand', blacksoil:'blacksoil', volcano:'volcano' };
+      const applyTileArt = (g,type) => liveArt.prop(g,liveTileProps[type],{y:.09,sx:TILE_STEP,sz:TILE_STEP});
+      const liveGridProps = new Set(['workbench','rain_collector','farm_box','alchemy','auto_feeder','pet_nest',
+        'lighthouse','warehouse','chest_rack','spirit_pool','treasure_altar']);
+      const ART_DEBUG = new URLSearchParams(location.search).get('artDiagnostics') === '1';
+      if (ART_DEBUG) window.g01ArtDiagnostics = {release:'20261212a', scene, renderer, camera};
+      islandGroup.children.filter(g=>g.userData.starterTile).forEach(g=>
+        liveArt.prop(g,'driftwood',{y:.07,sx:TILE_STEP,sz:TILE_STEP}));
       const dynamicTilesGroup = new THREE.Group();
       islandGroup.add(dynamicTilesGroup);
       const ghostSlotsGroup = new THREE.Group();
@@ -3351,10 +3368,11 @@
       towerGroup.position.set(1.48, 0.31, -1.42);
       towerGroup.visible = false;
       islandGroup.add(towerGroup);
+      grillFlame.name = "LiveCampFlame";
       const tPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.9, 8), matIron);
       tPillar.position.y = 0.95; addOutline(tPillar, 0.035);
       const tBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), createBotwToonMaterial({ color: 0x4fffe8, emissive: 0x1ab8d4, emissiveIntensity: 0.9 }));
-      tBeacon.position.y = 2.05;
+      tBeacon.position.y = 2.05; tBeacon.name = "LiveBeacon";
       const tLight = new THREE.PointLight(0x4fffe8, 1.2, 6.5);
       tLight.position.y = 2.05;
       towerGroup.add(tPillar, tBeacon, tLight);
@@ -3632,11 +3650,13 @@
       bobberBot.position.y = -0.02;
       bobberGroup.add(bobberBot);
 
+      rodGroup.name='LegacyFishingRod';
       const fishingLineGeo = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(-0.12, 1.73, 3.5),
         new THREE.Vector3(-0.12, 0.0, 3.5)
       ]);
       const fishingLine = new THREE.Line(fishingLineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 }));
+      fishingLine.frustumCulled=false;
       scene.add(fishingLine);
 
       // Supply Chest
@@ -3661,6 +3681,7 @@
       const chestShowcaseLight = new THREE.PointLight(0xffffff, 0.0, 4.0);
       chestShowcaseLight.position.set(0, 0.72, 0);
       chestGroup.add(chestShowcaseLight);
+      liveArt.prop(chestGroup,'chest',{keep:[chestShowcaseLight]});
 
       // P1: 3D Floating Sea Encounter Mesh (Drift Bottle / Cursed Black Box)
       const encounter3D = new THREE.Group();
@@ -3696,6 +3717,9 @@
       const goldBoxBand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.66), createBotwToonMaterial({ color: 0x97511b }));
       goldBoxMesh.add(goldBoxCore, goldBoxBand, new THREE.PointLight(0xffd45b, 1.4, 6));
       encounter3D.add(goldBoxMesh);
+      liveArt.prop(bottleMesh,'bottle',{y:-.17,keep:[bottleLight]});
+      liveArt.prop(darkBoxMesh,'darkbox',{y:-.19,keep:[dbLight]});
+      liveArt.prop(goldBoxMesh,'goldbox',{y:-.18,keep:goldBoxMesh.children.filter(x=>x.isLight)});
 
       // ============================================================
       // 6. SPIRIT MERMAID (3 EVOLUTION STAGES + DUAL FORM)
@@ -3900,6 +3924,7 @@
         petOctoGroup.add(leg);
       }
 
+      const scoutArt=new THREE.Group(); scoutArt.visible=false; scene.add(scoutArt);
       const scoutRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 16), matGold);
       scoutRing.rotation.x = Math.PI / 2;
       scoutRing.visible = false;
@@ -3997,6 +4022,7 @@
         }
         g.position.set(spec.x, 0, spec.z);
         g.rotation.y = spec.rot;
+        if(spec.type==='plank') liveArt.prop(g,'salvageWood',{y:-.02});
         scene.add(g);
         floaters.push({ group: g, baseX: spec.x, baseZ: spec.z, phase: idx * 1.15 });
       });
@@ -5082,6 +5108,7 @@
           g.add(ring);
           g.add(new THREE.PointLight(0xff5c6c, 0.9, 5.5));
         }
+        applyTileArt(g,type);
         return g;
       }
 
@@ -5482,6 +5509,7 @@
           crystal.position.y = 0.96; crystal.name = 'altarCrystal';
           g.add(ped, crystal, new THREE.PointLight(0xffe066, 1.3, 6.5));
         }
+        if (liveGridProps.has(bId)) liveArt.prop(g,bId,{keep:g.children.filter(o=>o.name.startsWith('rack-slot-'))});
         return g;
       }
 
@@ -5543,6 +5571,12 @@
         return group;
       }
 
+      function presentChild(mesh,stage,dt){
+        const k=Math.min(2,stage);
+        const clip=['Anim_KID1_Sleep','Anim_KID2_Waddle','Anim_KID3_Walk'][k];
+        // The character group already carries the old per-stage scale used by game paths.
+        liveArt.actor(mesh,'kid'+(k+1),null,[.53,.72,1.10,1.26][stage]/mesh.scale.x,clip,dt);
+      }
       function rebuildChildren3D() {
         while (children3DGroup.children.length > 0) children3DGroup.remove(children3DGroup.children[0]);
         childMeshList.length = 0;
@@ -5661,6 +5695,7 @@
           game.specialBuildings[pending.id] = { gx, gz, level: pending.level, rotated: placingBuildingRotation };
           game.buildingCondition[`special:${pending.id}`] = 100;
           pending.commit();
+          liveArt.queueHumanAction('Anim_MN_Craft_Build');
           pendingSpecialBuilding = null;
           pendingManagedBuilding = null;
           placingBuildingId = null;
@@ -5698,6 +5733,7 @@
         ghostSlotMeshes.length = 0;
         document.getElementById('place-mode-banner').classList.remove('active');
         rebuildPlacedBuildings3D();
+        liveArt.queueHumanAction('Anim_MN_Craft_Build');
         sfx.crit();
         const wp = gridToWorld(gx, gz);
         const meta = GRID_BUILDINGS[bId];
@@ -6010,6 +6046,26 @@
         });
       }
 
+      function applySpecialArt(group,id,level,online=false) {
+        const key = id === 'shelter' || id === 'grill' || id === 'fence'
+          ? id + Math.min(3,level)
+          : id === 'pool' ? 'pool' + (level >= 3 ? 3 : 1)
+          : ['net','tower','coralNest'].includes(id) ? id : null;
+        if (!key) return;
+        const keep = group.children.filter(o=>o.isLight ||
+          (id==='grill' && (online ? o.name==='LiveCampFlame' : o===grillFlame)) ||
+          (id==='tower' && (online ? o.name==='LiveBeacon' : o===tBeacon)));
+        const offset = online && !['net','fence'].includes(id) ? .31 : id === 'net' ? .31-group.position.y : 0;
+        if (id==='tower') {
+          const light=group.children.find(o=>o.isLight);
+          if(light && liveArt.enabled)light.position.y=3.03+offset;
+          const beacon=group.children.find(o=>o.name==='LiveBeacon');
+          if(beacon && liveArt.enabled) beacon.position.y=3.03+offset;
+        }
+        if(id==='grill' && liveArt.enabled) group.scale.setScalar(1);
+        liveArt.prop(group,key,{y:offset,keep});
+      }
+
       function applyBuildingVisuals() {
         positionSpecialBuildings();
         jianglingRig.root.visible = game.story.joined;
@@ -6048,6 +6104,23 @@
         const rt = ROD_TIERS[(game.heroes && game.heroes.rodTier) || 0] || ROD_TIERS[0];
         rodMesh.material = createBotwToonMaterial({ color: rt.color, rimMult: 1.5 });
         mananCloakMesh.visible = ensureFamily().mananOutfit === 'cloak';
+        for (const [id,group,level] of [
+          ['grill',grillGroup,b.grillLv],['shelter',shelterGroup,b.shelterLv],
+          ['net',netGroup,1],['tower',towerGroup,1],['coralNest',coralNestGroup,1],
+          ['fence',fenceGroup,game.specialBuildings?.fence?.level || 1],['pool',poolGroup,getPoolLevel()]
+        ]) if(group.visible && level)applySpecialArt(group,id,level);
+        updatePurifierArt();
+
+      }
+
+      function updatePurifierArt() {
+        const tier=Math.max(1,Math.min(3,game.purifier.lv || 1));
+        const steam=steamPuffs.map(p=>p.mesh);
+        if (liveArt.enabled) {
+          liveArt.prop(purifierGroup,'purifier'+tier,{keep:steam});
+          // Steam only belongs to the copper boiler. Water level remains reflected in the HUD.
+          steam.forEach(mesh=>{mesh.visible=tier===2;});
+        }
       }
 
       function saveGame() {
@@ -6771,6 +6844,7 @@
         });
         game.resources.crates = getTotalChests();
         rodCastAnim = 1.0;
+        if (!isAuto) liveArt.queueFish(useCrit || unlocking);
         const bobberPos = bobberGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0));
         if (!game.mermaidUnlocked) {
           game.fishingCasts += 1;
@@ -7121,6 +7195,7 @@
           spawnParticles(cPos, 12, 'splash');
           spawnFloatText(cPos, `${effTier.icon} ${rewards.join(' ')}`, '#ffffff');
         }
+        liveArt.queueHumanAction('Anim_CMN_Act_OpenChest');
         saveGame();
         updateHUD();
       }
@@ -11279,6 +11354,11 @@
         assistVisualGroup.clear();
         allies.forEach((ally) => {
           const mermaid = mermaidRoot.clone(true);
+          const replacement=mermaid.getObjectByName('G01LiveActor');
+          if(replacement){mermaid.remove(replacement);mermaid.children.forEach(o=>{o.visible=true;});
+            const carried=mermaid.children[mermaidRoot.children.indexOf(carriedLoot)];if(carried)carried.visible=false;
+            const halo=mermaid.children[mermaidRoot.children.indexOf(dragonHalo)];if(halo)halo.visible=ally.mermaid_stage>=3;
+          }
           mermaid.visible = true;
           mermaid.scale.setScalar(MERMAID_STAGES[ally.mermaid_stage].scale);
           assistVisualGroup.add(mermaid);
@@ -11418,6 +11498,7 @@
           mesh.position.z += (layout.depth - 1) * TILE_STEP / 2;
           mesh.rotation.y = item.rotated ? Math.PI / 2 : 0;
           onlineIslandGroup.add(mesh);
+          if (!GRID_BUILDINGS[item.building_type]) applySpecialArt(mesh,item.building_type,item.level,true);
           if (item.building_type === 'tower') onlineTower = mesh;
         });
         updateOnlineFamilyVisuals(snapshot);
@@ -15111,6 +15192,7 @@
         if (game.resources.wood < w || game.resources.scrap < s) return;
         game.resources.wood -= w; game.resources.scrap -= s;
         game.purifier.lv += 1;
+        updatePurifierArt();
         sfx.build();
         spawnParticles(new THREE.Vector3(0.82, 1.0, -0.78), 16, 'gold');
         spawnFloatText(new THREE.Vector3(0.82, 1.5, -0.78), `💧 净化器 Lv.${game.purifier.lv}！`, '#69f7ff');
@@ -15429,6 +15511,7 @@
       document.getElementById('btn-claim-encounter').addEventListener('click', claimSeaEncounter);
       document.getElementById('btn-spawn-encounter').addEventListener('click', () => spawnSeaEncounter());
       document.getElementById('btn-reset-save').addEventListener('click', () => {
+        liveArt.resetFishing();
         try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
         game = createDefaultState();
         Object.assign(seaEncounter, { active: false, kind: 'bottle', x: 4.2, z: 4.2, timer: 26 });
@@ -15451,6 +15534,7 @@
       // Initialize
       applyMood('day');
       loadGame();
+      if(!game.started)updatePurifierArt();
       game.pendingTrades.forEach((trade) => {
         trade.id = nextTradeId++;
         worldFeed.push(trade);
@@ -15874,8 +15958,19 @@
         const bobberY = getOceanHeightJS(bobberX, bobberZ, elapsed, effectiveWave) - (rodCastAnim > 0 ? Math.sin(rodCastAnim * Math.PI) * 0.25 : 0);
         bobberGroup.position.set(bobberX, bobberY + 0.02, bobberZ);
         bobberGroup.rotation.z = Math.sin(elapsed * 2.8) * 0.14;
-        const rodTipWorld = new THREE.Vector3(0.1, 1.38, 1.98);
-        rodGroup.localToWorld(rodTipWorld);
+        const familyArt = ensureFamily();
+        const mainArt = liveArt.actor(mananRig.root,'manan',familyArt.mananOutfit,1.8,'Anim_CMN_Idle_Normal',dt,{external:true});
+        const newTip = liveArt.getFish(mananRig.root,mainArt,dt,game.heroes?.rodTier||0,isMananSleeping());
+        rodGroup.visible = newTip===null && !isMananSleeping() && !onlineIslandViewing;
+        fishingLine.visible = newTip!==false && !isMananSleeping() && !onlineIslandViewing;
+        bobberGroup.visible = fishingLine.visible;
+        const rodTipWorld = newTip || rodGroup.localToWorld(new THREE.Vector3(0.1, 1.38, 1.98));
+        if(ART_DEBUG){
+          Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,fishTip:rodTipWorld.clone(),
+            line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
+            placements:ghostSlotMeshes, companion:mermaidRoot, family:jianglingRig.root,
+            children:children3DGroup, pets:[petTurtleGroup,petOctoGroup,scoutArt]});
+        }
         const linePos = fishingLine.geometry.attributes.position;
         linePos.setXYZ(0, rodTipWorld.x, rodTipWorld.y, rodTipWorld.z);
         linePos.setXYZ(1, bobberX, bobberY + 0.05, bobberZ);
@@ -16193,6 +16288,35 @@
           onlineEncounter.rotation.y += dt * 0.9;
         }
 
+        if(!onlineIslandViewing){
+          liveArt.actor(jianglingRig.root,'jiangling',familyArt.jianglingOutfit,1.67,
+            jianglingCheerAnim > 0 ? 'Anim_CMN_Emo_Cheer' : isJianglingResting() ? 'Anim_CMN_Act_SitRest' :
+            'Anim_CMN_Move_Walk',dt);
+          if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
+            liveArt.actor(mermaidRoot,'mermaid',null,1.15,
+              mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
+              (carriedLoot.visible ? 'Anim_MRM_Carry_Swim' : 'Anim_MRM_Swim_Move'),dt,
+              {rootPivot:true,keep:[carriedLoot,mermaidGlow,dragonHalo]});
+          } else liveArt.resetActor(mermaidRoot);
+          liveArt.actor(petTurtleGroup,'turtle',null,.41,'Anim_Turtle_Swim_Follow',dt,{rootPivot:true});
+          liveArt.actor(petOctoGroup,'octopus',null,.45,'Anim_Octopus_Idle_Stick',dt,{originY:.07});
+          scoutArt.visible=scoutRing.visible;
+          scoutRing.getWorldPosition(scoutArt.position);
+          scoutArt.rotation.set(0,-mermaidAI.angle,0);
+          const gullArt=liveArt.actor(scoutArt,'gull',null,.43,'Anim_Gull_Fly_Circle',dt,{rootPivot:true});
+          if(gulls[0]) {
+            gulls[0].wingL.visible=!gullArt;
+            gulls[0].wingR.visible=!gullArt;
+          }
+          childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt));
+        }else {
+          scoutArt.visible=false;
+          const displayed=onlineVisitedFamily ? onlineVisitedFamily.scene : onlineSession.snapshot;
+          liveArt.actor(onlineMananRig.root,'manan',displayed.family.manan_outfit,1.8,
+            displayed.family.sleep_until>displayed.serverUtcMs?'Anim_CMN_Act_SleepLie':'Anim_CMN_Idle_Normal',dt);
+          liveArt.actor(onlineJianglingRig.root,'jiangling',displayed.family.jiangling_outfit,1.67,'Anim_CMN_Move_Walk',dt);
+          onlineChildrenVisuals.forEach(({mesh,stage})=>presentChild(mesh,stage,dt));
+        }
         updateSceneMarker('marker-purifier', purifierGroup, game.started);
         updateSceneMarker('marker-mermaid', mermaidRoot, game.started && mermaidRoot.visible);
         const tradeNotice = Date.now() < tradeNoticeUntil;

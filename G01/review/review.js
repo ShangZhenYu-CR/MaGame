@@ -61,7 +61,7 @@ const reviewedCounterparts=new Map([
 const ground=rect(108,96,0x304753);ground.position.set(0,-.047,10);stage.add(ground);
 const grid=new T.GridHelper(108,108,0x597d8c,0x405f6d);grid.position.y=-.020;grid.position.z=10;stage.add(grid);
 const shell=document.createElement('div');shell.id='g01-review';
-shell.innerHTML=`<div id="top"><b>G01 资产审片 · r38 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a id="return-game" href="${returnHref}">返回原试玩</a></div><aside><nav id="categories" aria-label="资产分类"></nav><nav id="asset-shortcuts" aria-label="快速审片"></nav><input id="search" aria-label="查找资产" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
+shell.innerHTML=`<div id="top"><b>G01 资产审片 · r39 尺度</b><span>独立开发场景 · 1m 网格 · 不读写航程存档</span><a href="./沿岸与作物审片.html">沿岸与作物</a><a href="./两级避难所动线审片.html">草棚与木屋动线</a><a href="./三级动线审片.html">三级动线</a><a href="./中心格审片.html">中心格审片</a><button id="fit-view" type="button" title="重置画面并适合窗口">适合画面</button><a id="return-game" href="${returnHref}">返回原试玩</a></div><aside><nav id="categories" aria-label="资产分类"></nav><nav id="asset-shortcuts" aria-label="快速审片"></nav><input id="search" aria-label="查找资产" placeholder="查找资产 / 等级"><div id="asset-list"></div></aside><div id="stage"></div><footer id="detail">点击左侧道具查看尺寸。滚轮缩放，拖动旋转。橙色人形是 1.80 m 标尺。</footer>`;
 document.body.appendChild(shell);
 const s=document.createElement('style');s.textContent=`
 #g01-review{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:273px 1fr;grid-template-rows:52px 1fr 63px;color:#e1f2f5;background:#162934;font:14px system-ui,sans-serif;text-align:left}
@@ -105,17 +105,17 @@ const s=document.createElement('style');s.textContent=`
 const spot=shell.querySelector('#stage');spot.append(renderer.domElement);renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 let comparison=null, fixtureFocus=null,focusGround=null,focusFrame=[],framed=[],pairId=null,portrait=false, chosen='建筑',visibleId=null, az=.42, pol=1.02,r=31,dirty=true,drag=null;
 const defaultBackdrop=scene.background,rodBackdrop=new T.Color('#51616b');
-function draw(){if(!dirty)return;dirty=false;scene.background=/^(carbon33|mithril34|dragon35|drift36|soil37|sand38)-/.test(visibleId||'')?rodBackdrop:defaultBackdrop;const r14=/^(eggnest14|nursery14|manor15|chest16|chest17|enc18|water19|raw20|rare21|cuisine22|care23|learning24|mini25|hatch26|craft27|filter28|filter29|solar30|camp31|grill32|carbon33|mithril34|dragon35|drift36|soil37|sand38)-/.test(visibleId||'');hemi.intensity=r14?.61:1.05;sun.intensity=r14?.53:.78;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
+function draw(){if(!dirty)return;dirty=false;scene.background=/^(carbon33|mithril34|dragon35|drift36|soil37|sand38|blacksoil39)-/.test(visibleId||'')?rodBackdrop:defaultBackdrop;const r14=/^(eggnest14|nursery14|manor15|chest16|chest17|enc18|water19|raw20|rare21|cuisine22|care23|learning24|mini25|hatch26|craft27|filter28|filter29|solar30|camp31|grill32|carbon33|mithril34|dragon35|drift36|soil37|sand38|blacksoil39)-/.test(visibleId||'');hemi.intensity=r14?.61:1.05;sun.intensity=r14?.53:.78;const w=spot.clientWidth,h=spot.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(target);renderer.render(scene,cam);}
 function clearPair(){if(comparison){scene.remove(comparison);comparison=null;framed=[];pairId=null;stage.visible=true;}if(chosen==='本批对照'){chosen='新版白模';tabs.get(chosen).visible=true;}}
 function clearFixtureFocus(){if(focusGround){scene.remove(focusGround);focusGround=null;focusFrame=[];stage.visible=true;}if(!fixtureFocus)return;for(const h of shapes.values())h.group.visible=true;for(const o of fixtureFocus.children)o.visible=true;fixtureFocus=null;}
 function focus(id){stopFly();clearFixtureFocus();clearPair();const v=shapes.get(id);if(!v)return;visibleId=id;
- if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+|mini25-[a-z]+|hatch26-[a-z]+|craft27-[a-z]+|filter28-[a-z]+|filter29-[a-z]+|solar30-[a-z]+|camp31-[a-z]+|grill32-[a-z]+|carbon33-[a-z]+|mithril34-[a-z]+|dragon35-[a-z]+|drift36-[a-z]+|soil37-[a-z]+|sand38-[a-z]+)$/.test(id)){
+ if(/^(?:bench-r3|rain-r3|rain-filter-r5|net6-[a-z0-9]+|farm6-[a-z0-9]+|forge7-r3|alchemy7-r3|feeder8-r3|petnest8-r3|warehouse9-r3|rack9-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+|mini25-[a-z]+|hatch26-[a-z]+|craft27-[a-z]+|filter28-[a-z]+|filter29-[a-z]+|solar30-[a-z]+|camp31-[a-z]+|grill32-[a-z]+|carbon33-[a-z]+|mithril34-[a-z]+|dragon35-[a-z]+|drift36-[a-z]+|soil37-[a-z]+|sand38-[a-z]+|blacksoil39-[a-z]+)$/.test(id)){
   fixtureFocus=v.group;for(const h of shapes.values())h.group.visible=h===v;
   for(let i=1;i<v.group.children.length;i++)v.group.children[i].visible=false;
-  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+|mini25-[a-z]+|hatch26-[a-z]+|craft27-[a-z]+|filter28-[a-z]+|filter29-[a-z]+|solar30-[a-z]+|camp31-[a-z]+|grill32-[a-z]+|carbon33-[a-z]+|mithril34-[a-z]+|dragon35-[a-z]+|drift36-[a-z]+|soil37-[a-z]+|sand38-[a-z]+)$/.test(id)){
+  if(/^((forge7|alchemy7|feeder8|petnest8|warehouse9|rack9|woodstore10|signal10)-r3|rack9-fit|woodstore10-r3|signal10-r3|seawall11-(?:wood|stone|alloy|inside|outside|levels)|spring12-r3|treasure12-r3|lagoon13-r3|palace13-r3|palace13-portal|eggnest14-(?:r3|fit)|nursery14-(?:r3|cut)|manor15-(?:ext|stair|balcony)|chest16-[a-z]+(?:-[a-z]+)?|chest17-[a-z]+(?:-[a-z]+)?|enc18-[a-z]+|water19-[a-z]+|raw20-[a-z]+|rare21-[a-z]+|cuisine22-[a-z]+|care23-[a-z]+|learning24-[a-z]+|mini25-[a-z]+|hatch26-[a-z]+|craft27-[a-z]+|filter28-[a-z]+|filter29-[a-z]+|solar30-[a-z]+|camp31-[a-z]+|grill32-[a-z]+|carbon33-[a-z]+|mithril34-[a-z]+|dragon35-[a-z]+|drift36-[a-z]+|soil37-[a-z]+|sand38-[a-z]+|blacksoil39-[a-z]+)$/.test(id)){
    stage.visible=false;focusGround=new T.Group();focusGround.position.copy(v.group.position);scene.add(focusGround);
-   if(!/^(drift36|soil37|sand38)-/.test(id)&&((!id.startsWith('hatch26-')&&!id.startsWith('craft27-'))||id.endsWith('nest'))){const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
+   if(!/^(drift36|soil37|sand38|blacksoil39)-/.test(id)&&((!id.startsWith('hatch26-')&&!id.startsWith('craft27-'))||id.endsWith('nest'))){const plate=rect(12,12,0x354d58);plate.position.y=-.025;focusGround.add(plate);
    const gg=new T.GridHelper(12,12,0x66808b,0x45626f);gg.position.y=-.023;focusGround.add(gg);}
    if(id.startsWith('seawall11-')||id.startsWith('palace13-')||id==='nursery14-r3'||id==='manor15-ext'){const h=human(1.8,0xf3aa56);h.position.set(id==='seawall11-levels'?-2.77:id==='seawall11-inside'?-1.49:id.startsWith('palace13-')?-2.38:id==='nursery14-r3'?-2.06:id==='manor15-ext'?-2.95:1.42,0,id.startsWith('palace13-')?.58:id==='nursery14-r3'?1.40:id==='manor15-ext'?2.20:.27);focusGround.add(h);focusFrame=[v.group.children[0],h];}
   }
@@ -135,7 +135,17 @@ function focus(id){stopFly();clearFixtureFocus();clearPair();const v=shapes.get(
  const water=id.endsWith('water'),compare=id.endsWith('compare'),mixed=id.endsWith('mixed');
  target.y=water?.367:mixed?.44:.38;az=water?1.53:compare?.08:mixed?.76:.48;pol=water?1.44:mixed?.88:compare?.97:.95;r=2.3;
  if(water){const y=.55,x=.512,z=.51;const p=[new T.Vector3(x,y-.057,-z),new T.Vector3(x,y,-z),new T.Vector3(x,y,z),new T.Vector3(x,y-.057,z)];const mat=new T.LineBasicMaterial({color:0x61e3e2,depthTest:false});const w=new T.Line(new T.BufferGeometry().setFromPoints(p),mat);w.name='Waterline preview (not exported)';w.renderOrder=30;focusGround.add(w);}
-}if(focusFrame.length&&(portraitFit()||/^(hatch26|craft27|filter28|filter29|solar30|camp31|grill32|carbon33|mithril34|dragon35|drift36|soil37|sand38)-/.test(id)))fitFrame(focusFrame);
+}if(id.startsWith('blacksoil39-')){
+ focusFrame=[v.group.children[0]];
+ const w=id.endsWith('water'),c=id.endsWith('compare'),s=id.endsWith('seam');
+ target.y=s?.53:w?.43:.46;az=w?.04:c?.10:s?.44:.46;pol=w?1.18:c?1.03:s?.63:.92;r=s?4.4:2.3;
+ if(w){
+  const y=.63,z=.515,x=.515;
+  const guide=(name,col,coords)=>{const g=new T.Line(new T.BufferGeometry().setFromPoints(coords.map(p=>new T.Vector3(...p))),new T.LineBasicMaterial({color:col,depthTest:false}));g.name=name;g.renderOrder=30;focusGround.add(g);};
+  guide('Audit waterline −0.22m',0x61e3e2,[[-x,y-.044,z],[-x,y,z],[x,y,z],[x,y-.044,z]]);
+  guide('Roundwood 0.08m full height',0xebb778,[[.49,.85,.44],[.562,.85,.44],[.562,.77,.44],[.49,.77,.44]]);
+ }
+}if(focusFrame.length&&(portraitFit()||/^(hatch26|craft27|filter28|filter29|solar30|camp31|grill32|carbon33|mithril34|dragon35|drift36|soil37|sand38|blacksoil39)-/.test(id)))fitFrame(focusFrame);
  const a=v.data; const de=document.querySelector('#detail');de.replaceChildren();const b=document.createElement('b');
  b.textContent=a.name+'  |  实测 '+fmt(a.actual)+' m  |  目标 '+fmt(a.target)+'  |  占格 '+a.grid;de.append(b,document.createElement('br'),document.createTextNode(a.note));if(a.actual){const jump=document.createElement('a');jump.id='asset-deep-link';jump.href='#asset='+encodeURIComponent(id);jump.textContent='此模型直达链接';de.append(document.createTextNode('　'),jump);}dirty=true;list();
 }
@@ -275,6 +285,9 @@ for(const [id,name] of [['soil37-compare','泥土旧件同尺'],['soil37-mixed',
 for(const [id,name] of [['sand38-compare','沙滩旧件同尺'],['sand38-mixed','泥土接沙滩'],['sand38-water','沙滩坡和水线'],['sand38-hero','细软沙滩块']])if(shapes.has(id)){
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>openAsset(id);shell.querySelector('#asset-shortcuts').prepend(b);
 }
+for(const [id,name] of [['blacksoil39-compare','黑土旧件同尺'],['blacksoil39-seam','黑土四格拼接'],['blacksoil39-water','田埂和水线'],['blacksoil39-hero','肥沃黑土地块']])if(shapes.has(id)){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>openAsset(id);shell.querySelector('#asset-shortcuts').prepend(b);
+}
 if(shapes.has('rain-filter-r5')){
  const b=document.createElement('button');b.textContent='蜂窝滤盖';b.onclick=()=>{pick('新版白模');focus('rain-filter-r5');};shell.querySelector('#asset-shortcuts').append(b);
 }
@@ -383,7 +396,7 @@ function fitFrame(objects){
  const pts=framingPoints(objects),bb=new T.Box3().setFromPoints(pts);bb.getCenter(target);
  cam.aspect=spot.clientWidth/spot.clientHeight;cam.updateProjectionMatrix();const turn=new T.Vector3(Math.sin(pol)*Math.sin(az),Math.cos(pol),Math.sin(pol)*Math.cos(az));
  const fit=(d)=>{cam.position.copy(target).addScaledVector(turn,d);cam.lookAt(target);cam.updateMatrixWorld(true);return pts.every(p=>{const v=p.clone().project(cam);return Math.abs(v.x)<=.85&&Math.abs(v.y)<=.80&&v.z<1;});};
- let a=/^(drift36|soil37|sand38)-/.test(visibleId||'')?.50:/^(carbon33|mithril34|dragon35|drift36|soil37|sand38)-detail$/.test(visibleId||'')?.17:visibleId?.startsWith('craft27-')?.075:visibleId?.startsWith('hatch26-')?.40:1.6,b=64;for(let i=0;i<18;i++){const m=(a+b)*.5;if(fit(m))b=m;else a=m;}
+ let a=/^(drift36|soil37|sand38|blacksoil39)-/.test(visibleId||'')?.50:/^(carbon33|mithril34|dragon35|drift36|soil37|sand38|blacksoil39)-detail$/.test(visibleId||'')?.17:visibleId?.startsWith('craft27-')?.075:visibleId?.startsWith('hatch26-')?.40:1.6,b=64;for(let i=0;i<18;i++){const m=(a+b)*.5;if(fit(m))b=m;else a=m;}
  r=b;dirty=true;
 }
 shell.querySelector('#fit-view').onclick=()=>{if(pairId){const k=pairId;pair(k);fitPair();}else if(visibleId){focus(visibleId);if(focusFrame.length)fitFrame(focusFrame);}else pick(chosen);};

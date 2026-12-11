@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js?v=r38"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js?v=r39"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="./dragon-rod-r35-data.js"></script><script src="./driftwood-tile-r36-data.js"></script><script src="./soil-tile-r37-data.js"></script><script src="./sand-tile-r38-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="./dragon-rod-r35-data.js"></script><script src="./driftwood-tile-r36-data.js"></script><script src="./soil-tile-r37-data.js"></script><script src="./sand-tile-r38-data.js"></script><script src="./blacksoil-tile-r39-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8726,6 +8726,31 @@
           a.position.z=-.5;c.position.z=.5;mixed.add(a,c);
           add('sand38-mixed','泥土接沙滩 · 陆侧齐平接缝',F,mixed,null,'草地 → 沙面 → +Z 临海坡','泥土连接沙滩背侧，主面同一高度、中心距 1 米；面向海的一端才下坡。此图不混用地块水线，不代表玩法测试。','拼接审片');
        }
+      }
+
+
+      if(window.G01_BLACKSOIL_R39){
+       const F='新版白模',m=G01BatchMakeR3(THREE,'tile',window.G01_BLACKSOIL_R39);
+       const shade=root=>{const seen=new Set();root.traverse(o=>{if(o.isMesh&&!seen.has(o.material)){seen.add(o.material);o.material.color.convertSRGBToLinear();o.material.roughness=.91;}});return root;};
+       shade(m);
+       const one=new THREE.Group(),water=new THREE.Group(),seam=new THREE.Group(),cmp=new THREE.Group();
+       one.add(m);water.add(m.clone(true));
+       const legacy=R.find(x=>x.id==='blacksoil')?.node;
+       if(legacy){
+        const a=legacy.clone(true);a.rotation.set(0,0,0);a.position.set(0,0,0);a.scale.setScalar(1);a.visible=true;
+        const b=new THREE.Box3().setFromObject(a),center=b.getCenter(new THREE.Vector3());
+        const soil=a.children.find(o=>o.isMesh&&o.material===tileMats.blacksoil);
+        const top=soil?new THREE.Box3().setFromObject(soil).max.y:b.max.y;
+        a.position.set(-.64-b.max.x,-top,-center.z);
+        const c=m.clone(true);c.position.x=.50;cmp.add(a,c);
+        add('blacksoil39-compare','肥沃黑土地块 · 旧件同尺对比',F,cmp,null,'左：旧黑土 · 右：单格候选','保留旧件实尺，按旧土体顶面和新件主面齐平，不按尖锥苗的高度。','比例审片');
+       }
+       for(const z of [-.5,.5])for(const x of [-.5,.5]){
+        const c=m.clone(true);c.position.set(x,0,z);seam.add(c);
+       }
+       add('blacksoil39-hero','肥沃黑土地块 · 单格',F,one,[1,1,.85],'1.00 × 1.00 × 0.85 m','湿润深褐黑土、四道微凹耕垄、四边独立圆木。圆木本体高 8 cm，埋脚、上沿不高于行走基准 Y=0。无 UV、贴图或肥力粒子。','比例白模');
+       add('blacksoil39-water','肥沃黑土地块 · 田埂与水线',F,water,null,'青线：审片水线 · 琥珀：田埂尺寸','水上 0.22 m / 水下 0.63 m。琥珀标尺从 Y=0 到 −0.08，表示浅嵌田埂的部件总高，不是凸出走面的高度。','结构审片');
+       add('blacksoil39-seam','肥沃黑土地块 · 四格同高拼接',F,seam,[2,2,.85],'2 × 2 独立审片','四块以 1 m 中心距对齐，田埂不越格，临接土边同为 Y=0；此视图不代表游戏碰撞。','拼接审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js?v=r35"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
+<head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js?v=r36"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="./dragon-rod-r35-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="./dragon-rod-r35-data.js"></script><script src="./driftwood-tile-r36-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8640,6 +8640,30 @@
        const barrel=G01BatchMakeR3(THREE,'part',{palette:{ivory:['#ded6b8',1]},models:{part:{parts:[crop]}}}).getObjectByName(blank.n);
        barrel.material.color.convertSRGBToLinear();ch.add(barrel);ch.rotation.y=-Math.PI/2;detail.add(ch);
        add('dragon35-detail','五级仙龙神竿 · 龙首与出线口',F,detail,null,'原件局部，不另计模型','原比例显示龙口凹腔、独立双角、须、眼和竿接点。仅裁出近景来核结构，不截断交付源模型。','结构审片');
+      }
+
+
+      if(window.G01_DRIFT_R36){
+       const D=window.G01_DRIFT_R36,F='新版白模',m=G01BatchMakeR3(THREE,'tile',D),matSet=new Set();
+       m.traverse(x=>{if(x.isMesh&&!matSet.has(x.material)){matSet.add(x.material);x.material.color.convertSRGBToLinear();x.material.roughness=.86;}});
+       m.name='Driftwood single tile, walk plane Y=0';
+       const g=new THREE.Group(),seam=new THREE.Group(),line=new THREE.Group(),cmp=new THREE.Group();g.add(m);
+       line.add(m.clone(true));
+       let k=0;
+       for(const z of [-.5,.5])for(const x of [-.5,.5]){
+          const a=m.clone(true);a.position.set(x,0,z);a.rotation.y=k===1||k===2?Math.PI:0;a.name='Tile copy '+(++k);seam.add(a);
+       }
+       const old=R.find(x=>x.id==='driftwood')?.node;
+       if(old){
+          const a=old.clone(true);a.scale.setScalar(1);a.rotation.set(0,0,0);a.position.set(0,0,0);a.visible=true;
+          const bounds=new THREE.Box3().setFromObject(a),center=bounds.getCenter(new THREE.Vector3());
+          a.position.set(-.67-bounds.max.x,-bounds.max.y,-center.z);
+          const c=m.clone(true);c.position.x=.49;cmp.add(a,c);
+          add('drift36-compare','浮木浅滩块 · 旧件同尺对比',F,cmp,null,'左：独立审片旧件 · 右：单格候选','两件原比例展示，右侧才是 1 × 1 米规范件；没有缩放替换旧内容。','比例审片');
+       }
+       add('drift36-hero','浮木浅滩块 · 单格',F,g,[1,1,.35],'1.00 × 1.00 × 0.35 m','五根交错深浅原木，两道沉入上表面的麻绳，角部少量海藻。白模加简材质，未绘 UV 贴图、未入正式游戏。','比例白模');
+       add('drift36-water','浮木浅滩块 · 水线侧看',F,line,null,'行走面 Y=0 · 水线 −0.10 m','侧面青线为审片水线：顶面下 0.10 m，水线到底再 0.25 m。辅助线不在 GLB 内，不是漂浮动画。','结构审片');
+       add('drift36-seam','浮木浅滩块 · 四格拼接',F,seam,null,'四块同一模型 · 中心间距 1.00 m','相邻块之间不互穿，顶面同高；原木端头留自然接缝。仅用于审片，未修改游戏栅格或碰撞。','拼接审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

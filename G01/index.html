@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212h"></script>
+  <script src="assets-live/runtime.js?v=20261212i"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -1449,6 +1449,11 @@
     .top-center .day-tag, .top-center .durability-wrap { color: #285f56; }
     .top-center .disaster-badge { color: #285f56 !important; background: #dbeee2 !important; }
     .top-center .disaster-badge.warn { color: #9d3b38 !important; background: #fae1d5 !important; }
+    body.rescue-tile-placement .scene-marker { opacity: 0; pointer-events: none; }
+  @media (max-width: 760px) {
+    body.rescue-story-pending .top-left { max-height: calc(100dvh - 238px); }
+    body.rescue-tile-placement .top-left { opacity: 0; pointer-events: none; }
+  }
   </style>
 </head>
 <body>
@@ -4895,6 +4900,100 @@
 
       let placingTileType = null;
       let rescueWalk = null;
+      let rescuePair=null;
+      const rescueRay=new THREE.Raycaster(), rescueRayOrigin=new THREE.Vector3(),
+        rescueRayDown=new THREE.Vector3(0,-1,0);
+      const rescueOuter=[[0,.30,-.16],[.4,.2998,-.1596],[.8,.2794,-.1051],[1.2,.2255,-.0237],[1.6,.16,0],[2,.16,0]];
+      function rescueRootAt(t){
+        let i=Math.max(0,rescueOuter.findIndex(k=>k[0]>=t)-1);
+        const [ta,xa,ya]=rescueOuter[i], [tb,xb,yb]=rescueOuter[i+1], f=(t-ta)/(tb-ta);
+        return [THREE.MathUtils.lerp(xa,xb,f)*1.735,THREE.MathUtils.lerp(ya,yb,f)*1.735];
+      }
+      function findRescueStage(gx,gz){
+        const tile=tileMeshMap[`${gx},${gz}`], art=tile?.children.find(o=>o.visible && o.userData.g01Model==='sand');
+        if(!art)return null;
+        const center=gridToWorld(gx,gz), support=(x,z)=>{
+          const world=islandGroup.localToWorld(rescueRayOrigin.set(x,4,z));
+          rescueRay.set(world,rescueRayDown);
+          const hits=rescueRay.intersectObject(art,true);
+          return hits.length ? islandGroup.worldToLocal(hits[0].point).y : null;
+        };
+        art.updateWorldMatrix(true,true);
+        for(const [dx,dz] of [[1,0],[-1,0],[0,-1],[0,1]]){
+          if(game.gridTiles[`${gx+dx},${gz+dz}`])continue;
+          const edge=TILE_STEP*.5, setback=.36;
+          const x=center.x+dx*(edge-setback),z=center.z+dz*(edge-setback);
+          const mnY=support(x-dx*.399,z-dz*.399), jlY=support(x+dx*.278,z+dz*.278);
+          if(mnY==null || jlY==null || Math.abs(mnY-jlY)>.085)continue;
+          return {x,z,dx,dz,y:(mnY+jlY)*.5,yaw:Math.atan2(dx,dz)};
+        }
+        // A sand placement in an enclosed gap or very steep shoreline keeps
+        // the original rescue walk instead of a shot with floating actors.
+        return null;
+      }
+      function dropRescuePair(){
+        if(rescuePair?.art)liveArt.finishRescuePair(rescuePair.art);
+        const shot=rescuePair?.camera;
+        if(shot && camState.mode===shot.mode && camState.desiredTarget.equals(shot.current.target) &&
+            camState.desiredTheta===shot.current.theta && camState.desiredPhi===shot.current.phi && camState.desiredRadius===shot.current.radius){
+          camState.desiredTarget.copy(shot.previous.target);
+          camState.desiredTheta=shot.previous.theta;
+          camState.desiredPhi=shot.previous.phi;
+          camState.desiredRadius=shot.previous.radius;
+        }
+        rescuePair=null;
+      }
+      function frameRescuePair(s){
+        if(camState.isDragging || camState.isPanning)return null;
+        const narrow=matchMedia('(max-width: 760px)').matches;
+        const previous={target:camState.desiredTarget.clone(),theta:camState.desiredTheta,
+          phi:camState.desiredPhi,radius:camState.desiredRadius};
+        const angleAhead=s.yaw+1.10, angleBehind=s.yaw-1.10;
+        const nearest=a=>{const d=a-previous.theta;return previous.theta+Math.atan2(Math.sin(d),Math.cos(d));};
+        const a=nearest(angleAhead),b=nearest(angleBehind);
+        const current={target:islandGroup.localToWorld(new THREE.Vector3(s.x,s.y+.77,s.z)),
+          theta:Math.abs(a-previous.theta)<Math.abs(b-previous.theta)?a:b,phi:1.10,radius:narrow?5.35:4.4};
+        camState.desiredTarget.copy(current.target);
+        camState.desiredTheta=current.theta;
+        camState.desiredPhi=current.phi;
+        camState.desiredRadius=current.radius;
+        if(narrow)setPanelTab('overview');
+        return {previous,current,mode:camState.mode};
+      }
+      function presentRescue(mn,jl,dt){
+        const q=rescuePair;
+        if(!q)return false;
+        if(onlineIslandViewing || !rescueWalk || bossState.active || Date.now()>q.expires){
+          dropRescuePair();return false;
+        }
+        if(!q.art){
+          q.stage=q.stage || findRescueStage(q.gx,q.gz);
+          if(!q.stage)return false;
+          q.art=liveArt.startRescuePair(mn,jl);
+          if(!q.art)return false;
+          liveArt.resetFishing(mananRig.root);
+          q.camera=frameRescuePair(q.stage);
+          showSceneAction(3800);
+          q.expires=Date.now()+22000;
+        }
+        const s=q.stage;
+        if(!liveArt.sampleRescuePair(q.art,q.t)){dropRescuePair();return false;}
+        const [right,height]=rescueRootAt(q.t);
+        mananRig.root.position.set(s.x-s.dx*.399,s.y,s.z-s.dz*.399);
+        jianglingRig.root.position.set(s.x+s.dx*right,s.y+height,s.z+s.dz*right);
+        mananRig.root.rotation.set(0,s.yaw,0);
+        jianglingRig.root.rotation.set(0,s.yaw+Math.PI,0);
+        fishingLine.visible=false;bobberGroup.visible=false;rodGroup.visible=false;
+        showSceneAction(500);
+        q.t+=dt;
+        if(q.t>=2){
+          rescueWalk.x=s.x+s.dx*.278;
+          rescueWalk.z=s.z+s.dz*.278;
+          rescueWalk.elapsed=0;
+          dropRescuePair();
+        }
+        return true;
+      }
       const tileMeshMap = {};
       const ghostSlotMeshes = [];
 
@@ -5219,6 +5318,7 @@
           jianglingRig.root.visible = true;
           const start = gridToWorld(gx, gz);
           rescueWalk = { x: start.x, z: start.z, elapsed: 0 };
+          if(liveArt.enabled && !onlineIslandViewing)rescuePair={gx,gz,t:0,expires:Date.now()+8000};
           placingTileType = null;
           showToast('💕 蒋玲的残岛与孤岛相接，她正式加入海岛', 'gold');
           pushWorldChat('蒋玲', '剧情', '你就是总在交易里多塞我一条鱼的马楠？谢谢你来救我。');
@@ -8036,6 +8136,7 @@
           pendingSpecialBuilding = null;
           pendingManagedBuilding = null;
           placingTileType = 'sand';
+          liveArt.preloadRescueJiangling(ensureFamily().jianglingOutfit);
           rebuildGhostSlots();
           setPanelTab('overview');
         }
@@ -15647,6 +15748,8 @@
         liveArt.resetFishing(mananRig.root);
         liveArt.clearChestOpening(chestGroup);
         childWaterEvents.clear();
+        dropRescuePair();
+        rescueWalk=null;
         scoutDive=null;
         octoWorkTime=null;
         liveArt.clearFishSoup(jianglingRig.root);
@@ -15674,6 +15777,7 @@
       // Initialize
       applyMood('day');
       loadGame();
+      if(game.story.rescuePending && !game.story.joined)liveArt.preloadRescueJiangling(ensureFamily().jianglingOutfit);
       if(!game.started)updatePurifierArt();
       game.pendingTrades.forEach((trade) => {
         trade.id = nextTradeId++;
@@ -16094,7 +16198,7 @@
           jlZ = -0.22;
         }
         if (rescueWalk) {
-          rescueWalk.elapsed += dt;
+          if(!rescuePair?.art)rescueWalk.elapsed += dt;
           const progress = Math.min(1, rescueWalk.elapsed / 4);
           jlX = rescueWalk.x + (jlX - rescueWalk.x) * progress;
           jlZ = rescueWalk.z + (jlZ - rescueWalk.z) * progress;
@@ -16175,7 +16279,7 @@
           {external: !onlineIslandViewing || fishingOnline});
         liveArt.hideFishing(onlineIslandViewing ? mananRig.root : onlineMananRig.root);
         if(onlineIslandViewing && !fishingOnline)liveArt.hideFishing(onlineMananRig.root);
-        const newTip = (onlineIslandViewing && !fishingOnline) ? false
+        const newTip = (rescuePair?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
@@ -16554,9 +16658,12 @@
           const jlActor=liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,jlIdle,dt,{external:true});
           if(isJianglingResting() || rescueWalk || game.purifier.lv!==2)liveArt.clearWaterService(jianglingRig.root);
           if(isJianglingResting() || rescueWalk || game.buildings.grillLv!==3)liveArt.clearFishSoup(jianglingRig.root);
-          const cooking = liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
-          if(cooking){liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
-          else if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
+          const rescuing=presentRescue(mainArt,jlActor,dt);
+          if(!rescuing){
+            const cooking=liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
+            if(cooking){liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
+            else if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
+          }
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
               mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
@@ -16584,6 +16691,7 @@
           childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt,'local:'+child.id));
         }else {
           scoutArt.visible=false;
+          dropRescuePair();
           scoutDive=null;
           octoWorkTime=null;
           liveArt.clearFishSoup(jianglingRig.root);
@@ -16604,6 +16712,9 @@
           onlineChildrenVisuals.forEach(({mesh,stage,childId})=>presentChild(mesh,stage,dt,
             !onlineVisitedFamily ? 'online:'+onlineSession.playerId+':'+childId : null));
         }
+        const rescuePendingUI=!onlineIslandViewing && !!game.story.rescuePending;
+        document.body.classList.toggle('rescue-story-pending',rescuePendingUI);
+        document.body.classList.toggle('rescue-tile-placement',rescuePendingUI && placingTileType==='sand');
         updateSceneMarker('marker-purifier', purifierGroup, game.started);
         updateSceneMarker('marker-mermaid', mermaidRoot, game.started && mermaidRoot.visible);
         const tradeNotice = Date.now() < tradeNoticeUntil;

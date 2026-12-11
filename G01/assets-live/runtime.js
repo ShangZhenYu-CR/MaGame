@@ -857,10 +857,40 @@
     if(!job.action.isRunning()){clearWaterService(root);}
     return true;
   }
+  // The role clips have already been resolved to two different live
+  // armatures by actor(). Sample both at one presentation time.
+  function preloadRescueJiangling(outfit){
+    if(!enabled)return;
+    load(bound+(outfits.jiangling[outfit]||BASE.jiangling)+'.glb').catch(()=>{});
+    loadProp('sand');
+  }
+  function startRescuePair(mn,jl){
+    const lead=mn?.clips.get('Anim_Duo_PullAshore_MN');
+    const guest=jl?.clips.get('Anim_Duo_PullAshore_JL');
+    if(!lead?.tracks.length || !guest?.tracks.length)return null;
+    const mainAction=play(mn,lead,false,0), guestAction=play(jl,guest,false,0);
+    return {mn,jl,mainAction,guestAction,mnMesh:mn.mesh,jlMesh:jl.mesh};
+  }
+  function sampleRescuePair(pair,time){
+    if(pair.mn.mesh!==pair.mnMesh || pair.jl.mesh!==pair.jlMesh)return false;
+    pair.mainAction.time=time;
+    pair.guestAction.time=time;
+    pair.mn.mixer.update(0);
+    pair.jl.mixer.update(0);
+    return true;
+  }
+  function finishRescuePair(pair){
+    if(!pair)return;
+    for(const [a,action,mesh] of [[pair.mn,pair.mainAction,pair.mnMesh],[pair.jl,pair.guestAction,pair.jlMesh]]){
+      if(a.mesh!==mesh)continue;
+      action.stop();
+      if(a.current===action)a.current=null;
+    }
+  }
   function presentIdle(a,clipName,dt){
     if(!a)return;
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, presentIdle, enabled};
 })();

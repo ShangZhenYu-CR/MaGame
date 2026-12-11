@@ -128,7 +128,7 @@ function startAction(){
   const otherRole=match[2]==='MN'?'JL':'MN';
   const otherClip=clips.find(item=>item.name===match[1]+'_'+otherRole);
   const partnerId=otherRole==='MN'?'manan-base':'6f5a8242-57f3-4375-ac69-d33e11f1998a';
-  if(otherClip)loader.load('bound-costumes/'+partnerId+'.glb?foot=2',g=>{
+  if(otherClip)loader.load('bound-costumes/'+partnerId+'.glb?foot=5',g=>{
    if(partnerSerial!==partnerRequest)return;
    partner=g;
    scene.add(g.scene);
@@ -146,7 +146,7 @@ function startAction(){
 function loadCostume(){
  const serial=++requestId;
  status.textContent='正在加载服装';
- loader.load('bound-costumes/'+costumeSelect.value+'.glb?foot=2',g=>{
+ loader.load('bound-costumes/'+costumeSelect.value+'.glb?foot=5',g=>{
   if(serial!==requestId)return;
   if(active){scene.remove(active.scene);if(mixer)mixer.stopAllAction();}
   active=g;

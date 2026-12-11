@@ -3,7 +3,7 @@
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8596,6 +8596,28 @@
        const barrel=G01BatchMakeR3(THREE,'part',{palette:{carbon:['#264155',1]},models:{part:{parts:[crop]}}}).getObjectByName(blank.n);
        barrel.material.color.convertSRGBToLinear();ch.add(barrel);ch.rotation.y=-Math.PI/2;detail.add(ch);
        add('carbon33-detail','三级海钓竿 · 握柄与纺车轮近看',F,detail,null,'原件局部，不另计模型','局部显示原握柄、竿根、卷线轮、手柄及金属支座，均保持原尺度。右手握点在握柄中心附近，未改正式角色。','结构审片');
+      }
+
+
+      if(window.G01_MITHRIL_R34){
+       const D=window.G01_MITHRIL_R34,F='新版白模',m=G01BatchMakeR3(THREE,'mithril',D),row=new THREE.Group(),materials=new Set();
+       m.traverse(o=>{if(o.isMesh&&!materials.has(o.material)){materials.add(o.material);o.material.color.convertSRGBToLinear();o.material.emissive.convertSRGBToLinear();o.material.roughness=.65;if(o.name.startsWith('Spinning')||o.name.startsWith('Cast alloy')){o.material.roughness=.39;o.material.metalness=.21;}}});
+       const primary=m.clone(true);primary.rotation.y=Math.PI/2;const hero=new THREE.Group();hero.add(primary);
+       const old=R.find(v=>v.id==='rod4')?.node;
+       if(old){
+        const a=old.clone(true);a.visible=true;a.position.set(0,.62,0);a.scale.setScalar(1);a.rotation.set(0,Math.PI/2,0);row.add(a);
+        const b=primary.clone(true);const leader=b.getObjectByName('Clear nylon leader');if(leader)leader.parent.remove(leader);row.add(b);
+        add('mithril34-compare','四级深海秘银竿 · 试玩原件／握柄校正',F,row,null,'同一握点、原始尺度','上方为原试玩（握柄 Ø45 mm）；下方仅把握柄校至 Ø50 mm，其余几何不动。两件保持原尺度；未替换正式游戏。','比例审片');
+       }
+       add('mithril34-hero','四级深海秘银竿 · 弧长与握柄复核',F,hero,null,'中心线实测 3.10 m','竿芯弧长 3.10 m；握柄 Ø50 mm、线杯 Ø130 mm，五个导环贯通。蓝宝石与金属托圈分件，半透明尾段只用于审片；不含拖尾特效。','比例白模');
+       const detail=new THREE.Group(),ch=m.clone(true),keep=new Set(D.close);
+       ch.children.slice().forEach(o=>{if(o.isMesh&&!keep.has(o.name))ch.remove(o);});
+       const blank=D.models.mithril.parts.find(p=>p.n==='Silver mithril | tapered alloy blank'),limit=blank.v.reduce((n,v,i)=>i%6===0&&Math.max(...blank.v.slice(i,i+6).map(q=>q[2]))<=.60?i+6:n,0),crop=Object.assign({},blank,{f:blank.f.filter(t=>t.every(i=>i<limit))});
+       for(let i=1;i<5;i++)crop.f.push([limit-6,limit-6+i,limit-5+i]);
+       const idx=[...new Set(crop.f.flat())],remap=new Map(idx.map((v,i)=>[v,i]));crop.v=idx.map(i=>blank.v[i]);crop.f=crop.f.map(t=>t.map(i=>remap.get(i)));
+       const barrel=G01BatchMakeR3(THREE,'part',{palette:{mithril:['#adbdcb',1]},models:{part:{parts:[crop]}}}).getObjectByName(blank.n);
+       barrel.material.color.convertSRGBToLinear();ch.add(barrel);ch.rotation.y=-Math.PI/2;detail.add(ch);
+       add('mithril34-detail','四级秘银竿 · 握柄与蓝宝石轮近看',F,detail,null,'原件局部，不另计模型','查看局部的 50 mm 握柄、银白轮体和蓝宝石嵌座，保持原尺度。模拟展示用裁切，不是截断正式竿体。','结构审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

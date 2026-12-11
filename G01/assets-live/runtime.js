@@ -479,5 +479,57 @@
     }
     return end;
   }
-  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, enabled};
+  const chestTiers=new Set(['wood','iron','copper','gold','abyss','temple']);
+  const chestEvents=new WeakMap();
+  function clearChestOpening(group){
+    const e=chestEvents.get(group);
+    if(!e)return;
+    if(e.instance){
+      e.mixer.stopAllAction();
+      if(e.instance.parent)e.instance.parent.remove(e.instance);
+      group.visible=e.wasVisible;
+    }
+    chestEvents.delete(group);
+  }
+  function queueChestOpening(group, tier, actorRoot){
+    clearChestOpening(group);
+    if(!enabled || !chestTiers.has(tier) || !group.parent)return;
+    const useLegacyMotion=()=>queueHumanAction(actorRoot,'Anim_CMN_Act_OpenChest');
+    const event={tier};
+    chestEvents.set(group,event);
+    load(P+'Anim_Env_Chest_'+tier+'-synchronized-v1.glb').then(g=>{
+      if(chestEvents.get(group)!==event || !group.parent || !group.parent.visible)return;
+      const clip=g.animations.find(c=>c.name==='Anim_Chest_Open_'+tier);
+      if(!clip){useLegacyMotion();chestEvents.delete(group);return;}
+      const chest=g.scene.clone(true);
+      chest.position.copy(group.position);
+      chest.rotation.copy(group.rotation);
+      chest.name='G01OpeningChest';
+      chest.userData.g01OpenTier=tier;
+      // Anchor the chest on the existing deck point; do not bake the floating transport motion in.
+      const bounds=new T.Box3().setFromObject(chest);
+      chest.position.y+=group.position.y-bounds.min.y;
+      const mixer=new T.AnimationMixer(chest);
+      const action=mixer.clipAction(clip).setLoop(T.LoopOnce,1);
+      action.clampWhenFinished=true;
+      action.play();
+      Object.assign(event,{instance:chest,mixer,action,wasVisible:group.visible,hold:0});
+      group.parent.add(chest);
+      group.visible=false;
+      queueHumanAction(actorRoot,'Anim_CMN_Act_OpenChest');
+    }).catch(()=>{
+      if(chestEvents.get(group)===event){chestEvents.delete(group);useLegacyMotion();}
+    });
+  }
+  function tickChestOpening(group,dt){
+    const event=chestEvents.get(group);
+    if(!event?.instance)return null;
+    event.mixer.update(dt);
+    if(!event.action.isRunning()){
+      event.hold+=dt;
+      if(event.hold>.32){clearChestOpening(group);return null;}
+    }
+    return event;
+  }
+  window.G01Live = {prop, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, enabled};
 })();

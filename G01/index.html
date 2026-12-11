@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212d"></script>
+  <script src="assets-live/runtime.js?v=20261212e"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -4450,8 +4450,8 @@
       let rodCastAnim = 0;
       let fishingFocusUntil = 0;
       let fishingFocusShown = false;
-      function showFishingAction() {
-        fishingFocusUntil = performance.now() + 4200;
+      function showSceneAction(ms=4200) {
+        fishingFocusUntil = performance.now() + ms;
         if (!fishingFocusShown) {
           document.body.classList.add('fishing-action');
           fishingFocusShown = true;
@@ -6865,7 +6865,7 @@
         game.resources.crates = getTotalChests();
         rodCastAnim = 1.0;
         if (!isMananSleeping()) liveArt.queueFish(mananRig.root, useCrit || unlocking, !!isAuto);
-        if (!isAuto) showFishingAction();
+        if (!isAuto) { liveArt.clearChestOpening(chestGroup); showSceneAction(); }
         const bobberPos = bobberGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0));
         if (!game.mermaidUnlocked) {
           game.fishingCasts += 1;
@@ -7216,7 +7216,11 @@
           spawnParticles(cPos, 12, 'splash');
           spawnFloatText(cPos, `${effTier.icon} ${rewards.join(' ')}`, '#ffffff');
         }
-        liveArt.queueHumanAction(mananRig.root, 'Anim_CMN_Act_OpenChest');
+        liveArt.queueChestOpening(chestGroup, effTier.key, mananRig.root);
+        if (liveArt.enabled && matchMedia('(max-width: 760px)').matches) {
+          setPanelTab('overview');
+          showSceneAction(2400);
+        }
         saveGame();
         updateHUD();
       }
@@ -12834,7 +12838,7 @@
                 setPanelTab('overview');
               }
               if (onlineIslandViewing) liveArt.queueFish(onlineMananRig.root, !!(result.event.usedCrit || result.event.mermaidUnlocked));
-              showFishingAction();
+              showSceneAction();
             }
             const quantityMultiplier = result.event.type === 'collectWater' ? result.event.multiplier : result.event.quantityMultiplier;
             showToast(`🌐 ${result.event.mermaidUnlocked ? '钓起联机人鱼！ · ' : ''}${result.event.companionUnlocked ? '赤焰战姬加入编队！ · ' : ''}${result.event.usedCrit ? `数量暴击 ×${quantityMultiplier} · ` : ''}获得 ${rewards}`, 'gold');
@@ -15549,6 +15553,7 @@
       document.getElementById('btn-spawn-encounter').addEventListener('click', () => spawnSeaEncounter());
       document.getElementById('btn-reset-save').addEventListener('click', () => {
         liveArt.resetFishing(mananRig.root);
+        liveArt.clearChestOpening(chestGroup);
         liveArt.resetFishing(onlineMananRig.root);
         try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
         game = createDefaultState();
@@ -15907,6 +15912,8 @@
           mananRig.torso.rotation.x = 0;
         }
         mananRig.armL.rotation.x = Math.sin(elapsed * 1.8) * 0.08;
+        const chestArt=liveArt.tickChestOpening(chestGroup,dt);
+        mananRig.root.rotation.y=0;
         if (isMananSleeping()) {
           mananRig.root.position.set(-0.68, 0.31, 0.25);
           mananRig.torso.rotation.x = 0.55;
@@ -15917,6 +15924,14 @@
           }
         } else {
           mananRig.root.position.set(-0.24, 0.31, 1.24);
+          if(chestArt && !onlineIslandViewing){
+            const yaw=chestGroup.rotation.y;
+            const f=THREE.MathUtils.smoothstep(chestArt.action.time,0,.24)*
+              (1-THREE.MathUtils.smoothstep(chestArt.hold,0,.32));
+            mananRig.root.position.x+=(chestGroup.position.x+.65*Math.sin(yaw)+.24)*f;
+            mananRig.root.position.z+=(chestGroup.position.z+.65*Math.cos(yaw)-1.24)*f;
+            mananRig.root.rotation.y=(yaw-Math.PI)*f;
+          }
         }
 
         // Jiangling gentle island patrol (between purifier, palm beach & chest)
@@ -16020,13 +16035,13 @@
         fishingLine.visible = !fishingAsleep && (onlineIslandViewing ? !!newTip : newTip!==false);
         bobberGroup.visible = fishingLine.visible;
         const rodTipWorld = newTip || rodGroup.localToWorld(new THREE.Vector3(0.1, 1.38, 1.98));
-        if (fishingFocusShown && performance.now() >= fishingFocusUntil
+        if (fishingFocusShown && !chestArt && performance.now() >= fishingFocusUntil
             && !/^Anim_MN_Fish_(Cast|Pull|CritCatch)$/.test(mainArt?.mesh?.userData.g01Clip || '')) {
           document.body.classList.remove('fishing-action');
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,online:fishingOnline,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,

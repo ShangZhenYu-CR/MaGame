@@ -3,7 +3,7 @@
 <head><script>const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear()}});</script><script src="review.js"></script><script src="villa-v12.js"></script><script src="batch-r3-data.js"></script><script src="batch-r3.js"></script><script src="coastal-r6-data.js"></script><script src="forge-alchemy-r7-data.js"></script><script src="feeder-nest-r8-data.js"></script><script src="warehouse-rack-r9-data.js"></script><script src="woodstore-signal-r10-data.js"></script><script src="breakwater-r11-data.js"></script><script src="ritual-r12-data.js"></script><script src="habitat-r13-data.js"></script><script src="nursery-r14-data.js"></script><script src="manor-r15-data.js"></script><script src="chests-r16-data.js"></script><script src="chests-r17-data.js"></script><script src="encounters-r18-data.js"></script><script src="water-r19-data.js"></script><script src="salvage-r20-data.js"></script><script src="rarities-r21-data.js"></script><script src="cuisine-r22-data.js"></script>
   <script src="./nursery-supplies-r23-data.js"></script>
   <script src="./learning-props-r24-data.js"></script>
-  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
+  <script src="./mini-rod-r25-data.js"></script><script src="./hatch-props-r26-data.js"></script><script src="./garden-manual-r27-data.js"></script><script src="./manual-filter-r28-data.js"></script><script src="./steam-filter-r29-data.js"></script><script src="./solar-filter-r30-data.js"></script><script src="./campfire-r31-data.js"></script><script src="./tripod-grill-r32-data.js"></script><script src="./carbon-rod-r33-data.js"></script><script src="./mithril-rod-r34-data.js"></script><script src="./dragon-rod-r35-data.js"></script><script src="fixtures-r5-data.js"></script><script src="shelters-r4-data.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>荒岛养人鱼 · Web 3D 挂机求生原型（单机核心版）</title>
@@ -8618,6 +8618,28 @@
        const barrel=G01BatchMakeR3(THREE,'part',{palette:{mithril:['#adbdcb',1]},models:{part:{parts:[crop]}}}).getObjectByName(blank.n);
        barrel.material.color.convertSRGBToLinear();ch.add(barrel);ch.rotation.y=-Math.PI/2;detail.add(ch);
        add('mithril34-detail','四级秘银竿 · 握柄与蓝宝石轮近看',F,detail,null,'原件局部，不另计模型','查看局部的 50 mm 握柄、银白轮体和蓝宝石嵌座，保持原尺度。模拟展示用裁切，不是截断正式竿体。','结构审片');
+      }
+
+
+      if(window.G01_DRAGON_R35){
+       const D=window.G01_DRAGON_R35,F='新版白模',m=G01BatchMakeR3(THREE,'dragon',D),row=new THREE.Group(),materials=new Set();
+       m.traverse(o=>{if(o.isMesh&&!materials.has(o.material)){materials.add(o.material);o.material.color.convertSRGBToLinear();o.material.emissive.convertSRGBToLinear();o.material.roughness=.65;if(o.name.startsWith('Spinning')||o.name.startsWith('Cast alloy')){o.material.roughness=.39;o.material.metalness=.21;}}});
+       const primary=m.clone(true);primary.rotation.y=Math.PI/2;const hero=new THREE.Group();hero.add(primary);
+       const old=R.find(v=>v.id==='rod5')?.node;
+       if(old){
+        const a=old.clone(true);a.visible=true;a.position.set(0,.62,0);a.scale.setScalar(1);a.rotation.set(0,Math.PI/2,0);row.add(a);
+        const b=primary.clone(true);const leader=b.getObjectByName('Gold line preview');if(leader)leader.parent.remove(leader);row.add(b);
+        add('dragon35-compare','五级仙龙神竿 · 试玩原件／实尺校正',F,row,null,'同一握点、原始尺度','上方为试玩原件，下面只校正握柄和龙首。握柄 Ø45→55 mm，龙首最大宽 158.4→160 mm；竿体弧长和握点不变。未替换正式游戏。','比例审片');
+       }
+       add('dragon35-hero','五级仙龙神竿 · 弧长与龙首核尺',F,hero,null,'中心线实测 3.40 m','沿竿芯实测 3.40 m，握柄 Ø55 mm，龙首最大宽 160 mm；金色静线从龙口独立挂点出线。未做特效或正式游戏接入。','比例白模');
+       const detail=new THREE.Group(),ch=m.clone(true),keep=new Set(D.close);
+       ch.children.slice().forEach(o=>{if(o.isMesh&&!keep.has(o.name))ch.remove(o);});
+       const blank=D.models.dragon.parts.find(p=>p.n==='Ivory bone | long sculpted shaft'),start=blank.v.findIndex((v,i)=>i%8===0&&Math.min(...blank.v.slice(i,i+8).map(q=>q[2]))>=D.tip[2]-.50),crop=Object.assign({},blank,{f:blank.f.filter(t=>t.every(i=>i>=start))});
+       for(let i=1;i<7;i++)crop.f.push([start,start+i+1,start+i]);
+       const idx=[...new Set(crop.f.flat())],remap=new Map(idx.map((v,i)=>[v,i]));crop.v=idx.map(i=>blank.v[i]);crop.f=crop.f.map(t=>t.map(i=>remap.get(i)));
+       const barrel=G01BatchMakeR3(THREE,'part',{palette:{ivory:['#ded6b8',1]},models:{part:{parts:[crop]}}}).getObjectByName(blank.n);
+       barrel.material.color.convertSRGBToLinear();ch.add(barrel);ch.rotation.y=-Math.PI/2;detail.add(ch);
+       add('dragon35-detail','五级仙龙神竿 · 龙首与出线口',F,detail,null,'原件局部，不另计模型','原比例显示龙口凹腔、独立双角、须、眼和竿接点。仅裁出近景来核结构，不截断交付源模型。','结构审片');
       }
 
       window.G01ReviewStart({returnHref:'../',items:R, outlineMaterial, tileStep:TILE_STEP, renderer, data:window.G01PaintedData});

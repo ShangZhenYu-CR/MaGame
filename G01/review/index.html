@@ -8685,7 +8685,9 @@
        if(old){
           const a=old.clone(true);a.scale.setScalar(1);a.rotation.set(0,0,0);a.position.set(0,0,0);a.visible=true;
           const bounds=new THREE.Box3().setFromObject(a),center=bounds.getCenter(new THREE.Vector3());
-          a.position.set(-.64-bounds.max.x,-bounds.max.y,-center.z);
+          const turf=a.children.find(o=>o.isMesh&&o.material===tileMats.soil);
+          const walk=turf?new THREE.Box3().setFromObject(turf).max.y:bounds.max.y;
+          a.position.set(-.64-bounds.max.x,-walk,-center.z);
           const c=m.clone(true);c.position.x=.50;cmp.add(a,c);
           add('soil37-compare','泥土地块 · 旧件同尺对比',F,cmp,null,'左：旧件 · 右：单格候选','两件以步行顶面齐平，原比例展示。未缩放或替换正式游戏里的旧地块。','比例审片');
        }

@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212m"></script>
+  <script src="assets-live/runtime.js?v=20261212n"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -5016,6 +5016,144 @@
         if(q.t>=3)dropDinnerPresentation();
         return true;
       }
+      let cradleCue=null;
+      function dropCradlePresentation(){
+        liveArt.finishBabyCradle(cradleCue?.art);
+        restorePairCamera(cradleCue?.camera);
+        cradleCue=null;
+      }
+      function queueCradlePresentation(child){
+        if(!liveArt.enabled || onlineIslandViewing || !game.story.joined || child.stage!==0 ||
+           cradleCue || rescuePair || rescueWalk || dinnerCue || bossState.active)return;
+        const q={childId:child.id,t:0,expires:Date.now()+10000};
+        cradleCue=q;
+        liveArt.preloadBabyCradle()?.then(g=>{if(cradleCue===q)q.source=g;}).catch(()=>{
+          if(cradleCue===q)dropCradlePresentation();
+        });
+      }
+      function findCradleStage(){
+        const occupied=occupiedBuildingCells(), shelter=shelterGroup.position;
+        const fixed=[chestGroup,palmGroup,purifierGroup,shelterGroup].filter(g=>g.visible);
+        const obstacles=[];
+        for(const g of [islandGroup,rodGroup]){
+          g.updateWorldMatrix(true,true);
+          g.traverseVisible(o=>{if(o.isMesh)obstacles.push(o);});
+        }
+        const bounds=[...fixed,placedBuildingsGroup].filter(g=>g.visible).flatMap(g=>
+          (g===placedBuildingsGroup ? g.children.filter(o=>o.visible) : [g]).map(o=>new THREE.Box3().setFromObject(o)));
+        const footprint=new THREE.Box3(), min=new THREE.Vector3(), max=new THREE.Vector3();
+        const crowded=(x,z,y,hx,hz,top)=>{
+          islandGroup.localToWorld(min.set(x-hx,y+.045,z-hz));
+          islandGroup.localToWorld(max.set(x+hx,y+top,z+hz));
+          footprint.set(min,max);
+          return bounds.some(box=>box.intersectsBox(footprint));
+        };
+        const line=new THREE.Raycaster(), start=new THREE.Vector3(), end=new THREE.Vector3(), delta=new THREE.Vector3();
+        const narrow=matchMedia('(max-width: 760px)').matches, phi=.84, radius=narrow?3.95:3.35;
+        const canSee=(sx,sy,sz,tx,ty,tz)=>{
+          islandGroup.localToWorld(start.set(sx,sy,sz));
+          islandGroup.localToWorld(end.set(tx,ty,tz));
+          delta.subVectors(end,start);
+          line.far=Math.max(0,delta.length()-.15);
+          line.set(start,delta.normalize());
+          return !line.intersectObjects(obstacles,false).length;
+        };
+        const candidates=[];
+        const yAt=(x,z)=>{
+          const key=`${Math.round(x/TILE_STEP+.5)},${Math.round(z/TILE_STEP+.5)}`;
+          const t=game.gridTiles[key], tile=t?.core ? islandGroup.children.find(g=>
+            g.userData.starterTile && Math.abs(g.position.x-x)<TILE_STEP*.5 && Math.abs(g.position.z-z)<TILE_STEP*.5) : tileMeshMap[key];
+          if(!tile || occupied.has(key) || !['driftwood','soil','blacksoil'].includes(t?.type) || !(t.hp>0))return null;
+          // Sample the actual plank/soil art rather than the tile's gameplay datum.
+          const art=tile.children.find(o=>o.visible && o.userData.g01Model===t.type);
+          if(!art)return null;
+          const world=islandGroup.localToWorld(rescueRayOrigin.set(x,4,z));
+          rescueRay.set(world,rescueRayDown);
+          const hit=rescueRay.intersectObject(art,true)[0];
+          return hit ? islandGroup.worldToLocal(hit.point).y : null;
+        };
+        for(const key of Object.keys(game.gridTiles)){
+          if(occupied.has(key))continue;
+          const center=gridToWorld(...key.split(',').map(Number));
+          const distance=Math.hypot(center.x-shelter.x,center.z-shelter.z);
+          if(distance>6 || Math.hypot(center.x,center.z)<1.15)continue;
+          for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+            const c=Math.cos(yaw),s=Math.sin(yaw);
+            const pos=(u,v)=>[center.x+u*c+v*s,center.z-u*s+v*c];
+            const [x,z]=pos(.701,-.585);
+            if(fixed.some(g=>Math.min(Math.hypot(g.position.x-x,g.position.z-z),
+              Math.hypot(g.position.x-center.x,g.position.z-center.z))<.64))continue;
+            const heights=[[0,0],[.21,.32],[.21,-.32],[-.21,.32],[-.21,-.32],[.701,-.585],[.61,-.49],[.79,-.68]]
+              .map(([u,v])=>yAt(...pos(u,v)));
+            if(heights.some(y=>y==null) || Math.max(...heights)-Math.min(...heights)>.07)continue;
+            const y=Math.max(...heights.slice(0,5));
+            if(crowded(center.x,center.z,y,.26*Math.abs(c)+.38*Math.abs(s),
+              .38*Math.abs(c)+.26*Math.abs(s),.58) || crowded(x,z,y,.29,.32,1.44))continue;
+            const cx=(x+center.x)*.5,cz=(z+center.z)*.5;
+            for(const offset of [-.65,-.20,.28,.72,1.1,-1.15,1.53,-1.53]){
+              const theta=yaw+offset;
+              const sx=cx+radius*Math.sin(phi)*Math.sin(theta), sz=cz+radius*Math.sin(phi)*Math.cos(theta);
+              const sy=y+.43+radius*Math.cos(phi);
+              // Prefer shots from open water, looking inward over the crib, instead of
+              // looking through the starter mast, fishing rig, or a house overhang.
+              const open=(sx-cx)*cx+(sz-cz)*cz;
+              if(open<.4)continue;
+              if(!canSee(sx,sy,sz,center.x,y+.41,center.z) ||
+                 !canSee(sx,sy,sz,center.x+c*.13,y+.46,center.z-s*.13) ||
+                 !canSee(sx,sy,sz,center.x+s*.20,y+.49,center.z+c*.20) ||
+                 !canSee(sx,sy,sz,x,y+1.06,z))continue;
+              candidates.push({x,z,y,yaw,cx,cz,theta,phi,radius,
+                score:distance*.5-open*.12+Math.abs(offset+.45)*.14});
+            }
+          }
+        }
+        return candidates.sort((a,b)=>a.score-b.score)[0];
+      }
+      function presentCradle(jl,dt,chestArt){
+        const q=cradleCue;
+        if(!q)return false;
+        const target=childMeshList.find(v=>v.child.id===q.childId);
+        if(!target?.mesh.visible || target.child.stage!==0 || !game.story.joined || isJianglingResting() ||
+            chestArt || rescueWalk || rescuePair || dinnerCue || bossState.active || placingTileType ||
+            placingBuildingId || Date.now()>q.expires){
+          dropCradlePresentation();return false;
+        }
+        if(!q.art){
+          if(!q.source || !jl)return false;
+          const baby=liveArt.actor(target.mesh,'kid1',null,.53/target.mesh.scale.x,'Anim_KID1_Sleep',0,{external:true});
+          if(!baby)return false;
+          q.stage=findCradleStage();
+          if(!q.stage){dropCradlePresentation();return false;}
+          liveArt.clearFishSoup(jianglingRig.root);
+          liveArt.clearWaterService(jianglingRig.root);
+          q.art=liveArt.startBabyCradle(jl,baby,q.source);
+          if(!q.art){dropCradlePresentation();return false;}
+          setPanelTab('overview');
+          q.camera=frameCradle(q.stage);
+          q.expires=Date.now()+15000;
+        }
+        const {x,y,z,yaw}=q.stage;
+        jianglingRig.root.position.set(x,y,z);
+        jianglingRig.root.rotation.set(0,yaw,0);
+        if(!liveArt.sampleBabyCradle(q.art,Math.min(Math.max(0,q.t-.15),q.art.duration))){dropCradlePresentation();return false;}
+        showSceneAction(350);
+        q.t+=dt;
+        if(q.t>=q.art.duration+.55)dropCradlePresentation();
+        return true;
+      }
+      function frameCradle({cx,cz,y,theta,phi,radius}){
+        if(camState.isDragging || camState.isPanning)return null;
+        const previous={target:camState.desiredTarget.clone(),theta:camState.desiredTheta,
+          phi:camState.desiredPhi,radius:camState.desiredRadius};
+        const d=theta-previous.theta;
+        const current={target:islandGroup.localToWorld(new THREE.Vector3(cx,y+.43,cz)),
+          theta:previous.theta+Math.atan2(Math.sin(d),Math.cos(d)),phi,radius};
+        camState.desiredTarget.copy(current.target);
+        camState.desiredTheta=current.theta;
+        camState.desiredPhi=current.phi;
+        camState.desiredRadius=current.radius;
+        return {previous,current,mode:camState.mode};
+      }
       function frameRescuePair(s){
         if(camState.isDragging || camState.isPanning)return null;
         const narrow=matchMedia('(max-width: 760px)').matches;
@@ -5786,6 +5924,7 @@
         liveArt.presentChildAction(a,e,clip,dt);
       }
       function rebuildChildren3D() {
+        dropCradlePresentation();
         while (children3DGroup.children.length > 0) children3DGroup.remove(children3DGroup.children[0]);
         childMeshList.length = 0;
         const fam = ensureFamily();
@@ -10606,6 +10745,7 @@
                 game.resources[normalItem] -= normalQty;
                 const grew = advanceChildGrowth(ch, 30);
                 if (grew) rebuildChildren3D();
+                else if(normalItem==='fish_soup')queueCradlePresentation(ch);
                 sfx.crit();
                 showToast(grew ? `🌟 【${ch.name}】成长为 ${CHILD_STAGE_NAMES[ch.stage]}！` : `💕 照料【${ch.name}】，成长进度 +30 分钟`, 'gold');
                 saveGame(); updateHUD();
@@ -10619,6 +10759,7 @@
                   if ((game.resources.premium_fish_soup || 0) < 1) return;
                   game.resources.premium_fish_soup -= 1;
                   if (advanceChildGrowth(ch, 60)) rebuildChildren3D();
+                  else queueCradlePresentation(ch);
                   showToast(`🌟 已给${ch.name}喂极品鱼汤，成长 +60 分钟`, 'gold');
                   saveGame(); updateHUD();
                 });
@@ -16435,6 +16576,7 @@
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
+            cradle:cradleCue?.art?.crib,cradleChild:cradleCue?.art?.baby.root,cradleTime:cradleCue?.t,
             companion:onlineIslandViewing ? onlineMermaid : mermaidRoot,
             family:onlineIslandViewing ? onlineJianglingRig.root : jianglingRig.root,
             pets:onlineIslandViewing ? [onlineTurtle,onlineOcto,onlineScout] : [petTurtleGroup,petOctoGroup,scoutArt]});
@@ -16785,8 +16927,9 @@
           const jlActor=liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,jlIdle,dt,{external:true});
           if(isJianglingResting() || rescueWalk || game.purifier.lv!==2)liveArt.clearWaterService(jianglingRig.root);
           if(isJianglingResting() || rescueWalk || game.buildings.grillLv!==3)liveArt.clearFishSoup(jianglingRig.root);
+          if (rescuePair || dinnerCue)dropCradlePresentation();
           const rescuing=presentRescue(mainArt,jlActor,dt);
-          if(!rescuing && !presentDinner(mainArt,jlActor,dt,chestArt)){
+          if(!rescuing && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
             const cooking=liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
             if(cooking){liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
             else if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
@@ -16815,10 +16958,13 @@
             gulls[0].wingL.visible=!gullArt;
             gulls[0].wingR.visible=!gullArt;
           }
-          childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt,'local:'+child.id));
+          childMeshList.forEach(({mesh,child})=>{
+            if(!cradleCue?.art || cradleCue.childId!==child.id)presentChild(mesh,child.stage||0,dt,'local:'+child.id);
+          });
         }else {
           scoutArt.visible=false;
           dropDinnerPresentation();
+          dropCradlePresentation();
           dropRescuePair();
           scoutDive=null;
           octoWorkTime=null;

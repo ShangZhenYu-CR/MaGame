@@ -1010,10 +1010,68 @@
       if(group.parent)group.parent.remove(group);
     }
   }
+  function preloadBabyCradle(){
+    if(enabled)return load('assets-live/cradle-v2.glb');
+  }
+  function startBabyCradle(adult,baby,source){
+    const clip=adult?.clips.get('Anim_JL_Baby_Cradle');
+    const sleep=baby?.clips.get('Anim_KID1_Sleep');
+    const original=source?.scene.getObjectByName('CradleStage');
+    const rock=source?.animations[0];
+    if(!clip?.tracks.length || !sleep?.tracks.length || !original || !rock?.tracks.length || !baby.root.parent)return null;
+    const mount=new T.Group(), crib=original.clone(true);
+    mount.name='G01BabyCradle';
+    mount.scale.setScalar(adult.slot.scale.x);
+    mount.add(crib);
+    adult.root.add(mount);
+    crib.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const mixer=new T.AnimationMixer(crib);
+    const rockAction=mixer.clipAction(rock).setLoop(T.LoopOnce,1);
+    rockAction.clampWhenFinished=true;
+    rockAction.play();
+    const old=baby.root;
+    const home={parent:old.parent,p:old.position.clone(),r:old.quaternion.clone(),scale:old.scale.clone(),
+      slotP:baby.slot.position.clone(),slotScale:baby.slot.scale.clone()};
+    crib.add(old);
+    // Seat the current skinned back against the pillow (the source frame is .281).
+    old.position.set(0,.277,.005);
+    old.quaternion.identity();
+    old.scale.setScalar(1);
+    baby.slot.position.set(0,0,0);
+    baby.slot.scale.setScalar(1);
+    return {adult,baby,mount,crib,mixer,rockAction,home,adultMesh:adult.mesh,babyMesh:baby.mesh,
+      action:play(adult,clip,false,0),sleep:play(baby,sleep,false,0),duration:rock.duration};
+  }
+  function sampleBabyCradle(job,t){
+    if(job.adult.mesh!==job.adultMesh || job.baby.mesh!==job.babyMesh)return false;
+    job.action.time=t; job.adult.mixer.update(0);
+    job.sleep.time=t; job.baby.mixer.update(0);
+    job.rockAction.time=t; job.mixer.update(0);
+    return true;
+  }
+  function finishBabyCradle(job){
+    if(!job)return;
+    const {baby,adult,home}=job;
+    for(const [a,animated,mesh] of [[adult,job.action,job.adultMesh],[baby,job.sleep,job.babyMesh]]){
+      if(a.mesh!==mesh)continue;
+      animated.stop();
+      if(a.current===animated)a.current=null;
+    }
+    baby.root.parent?.remove(baby.root);
+    if(home.parent.parent){home.parent.add(baby.root);}
+    baby.root.position.copy(home.p);
+    baby.root.quaternion.copy(home.r);
+    baby.root.scale.copy(home.scale);
+    if(baby.mesh===job.babyMesh){
+      baby.slot.position.copy(home.slotP); baby.slot.scale.copy(home.slotScale);
+    }
+    job.mixer.stopAllAction();
+    job.mount.parent?.remove(job.mount);
+  }
   function presentIdle(a,clipName,dt){
     if(!a)return;
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentIdle, enabled};
 })();

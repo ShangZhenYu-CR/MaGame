@@ -1068,10 +1068,73 @@
     job.mixer.stopAllAction();
     job.mount.parent?.remove(job.mount);
   }
+  const nestVisuals=new WeakMap();
+  const hatchKinds=new Set(['blue','iris','gold','jade','feather','pink']);
+  const loadHatch=kind=>load(P+'Anim_Hatch_'+kind+'-draft-v1.glb');
+  function releaseNestShell(s){
+    if(s.instance){
+      s.mixer?.stopAllAction();
+      s.instance.parent?.remove(s.instance);
+    }
+    s.instance=null;
+    s.mixer=null;
+    s.phase=null;
+  }
+  function stopNestShell(root){
+    const s=nestVisuals.get(root);
+    if(!s)return;
+    releaseNestShell(s);
+    nestVisuals.delete(root);
+  }
+  function presentNestShell(root,kind,phase,dt){
+    if(!enabled || !root?.visible || !hatchKinds.has(kind)){stopNestShell(root);return null;}
+    let s=nestVisuals.get(root);
+    if(!s || s.kind!==kind){
+      stopNestShell(root);
+      s={kind,phase:null};
+      nestVisuals.set(root,s);
+      loadHatch(kind).then(g=>{if(nestVisuals.get(root)===s)s.source=g;}).catch(()=>{
+        if(nestVisuals.get(root)===s)s.failed=true;
+      });
+    }
+    if(s.failed)return 'failed';
+    const anchor=root.children.find(o=>o.visible&&o.userData.g01Model==='coralNest');
+    if(!s.source || !anchor)return null;
+    if(s.instance && s.instance.parent!==anchor)releaseNestShell(s);
+    if(!s.instance){
+      s.instance=s.source.scene.clone(true);
+      s.instance.name='G01CoralNestShell:'+kind;
+      // The middle r14 well's actual concave seating surface is Y .293.
+      s.instance.position.set(0,.293,.11);
+      s.instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+      anchor.add(s.instance);
+      s.mixer=new T.AnimationMixer(s.instance);
+    }
+    if(s.phase!==phase){
+      s.mixer.stopAllAction();
+      s.phase=phase;
+      s.time=0;
+      const clip=s.source.animations.find(c=>c.name===('Anim_Hatch_'+(phase==='reveal'?'Pulse':'PreHatchWobble')+'_'+kind));
+      if(clip && phase!=='holding'){
+        const a=s.mixer.clipAction(clip);
+        a.setLoop(phase==='ready'?T.LoopRepeat:T.LoopOnce,phase==='ready'?Infinity:1);
+        a.clampWhenFinished=phase==='reveal';
+        a.play();
+      }
+    }
+    s.mixer.update(dt);
+    s.time+=dt;
+    s.instance.userData.g01Incubation=phase;
+    if(phase==='reveal' && s.time>=2.4){
+      stopNestShell(root);
+      return 'complete';
+    }
+    return 'visible';
+  }
   function presentIdle(a,clipName,dt){
     if(!a)return;
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, presentIdle, enabled};
 })();

@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212n"></script>
+  <script src="assets-live/runtime.js?v=20261212o"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -5148,6 +5148,63 @@
         const d=theta-previous.theta;
         const current={target:islandGroup.localToWorld(new THREE.Vector3(cx,y+.43,cz)),
           theta:previous.theta+Math.atan2(Math.sin(d),Math.cos(d)),phi,radius};
+        camState.desiredTarget.copy(current.target);
+        camState.desiredTheta=current.theta;
+        camState.desiredPhi=current.phi;
+        camState.desiredRadius=current.radius;
+        return {previous,current,mode:camState.mode};
+      }
+      let hatchCue=null;
+      function incubationShell(incubation){
+        if(!incubation)return null;
+        if(!incubation.petItem)return incubation.mutation?'iris':'blue';
+        return {turtle:'jade',gull:'feather',octo:'pink'}[incubation.species]||null;
+      }
+      function queueNestReveal(kind){
+        if(!liveArt.enabled || !kind || onlineIslandViewing)return;
+        restorePairCamera(hatchCue?.camera);
+        hatchCue={kind,save:game,expires:Date.now()+14000};
+      }
+      function presentLocalNest(dt){
+        if(onlineIslandViewing || !ensureFamily().coralNest || !coralNestGroup.visible){
+          liveArt.stopNestShell(coralNestGroup);
+          restorePairCamera(hatchCue?.camera);
+          hatchCue=null;
+          return;
+        }
+        const incubation=ensureFamily().mermaidIncubation;
+        if(hatchCue && (hatchCue.save!==game || incubation || Date.now()>hatchCue.expires || rescuePair || dinnerCue || cradleCue ||
+            bossState.active || placingBuildingId || placingTileType)){
+          restorePairCamera(hatchCue.camera);
+          hatchCue=null;
+        }
+        if(hatchCue){
+          const state=liveArt.presentNestShell(coralNestGroup,hatchCue.kind,'reveal',dt);
+          if(state==='visible'){
+            if(!hatchCue.viewStarted){
+              hatchCue.viewStarted=true;
+              setPanelTab('overview');
+              hatchCue.camera=frameNestReveal();
+            }
+            showSceneAction(380);
+          }else if(state==='complete'||state==='failed'){
+            restorePairCamera(hatchCue.camera);
+            hatchCue=null;
+          }
+          return;
+        }
+        liveArt.presentNestShell(coralNestGroup,incubationShell(incubation),
+          incubation?.remaining<=0?'ready':'holding',dt);
+      }
+      function frameNestReveal(){
+        if(camState.isDragging || camState.isPanning)return null;
+        const narrow=matchMedia('(max-width: 760px)').matches;
+        const previous={target:camState.desiredTarget.clone(),theta:camState.desiredTheta,
+          phi:camState.desiredPhi,radius:camState.desiredRadius};
+        const w=coralNestGroup.localToWorld(new THREE.Vector3(0,.78,.10));
+        const angle=coralNestGroup.rotation.y+.12,d=angle-previous.theta;
+        const current={target:w,theta:previous.theta+Math.atan2(Math.sin(d),Math.cos(d)),
+          phi:.89,radius:narrow?6.10:4.05};
         camState.desiredTarget.copy(current.target);
         camState.desiredTheta=current.theta;
         camState.desiredPhi=current.phi;
@@ -11363,6 +11420,7 @@
           showToast('🫧 人鱼灵珠破壳！二代人鱼加入编队。', 'gold');
         }
         applyBuildingVisuals();
+        queueNestReveal(variant==='gold'?'gold':variant==='galaxy'?'iris':'blue');
         saveGame(); updateHUD();
       }
       function offspringCost(stage, multiplier) {
@@ -11450,6 +11508,7 @@
           }
           family.mermaidIncubation = null;
           applyBuildingVisuals();
+          queueNestReveal(incubationShell(incubation));
           sfx.crit();
           showToast(`🐾 ${ITEM_META[item].name}已破壳！`, 'gold');
         }
@@ -16576,7 +16635,7 @@
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
-            cradle:cradleCue?.art?.crib,cradleChild:cradleCue?.art?.baby.root,cradleTime:cradleCue?.t,
+            cradle:cradleCue?.art?.crib,cradleChild:cradleCue?.art?.baby.root,cradleTime:cradleCue?.t,coralNest:coralNestGroup,
             companion:onlineIslandViewing ? onlineMermaid : mermaidRoot,
             family:onlineIslandViewing ? onlineJianglingRig.root : jianglingRig.root,
             pets:onlineIslandViewing ? [onlineTurtle,onlineOcto,onlineScout] : [petTurtleGroup,petOctoGroup,scoutArt]});
@@ -16918,6 +16977,7 @@
           onlineEncounter.rotation.y += dt * 0.9;
         }
 
+        if(game.started)presentLocalNest(dt);
         if(!onlineIslandViewing){
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')

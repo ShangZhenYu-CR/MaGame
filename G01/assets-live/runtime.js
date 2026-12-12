@@ -1010,6 +1010,106 @@
       if(group.parent)group.parent.remove(group);
     }
   }
+  // Solve only the temporary on-screen reach: keep the original elbow side and palm
+  // orientation.  The caller resamples the native pose before each frame.
+  function alignHarvestHand(T, upper, lower, hand, grip, contact, weight) {
+    if (!weight || !upper || !lower || !hand || !grip) return false;
+    const vector=()=>new T.Vector3(), quaternion=()=>new T.Quaternion();
+    const s=upper.getWorldPosition(vector()), e=lower.getWorldPosition(vector());
+    const w=hand.getWorldPosition(vector()), f=grip.getWorldPosition(vector());
+    const handRotation=hand.getWorldQuaternion(quaternion());
+    const a=s.distanceTo(e), b=e.distanceTo(w);
+    if(Math.min(a,b)<1e-4)return false;
+    const wrist=w.clone().addScaledVector(contact.clone().sub(f),weight);
+    const swing=wrist.clone().sub(s), distance=swing.length();
+    if(distance<1e-4)return false;
+    swing.multiplyScalar(1/distance);
+    const d=T.MathUtils.clamp(distance,Math.abs(a-b)+1e-5,a+b-1e-5);
+    const pole=e.clone().sub(s);
+    pole.addScaledVector(swing,-pole.dot(swing));
+    if(pole.lengthSq()<1e-6)return false;
+    pole.normalize();
+    const along=(a*a-b*b+d*d)/(2*d), side=Math.sqrt(Math.max(0,a*a-along*along));
+    const desiredElbow=s.clone().addScaledVector(swing,along).addScaledVector(pole,side);
+    const desiredWrist=s.clone().addScaledVector(swing,d);
+    function aim(bone,from,to){
+      const delta=quaternion().setFromUnitVectors(from.normalize(),to.normalize());
+      const rotated=delta.multiply(bone.getWorldQuaternion(quaternion()));
+      bone.quaternion.copy(bone.parent.getWorldQuaternion(quaternion()).invert().multiply(rotated));
+      bone.updateWorldMatrix(false,true);
+    }
+    aim(upper,e.clone().sub(s),desiredElbow.clone().sub(s));
+    const movedW=hand.getWorldPosition(vector()), movedE=lower.getWorldPosition(vector());
+    aim(lower,movedW.sub(movedE),desiredWrist.sub(movedE));
+    hand.quaternion.copy(hand.parent.getWorldQuaternion(quaternion()).invert().multiply(handRotation));
+    hand.updateWorldMatrix(false,true);
+    return true;
+  }
+  function preloadFarmHarvest(){
+    return enabled ? load(P+'Harvest-props-draft-v1.glb') : null;
+  }
+  function startFarmHarvest(a,source,ground){
+    const motion=a?.clips.get('Anim_JL_Farm_Harvest');
+    if(!motion)return null;
+    const node=k=>a.mesh.getObjectByName('mixamorig'+k)||a.mesh.getObjectByName('mixamorig:'+k);
+    const [upper,lower,hand,grip]=['RightArm','RightForeArm','RightHand','RightHandMiddle1'].map(node);
+    if(!grip || !hand || !upper || !lower)return null;
+    const props=source.scene.clone(true);
+    props.name='G01FarmHarvestProps';
+    props.scale.setScalar(a.slot.scale.x);
+    a.root.add(props);
+    props.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+    const fruit=props.getObjectByName('PreviewHarvest'), weed=props.getObjectByName('PreviewWeedRoot');
+    const plants=props.children.filter(p=>/^PreviewPlant/.test(p.name));
+    const basket=props.getObjectByName('PreviewBasket');
+    if(!fruit || !weed || !basket || !plants.length){
+      a.root.remove(props);return null;
+    }
+    basket.position.y-=.005; // Source basket sole starts five normalized millimetres up.
+    const lift=(node,x,y)=>{
+      const group=new T.Group();
+      group.position.set(x,y,0);props.add(group);group.add(node);
+      return group;
+    };
+    const rise=ground/a.slot.scale.x;
+    const fruitLift=lift(fruit,.10,rise);
+    lift(weed,.13,rise);
+    const mixer=new T.AnimationMixer(props), actions=source.animations.map(c=>{
+      const act=mixer.clipAction(c).setLoop(T.LoopOnce,1);
+      act.clampWhenFinished=true;act.play();return act;
+    });
+    for(const plant of plants){plant.position.y+=rise;plant.position.x+=.10;}
+    return {a,mesh:a.mesh,props,basket,mixer,actions,fruit,fruitLift,weed,upper,lower,hand,grip,rise,
+      action:play(a,motion,false,0),duration:motion.duration};
+  }
+  function sampleFarmHarvest(job,t){
+    if(job.a.mesh!==job.mesh)return false;
+    job.action.time=t;job.a.mixer.update(0);
+    for(const act of job.actions)act.time=Math.min(t+1/30,act.getClip().duration);
+    job.mixer.update(0);
+    // The render-only offsets lift the plant but never the basket. Tracks
+    // overwrite the source transforms above on each sample before offsets.
+    const atPlant=1-T.MathUtils.smoothstep(t,.83,.98);
+    job.fruitLift.position.set(.10*atPlant,job.rise*atPlant,0);
+    const envelope=(a,b,c,d)=>T.MathUtils.smoothstep(t,a,b)*(1-T.MathUtils.smoothstep(t,c,d));
+    const weedWeight=envelope(.31,.48,.53,.68), fruitWeight=envelope(.61,.72,.90,1.0);
+    if(weedWeight>0 || fruitWeight>0){
+      const target=weedWeight>fruitWeight
+        ? job.weed.localToWorld(new T.Vector3(0,.095,0))
+        : job.fruit.getWorldPosition(new T.Vector3());
+      alignHarvestHand(T,job.upper,job.lower,job.hand,job.grip,target,Math.max(weedWeight,fruitWeight));
+    }
+    return true;
+  }
+  function stopFarmHarvest(job){
+    if(!job)return;
+    job.mixer.stopAllAction();
+    job.props.parent?.remove(job.props);
+    if(job.a.mesh===job.mesh){
+      job.action.stop();
+      if(job.a.current===job.action)job.a.current=null;
+    }
+  }
   function preloadFarmWater(){
     return enabled ? load('assets-live/farm-water-v7.glb') : null;
   }
@@ -1175,5 +1275,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, presentIdle, enabled};
 })();

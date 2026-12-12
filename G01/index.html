@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212p"></script>
+  <script src="assets-live/runtime.js?v=20261212q"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -14314,10 +14314,23 @@
         saveGame(); updateHUD();
       });
       let farmWaterCue = null;
+      let localVegetableHarvestAt = 0;
+      function queueForegroundHarvest(crop){
+        if(crop!=='vegetable' || farmWaterCue || Date.now()<localVegetableHarvestAt)return;
+        const matching=Object.keys(game.placedBuildings).filter(key=>
+          game.placedBuildings[key]==='farm_box' && game.farmCrops[key]===crop && game.gridTiles[key]?.hp>0);
+        if(matching.length!==1)return;
+        queueFarmWater(matching[0],crop,'harvest');
+        if(farmWaterCue?.mode==='harvest')localVegetableHarvestAt=Date.now()+30000;
+      }
+      function finishFarmAction(q){
+        if(q.mode==='harvest')liveArt.stopFarmHarvest(q.art);
+        else liveArt.stopFarmWater(q.art);
+      }
       function dropFarmWater(){
         const q=farmWaterCue;
         if(!q)return;
-        liveArt.stopFarmWater(q.art);
+        finishFarmAction(q);
         restorePairCamera(q.camera);
         if(q.spray){
           q.spray.parent?.remove(q.spray);
@@ -14326,15 +14339,15 @@
         }
         farmWaterCue=null;
       }
-      function queueFarmWater(anchor,crop){
+      function queueFarmWater(anchor,crop,mode='water'){
         if(!liveArt.enabled || onlineIslandViewing || !game.story.joined || isJianglingResting() ||
            ensureFamily().pregnant || rescuePair || rescueWalk || dinnerCue || cradleCue || bossState.active)return;
         const plot=placedBuildingMeshes[anchor];
         if(!plot)return;
         dropFarmWater();
-        const q={anchor,crop,plot,save:game,expires:Date.now()+10000,t:0};
+        const q={anchor,crop,plot,mode,save:game,expires:Date.now()+10000,t:0};
         farmWaterCue=q;
-        liveArt.preloadFarmWater()?.then(source=>{if(farmWaterCue===q)q.source=source;}).catch(()=>{
+        (mode==='harvest'?liveArt.preloadFarmHarvest():liveArt.preloadFarmWater())?.then(source=>{if(farmWaterCue===q)q.source=source;}).catch(()=>{
           if(farmWaterCue===q)dropFarmWater();
         });
       }
@@ -14346,12 +14359,25 @@
           if(!(cell?.hp>0) || (occupied.has(key) &&
              key!==`${Math.round(start.x/TILE_STEP+.5)},${Math.round(start.z/TILE_STEP+.5)}`))continue;
           const edge=gridToWorld(x+dx,z+dz);
-          const stand=new THREE.Vector3(center.x+dx*.685,center.y-.03,center.z+dz*.685);
+          const offset=q.mode==='harvest'?.765:.685;
+          const stand=new THREE.Vector3(center.x+dx*offset,center.y-.03,center.z+dz*offset);
           const tileY=.31-(cell.core?0:Math.max(0,1-cell.hp/cell.maxHp)*.16);
           const entry=new THREE.Vector3(edge.x,tileY,edge.z);
           const path=planStoveWalk(start,stand,entry,null,q.anchor);
           if(!path)continue;
           path.forEach(p=>{if(p.x===entry.x && p.z===entry.z)p.y=entry.y;});
+          if(q.mode==='harvest'){
+            // Basket is to the right of the actor and rests beside the box.
+            const bx=stand.x-dz*.735-dx*.467,bz=stand.z+dx*.735-dz*.467;
+            const tileAt=(px,pz)=>[Math.round(px/TILE_STEP+.5),Math.round(pz/TILE_STEP+.5)].join(',');
+            const allFree=[[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]].every(([ox,oz])=>{
+              const k=tileAt(bx+ox,bz+oz), t=game.gridTiles[k];
+              if(!(t?.hp>0) || (occupied.has(k) && k!==q.anchor))return false;
+              const y=.31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+              return Math.abs(y-stand.y)<.04;
+            });
+            if(!allFree)continue;
+          }
           const distance=path.reduce((total,p,k)=>total+p.distanceTo(path[k-1]||start),0);
           choices.push({path,stand,dx,dz,distance});
         }
@@ -14404,11 +14430,11 @@
           q.home=root.position.clone();
           q.pos=q.home.clone();
           q.path=q.stage.path;
-          setPanelTab('overview');
+          if(q.mode==='water')setPanelTab('overview');
           q.step=0;
           liveArt.clearWaterService(root);
         }
-        showSceneAction(350);
+        if(q.mode==='water')showSceneAction(350);
         const next=q.path[q.step];
         if(next){
           const delta=next.clone().sub(q.pos), length=delta.length();
@@ -14424,17 +14450,22 @@
         const {dx,dz}=q.stage;
         root.rotation.set(0,Math.atan2(-dx,-dz),0);
         if(!q.art){
-          q.art=liveArt.startFarmWater(a,q.source);
+          q.art=q.mode==='harvest'
+            ? liveArt.startFarmHarvest(a,q.source,q.plot.position.y+.275-q.stage.stand.y)
+            : liveArt.startFarmWater(a,q.source);
           if(!q.art){dropFarmWater();return false;}
           const p=q.plot.position;
-          q.camera=frameCradle({cx:p.x+dx*.31,cz:p.z+dz*.31,y:p.y+.13,
+          if(q.mode==='water')q.camera=frameCradle({cx:p.x+dx*.31,cz:p.z+dz*.31,y:p.y+.13,
             theta:Math.atan2(dx,dz)-1.37,phi:.92,radius:matchMedia('(max-width: 760px)').matches?4.80:3.48});
         }
-        if(!liveArt.sampleFarmWater(q.art,q.t)){dropFarmWater();return false;}
-        drawFarmWater(q,q.t);
+        const valid=q.mode==='harvest' ? liveArt.sampleFarmHarvest(q.art,q.t) : liveArt.sampleFarmWater(q.art,q.t);
+        if(!valid){dropFarmWater();return false;}
+        if(q.mode==='water')drawFarmWater(q,q.t);
+        else if(matchMedia('(max-width: 760px)').matches &&
+                document.getElementById('studio-panel').classList.contains('collapsed'))showSceneAction(350);
         q.t+=dt;
         if(q.t>=q.art.duration){
-          liveArt.stopFarmWater(q.art);
+          finishFarmAction(q);
           q.art=null;
           if(q.spray)q.spray.visible=false;
           q.returning=true;
@@ -16819,7 +16850,7 @@
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
-            farmWater:farmWaterCue?.art?.prop, farmWaterTime:farmWaterCue?.t, farmWaterPlot:farmWaterCue?.anchor,
+            farmHarvest:farmWaterCue?.art?.props, farmWater:farmWaterCue?.art?.prop, farmWaterTime:farmWaterCue?.t, farmWaterPlot:farmWaterCue?.anchor,
             cradle:cradleCue?.art?.crib,cradleChild:cradleCue?.art?.baby.root,cradleTime:cradleCue?.t,coralNest:coralNestGroup,
             companion:onlineIslandViewing ? onlineMermaid : mermaidRoot,
             family:onlineIslandViewing ? onlineJianglingRig.root : jianglingRig.root,
@@ -16950,8 +16981,13 @@
           const specialRates = getChildFarmMultiplier() > 1 ? getFarmCropRates(true) : {};
           Object.entries(farmRates).forEach(([crop, rate]) => {
             const special = specialRates[crop] || 0;
+            const observe=crop==='vegetable' && !onlineIslandViewing;
+            const normalBefore=observe?Math.floor(game.resources[crop]||0):0,
+              qualityBefore=observe?Math.floor(game.resources['quality_'+crop]||0):0;
             if (rate > special) addPassiveResource(crop, dt * (rate - special));
             if (special) qualityProduction(crop, dt * special);
+            if(observe && (Math.floor(game.resources[crop]||0)>normalBefore ||
+                Math.floor(game.resources['quality_'+crop]||0)>qualityBefore))queueForegroundHarvest(crop);
           });
           const alCnt = countPlacedBuilding('alchemy');
           if (alCnt > 0 && game.mermaidUnlocked && !game.expedition && game.mermaid.stage < 3) game.mermaid.exp += dt * 1.2 * alCnt;

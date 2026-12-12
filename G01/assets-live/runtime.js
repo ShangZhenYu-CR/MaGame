@@ -58,8 +58,10 @@
           ? 'mesh' : null : null;
       const waterSide=id==='net' && (p.cast==='net'||p.cast==='catch');
       const alpha=source.palette[p.m][1]??1;
-      const key=(alpha<1?p.m+':'+p.n:p.m)+(tidal?':tide-'+tidal:waterSide?':tide-fixed':'');
-      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,
+      const homeBottle=id==='tower' && ['Bottles / green-blue drifting-message flask 0',
+        'Bottles / separate cork 0','Bottles / rolled message silhouette 0'].includes(p.n);
+      const key=(alpha<1?p.m+':'+p.n:p.m)+(tidal?':tide-'+tidal:waterSide?':tide-fixed':homeBottle?':trade-home':'');
+      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,homeBottle,
         cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
       const start=group.v.length/3;
       for(const v of p.v)group.v.push(...v);
@@ -124,6 +126,7 @@
       mesh.receiveShadow = true;
       if(part.tidal)mesh.name='G01TidalNet:'+part.tidal;
       if(part.waterSide)mesh.userData.netWaterSide=true;
+      if(part.homeBottle)mesh.userData.tradeHomeBottle=true;
       if(part.cropMaterial){
         mesh.userData.cropMaterial=part.cropMaterial;
         let plants=g.getObjectByName('G01FarmCrop');
@@ -1289,6 +1292,59 @@
     }
     return 'visible';
   }
+  const tradeFx=new WeakMap();
+  function queueTradeFx(root){
+    if(!enabled || !root.visible || tradeFx.has(root))return;
+    const q={until:Date.now()+9000};
+    tradeFx.set(root,q);
+    load('assets-live/trade-fx-v3.glb').then(asset=>{if(tradeFx.get(root)===q)q.asset=asset;})
+      .catch(()=>{if(tradeFx.get(root)===q)stopTradeFx(root);});
+    return true;
+  }
+  function stopTradeFx(root){
+    const q=tradeFx.get(root);
+    if(!q)return;
+    q.mixer?.stopAllAction();
+    q.mount?.parent?.remove(q.mount);
+    for(const o of q.home || [])o.visible=true;
+    tradeFx.delete(root);
+  }
+  function tickTradeFx(root,dt,suitable){
+    const q=tradeFx.get(root);
+    if(!q)return;
+    const anchor=props.get(root)?.mesh;
+    if(!root.visible || Date.now()>q.until || (q.anchor && q.anchor!==anchor)){
+      stopTradeFx(root);return;
+    }
+    if(!q.asset || !anchor)return;
+    if(!q.mount){
+      const mount=q.asset.scene.clone(true), item=mount.getObjectByName('TradeBottle'), clip=q.asset.animations[0];
+      if(!item || !clip){stopTradeFx(root);return;}
+      const eligible=suitable(anchor);
+      const travelTrim=new T.Group();
+      travelTrim.add(item); mount.add(travelTrim);
+      mount.name='G01TradeFx';
+      anchor.add(mount);
+      item.visible=eligible;
+      const home=eligible ? anchor.children.filter(o=>o.userData.tradeHomeBottle) : [];
+      home.forEach(o=>o.visible=false);
+      const mixer=new T.AnimationMixer(mount);
+      const action=mixer.clipAction(clip).setLoop(T.LoopOnce,1);
+      action.clampWhenFinished=true;
+      action.play();
+      Object.assign(q,{anchor,mount,mixer,action,home,travelTrim,item,eligible,until:Date.now()+22000});
+    }
+    if(q.eligible && !suitable(anchor)){
+      q.eligible=false;
+      q.item.visible=false;
+      for(const o of q.home)o.visible=true;
+    }
+    q.mixer.update(dt);
+    q.travelTrim.position.x=-.20*T.MathUtils.smoothstep(q.action.time,.45,1.8);
+    if(!q.action.isRunning()){stopTradeFx(root);return false;}
+    return true;
+  }
+
   const localBeaconJobs=new WeakMap();
   function tickLocalBeacon(root,oldOrb,dt,darkness){
     if(!enabled || !root.visible)return;
@@ -1366,5 +1422,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, presentIdle, enabled};
 })();

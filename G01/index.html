@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212s"></script>
+  <script src="assets-live/runtime.js?v=20261212t"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -6498,6 +6498,22 @@
         return path;
       }
 
+      function queueLocalTradeArt(showScene=false){
+        if(!game.started || onlineIslandViewing || !game.buildings.tower)return;
+        if(liveArt.queueTradeFx(towerGroup) && showScene && matchMedia('(max-width:760px)').matches){
+          setPanelTab('overview');
+          showSceneAction(3200);
+        }
+      }
+      function hasTradeBottleLanding(anchor){
+        return [[.64,.08],[.64,.21],[.77,.08],[.77,.21]].every(([x,z])=>{
+          const p=islandGroup.worldToLocal(anchor.localToWorld(new THREE.Vector3(x,0,z)));
+          const tile=game.gridTiles[`${Math.round(p.x/TILE_STEP+.5)},${Math.round(p.z/TILE_STEP+.5)}`];
+          if(!(tile?.hp>0))return false;
+          const top=tile.core ? .31 : .31-(1-tile.hp/tile.maxHp)*.16;
+          return Math.abs(p.y-top)<.045;
+        });
+      }
       function applySpecialArt(group,id,level,online=false) {
         const key = id === 'shelter' || id === 'grill' || id === 'fence'
           ? id + Math.min(3,level)
@@ -9048,6 +9064,7 @@
         addInvCount(entry.wantItem, -entry.wantQty);
         addInvCount(entry.giveItem, entry.giveQty);
         entry.done = true;
+        queueLocalTradeArt(true);
         sfx.crit();
         const gM = ITEM_META[entry.giveItem];
         const wM = ITEM_META[entry.wantItem];
@@ -9144,6 +9161,7 @@
           tradeObj.done = true;
           const buyer = NPC_SURVIVORS[Math.floor(Math.random() * NPC_SURVIVORS.length)];
           addInvCount(tradeObj.wantItem, tradeObj.wantQty);
+          queueLocalTradeArt();
           saveGame();
           sfx.crit();
           const wM = ITEM_META[tradeObj.wantItem];
@@ -9198,6 +9216,7 @@
             addInvCount(ord.wantItem, -ord.wantQty);
             addInvCount(ord.giveItem, ord.giveQty);
             ord.done = true;
+            queueLocalTradeArt(true);
             sfx.crit();
             showToast(`🏛️ 大区交易行成交：获得 ${gM.icon}${gM.name} ×${ord.giveQty}！`, 'gold');
             saveGame(); updateHUD(); renderAsyncMarket();
@@ -11901,6 +11920,13 @@
       const onlineScout = scoutRing.clone();
       const onlineEncounter = encounter3D.clone(true);
       onlineCompanionGroup.add(onlineEncounter);
+      // Blueprint scripts load asynchronously; clones made before that
+      // delivery need their own registration.
+      [[bottleMesh,'bottle',-.17],[darkBoxMesh,'darkbox',-.19],[goldBoxMesh,'goldbox',-.18]]
+        .forEach(([source,id,y])=>{
+          const clone=onlineEncounter.children[encounter3D.children.indexOf(source)];
+          liveArt.prop(clone,id,{y,keep:clone.children.filter(o=>o.isLight)});
+        });
       const onlineScale1 = matScale1.clone();
       const onlineScale2 = matScale2.clone();
       const onlineFin = matFin.clone();
@@ -16276,6 +16302,7 @@
         childWaterEvents.clear();
         dropDinnerPresentation();
         dropRescuePair();
+        liveArt.stopTradeFx(towerGroup);
         rescueWalk=null;
         scoutDive=null;
         octoWorkTime=null;
@@ -17219,7 +17246,10 @@
         if(game.started && !onlineIslandViewing){
           liveArt.tickLocalNet(netGroup,elapsed);
           liveArt.tickLocalBeacon(towerGroup,tBeacon,dt,THREE.MathUtils.clamp(skyUniforms.uStarIntensity.value,0,1));
-        }
+          if(liveArt.tickTradeFx(towerGroup,dt,hasTradeBottleLanding) &&
+             matchMedia('(max-width:760px)').matches &&
+             document.getElementById('studio-panel').classList.contains('collapsed'))showSceneAction(350);
+        }else liveArt.stopTradeFx(towerGroup);
         if(!onlineIslandViewing){
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')

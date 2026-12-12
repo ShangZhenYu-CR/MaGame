@@ -568,8 +568,9 @@
   }
   function queueFish(root, critical, automatic=false) {
     const f=fishingState(root);
-    if(automatic && (cabinWakeByRoot.has(root) || f.special || f.pending || f.phase!=='wait'))return;
+    if(automatic && (cookByActor.has(root) || cabinWakeByRoot.has(root) || f.special || f.pending || f.phase!=='wait'))return;
     stopCabinWake(root);
+    clearFishSoup(root);
     stopWakeBlend(f);
     f.special=null; f.pending=critical?'crit':'cast';
     preloadFishing();
@@ -876,19 +877,24 @@
   }
   // Safe first cook pose: the front grate on the Lv3 art supports this
   // real pot at the hand-authored tasting height, unlike the lower Lv2 bowl.
-  const cookByActor = new WeakMap();
+  const cookByActor = new WeakMap(), cookByStation=new WeakMap();
   const cookLocal = new T.Vector3();
   const cookYaw = new T.Quaternion(), cookParentYaw=new T.Quaternion();
-  function queueFishSoup(grill,root){
-    if(!enabled || cookByActor.has(root))return;
-    const job={grill,expires:Date.now()+20000};
-    cookByActor.set(root,job);
-    Promise.all([load(P+'Anim_JL_Life_Cook-export-test-v14.glb'),loadProp('cookPot')]).then(([source,pot])=>{
+  function queueFishSoup(grill,root,role='jiangling'){
+    if(!enabled || cookByActor.has(root) || cookByStation.has(grill))return;
+    const job={grill,role,expires:Date.now()+20000};
+    cookByActor.set(root,job);cookByStation.set(grill,job);
+    Promise.all([load(role==='manan'?'assets-live/manan-chef-v7.glb':P+'Anim_JL_Life_Cook-export-test-v14.glb'),loadProp('cookPot')]).then(([source,pot])=>{
       if(cookByActor.get(root)!==job)return;
       if(!pot){clearFishSoup(root);return;}
       job.source=source;
     }).catch(()=>{if(cookByActor.get(root)===job)clearFishSoup(root);});
   }
+  function canStageChef(root){
+    const f=fishingState(root);
+    return !cabinWakeByRoot.has(root) && !f.pending && !f.special && f.phase==='wait';
+  }
+  function fishSoupInfo(root){return cookByActor.get(root) || null;}
   function clearFishSoup(root){
     const job=cookByActor.get(root);
     if(!job)return;
@@ -899,6 +905,8 @@
     for(const o of job.handProps || [])o.visible=false;
     if(job.pot?.parent)job.pot.parent.remove(job.pot);
     cookByActor.delete(root);
+    if(cookByStation.get(job.grill)===job)cookByStation.delete(job.grill);
+    if(job.role==='manan' && job.a)fishingState(root).played=false;
   }
   function presentFishSoup(root,a,dt,routeToStove){
     const job=cookByActor.get(root);
@@ -912,7 +920,8 @@
     anchor.updateWorldMatrix(true,false);
     const toLocal=(x,z)=>root.parent.worldToLocal(anchor.localToWorld(new T.Vector3(x,0,z)));
     if(!job.route){
-      const goal=toLocal(.092,.680), entry=toLocal(.092,1.55);
+      const x=job.role==='manan'?.165:.092, z=job.role==='manan'?.724:.680;
+      const goal=toLocal(x,z), entry=toLocal(x,1.55);
       const planned=routeToStove(root.position.clone(),goal,entry);
       if(!planned?.length){clearFishSoup(root);return false;}
       job.route=planned;
@@ -939,13 +948,14 @@
     }
     if(job.returning){clearFishSoup(root);return true;}
     if(!job.action){
-      const clip=job.source.animations.find(c=>c.name==='Anim_JL_Life_Cook');
+      const name=job.role==='manan'?'Anim_MN_Cook_Chef':'Anim_JL_Life_Cook';
+      const clip=job.source.animations.find(c=>c.name===name);
       const kin=clip?.tracks.filter(t=>hasNode(a.mesh,t)&&!/^Armature[.]/.test(t.name));
       if(!kin || kin.length<20){clearFishSoup(root);return false;}
       if(a.cookRig?.mesh!==a.mesh){
-        const specs=['PreviewFish','PreviewSpoon','PreviewSpoonBowl'].map(name=>{
+        const specs=(job.role==='manan'?['PreviewSpoon']:['PreviewFish','PreviewSpoon','PreviewSpoonBowl']).map(name=>{
           const prop=job.source.scene.getObjectByName(name);
-          const bone=prop?.parent && a.mesh.getObjectByName(prop.parent.name);
+          const bone=prop?.parent && (a.mesh.getObjectByName(prop.parent.name)||a.mesh.getObjectByName(prop.parent.name.replace(':','')));
           return {prop,bone};
         });
         if(specs.some(x=>!x.bone)){clearFishSoup(root);return false;}
@@ -1545,5 +1555,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
 })();

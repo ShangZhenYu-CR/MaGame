@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212v"></script>
+  <script src="assets-live/runtime.js?v=20261212w"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -11692,9 +11692,12 @@
         game.resources.fish_soup = (game.resources.fish_soup || 0) + ordinary;
         game.resources.premium_fish_soup = (game.resources.premium_fish_soup || 0) + premium;
         showToast(`🍲 鱼汤 ${ordinary} 份 · 极品 ${premium} 份`);
-        if(liveArt.enabled && !onlineIslandViewing && game.buildings.grillLv===3 && game.story.joined && !isJianglingResting() && !rescueWalk){
-          liveArt.queueFishSoup(grillGroup,jianglingRig.root);
-          if(matchMedia('(max-width: 760px)').matches){setPanelTab('overview');showSceneAction(4000);}
+        if(liveArt.enabled && !onlineIslandViewing && game.buildings.grillLv===3 && !rescueWalk && !rescuePair && !dinnerCue && !bossState.active){
+          const chef=ensureFamily().mananOutfit==='chef' && !isMananSleeping() && liveArt.canStageChef(mananRig.root);
+          if(chef || (game.story.joined && !isJianglingResting())){
+            liveArt.queueFishSoup(grillGroup,chef?mananRig.root:jianglingRig.root,chef?'manan':'jiangling');
+            if(matchMedia('(max-width: 760px)').matches){setPanelTab('overview');showSceneAction(4000);}
+          }
         }
         saveGame(); updateHUD();
       });
@@ -16458,6 +16461,7 @@
         route.unshift(...bridge);route.push(goal);
         return {route,center,theta:Math.atan2(view.x,view.z)};
       }
+      let chefShot=null,chefShotJob=null;
       let witnessedWakeGame=null,witnessedSleep=false;
       document.addEventListener('visibilitychange',()=>{
         if(document.hidden){
@@ -16932,7 +16936,24 @@
           liveArt.stopCabinWake(mananRig.root);
           liveArt.cancelWakeStretch(mananRig.root);
         }
-        const newTip = (rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
+        if(onlineIslandViewing || fishingAsleep || rescueWalk || rescuePair || dinnerCue || chestArt ||
+            liveArt.cabinWakeInfo(mananRig.root) || bossState.active || placingTileType || placingBuildingId ||
+            ensureFamily().mananOutfit!=='chef')liveArt.clearFishSoup(mananRig.root);
+        const mananCooking=!onlineIslandViewing && !fishingAsleep &&
+          liveArt.presentFishSoup(mananRig.root,mainArt,dt,planStoveWalk);
+        const stagedChef=mananCooking?liveArt.fishSoupInfo(mananRig.root):null;
+        if(stagedChef!==chefShotJob){
+          restorePairCamera(chefShot);chefShot=null;chefShotJob=stagedChef;
+          if(stagedChef?.anchor){
+            const anchor=stagedChef.anchor;
+            const center=islandGroup.worldToLocal(anchor.localToWorld(new THREE.Vector3(.1,0,.43)));
+            const side=islandGroup.worldToLocal(anchor.localToWorld(new THREE.Vector3(1.55,0,2.2))).sub(center);
+            chefShot=frameCradle({cx:center.x,cz:center.z,y:center.y+.45,theta:Math.atan2(side.x,side.z),
+              phi:1.04,radius:matchMedia('(max-width:760px)').matches?4.4:3.85});
+          }
+        }
+        if(stagedChef && matchMedia('(max-width:760px)').matches)showSceneAction(330);
+        const newTip = (mananCooking || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
@@ -16965,7 +16986,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{cabinWake:liveArt.cabinWakeInfo(mananRig.root),main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,

@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212z"></script>
+  <script src="assets-live/runtime.js?v=20261213a"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -8497,6 +8497,7 @@
           }
         }
 
+        queueNightDoor();
         nurseryHeartLight.intensity = 2.4;
         sfx.crit();
         spawnParticles(new THREE.Vector3(-0.85, 1.5, -0.05), 24, 'gold');
@@ -16677,6 +16678,140 @@
         return true;
       }
       // Observe on-screen sleep, not a loaded timestamp or a reward flag.
+      function nightDoorRoute(art,mnHome,jlHome){
+        const common=rainPorchRoute(art,mnHome,jlHome);
+        if(!common)return null;
+        const rays=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),root=art;
+        const hit=(x,z)=>{ // Check the actual floor, not the roof or preview geometry.
+          rays.set(root.localToWorld(new THREE.Vector3(x,.16,z)),down);rays.far=.21;
+          const h=rays.intersectObject(root,true).find(x=>x.object.visible);
+          return h ? islandGroup.worldToLocal(h.point).add(new THREE.Vector3(0,-.014,0)) : null;
+        };
+        const floor=(x,z)=>hit(x,z)||hit(x+.009,z);
+        const porchZ=1.045, center=.915, end=-.539;
+        const p=common.mn.at(-1), q=common.jl.at(-1);
+        const turn=floor(center,porchZ), bedM=floor(.37,end), bedJ=floor(.96,end-.25);
+        if(!turn||!bedM||!bedJ)return null;
+        for(let z=end;z<=porchZ;z+=.087)
+          if([-.225,0,.225].some(d=>!floor(center+d,z)))return null;
+        for(let x=.40;x<=center;x+=.11)
+          if(!floor(x,end-.13))return null;
+        // Some rays may land on neighboring boards minutely different in height.
+        // Both feet should use the measured floor, with no vertical staging offset.
+        if(Math.abs(turn.y-bedM.y)>.05||Math.abs(turn.y-bedJ.y)>.05)return null;
+        const inside=floor(center,end);
+        const outward=turn.clone().sub(inside);
+        return {porchMN:common.mn,porchJL:common.jl,markMN:p,markJL:q,turn,inside,bedM,bedJ,
+          facing:Math.atan2(-outward.x,-outward.z),duration:2.2};
+      }
+      let nightDoorCue=null, nightInterior=null;
+      function nightHouseKey(){
+        const h=game.specialBuildings?.shelter;
+        return h?["shelter",h.gx,h.gz,h.level,!!h.rotated].join(':'):'';
+      }
+      function clearNightInterior(){
+        if(nightInterior?.door?.parent)nightInterior.door.rotation.y=0;
+        nightInterior=null;
+      }
+      function dropNightDoor(){
+        const q=nightDoorCue;
+        if(q){
+          liveArt.finishCabinEntry(q.entry);
+          restorePairCamera(q.camera);
+          if(q.door?.parent)q.door.rotation.y=0;
+        }
+        nightDoorCue=null;
+      }
+      function queueNightDoor(){
+        if(!liveArt.enabled || !game.started || !game.story.joined || onlineIslandViewing ||
+           game.buildings.shelterLv!==2 || !game.specialBuildings?.shelter ||
+           rescuePair || rescueWalk || dinnerCue || cradleCue || bellyCue || bossState.active)return;
+        dropRainShelter();dropNightDoor();clearNightInterior();
+        nightDoorCue={save:game,house:nightHouseKey(),day:game.day,until:Date.now()+10000,age:0,phase:0,t:0,
+          mainHome:mananRig.root.position.clone(),guestHome:jianglingRig.root.position.clone()};
+      }
+      function presentNightDoor(mn,jl,dt,chestArt){
+        const q=nightDoorCue;if(!q)return false;
+        if(document.hidden || q.save!==game || q.day!==game.day || q.house!==nightHouseKey() || !isMananSleeping() || game.buildings.shelterLv!==2 ||
+           rescueWalk || rescuePair || dinnerCue || cradleCue || bellyCue || chestArt || bossState.active ||
+           placingBuildingId || placingTileType || (q.plan?(q.age+=dt)>55:Date.now()>q.until)){
+          dropNightDoor();return false;
+        }
+        if(!mn || !jl){
+          if(q.plan)dropNightDoor();
+          return false;
+        }
+        const door=liveArt.cabinDoor(shelterGroup);
+        if(!door?.parent || (q.plan && q.door!==door))return false;
+        if(!q.plan){
+          q.plan=nightDoorRoute(door.parent,q.mainHome,q.guestHome);
+          if(!q.plan){dropNightDoor();return false;}
+          q.door=door;door.rotation.y=0;
+          q.people=[{a:mn,mesh:mn.mesh,pos:q.mainHome.clone(),path:q.plan.porchMN,step:0},
+                    {a:jl,mesh:jl.mesh,pos:q.guestHome.clone(),path:q.plan.porchJL,step:0}];
+          dropFarmWater();dropFeederCue();dropTeaCue();liveArt.clearWaterService(jl.root);
+          setPanelTab('overview');
+        }
+        if(q.people[0].mesh!==mn.mesh || q.people[1].mesh!==jl.mesh){dropNightDoor();return false;}
+        function walk(w,next){
+          const diff=next.clone().sub(w.pos), len=diff.length(), tick=dt*1.83;
+          if(len>.001)w.a.root.rotation.set(0,Math.atan2(diff.x,diff.z),0);
+          if(len<=tick)w.pos.copy(next);else w.pos.addScaledVector(diff,tick/len);
+          w.a.root.position.copy(w.pos);liveArt.presentIdle(w.a,'Anim_CMN_Move_Walk',dt);
+          return len<=tick;
+        }
+        function wait(w){
+          w.a.root.position.copy(w.pos);
+          liveArt.presentIdle(w.a,'Anim_CMN_Idle_Normal',dt);
+        }
+        const [m,j]=q.people;
+        const moving=q.phase===0 || q.phase===4 || q.phase===5? m:j, standing=moving===m?j:m;
+        wait(standing);
+        if(q.phase<=1){
+          const p=moving.path[moving.step];
+          if(!p){
+            q.phase++;
+            if(q.phase===2){
+              q.view=rainPorchCamera(m.pos,q.plan.turn,q.plan.facing+Math.PI,[0,.15,-.15,.37,-.37,.58,-.58]);
+              if(q.view)q.camera=frameCradle(q.view);
+            }
+            return true;
+          }
+          if(walk(moving,p))moving.step++;
+          return true;
+        }
+        if(matchMedia('(max-width:760px)').matches)showSceneAction(300);
+        if(q.phase===2 || q.phase===4){
+          if(walk(moving,q.plan.turn)){q.phase++;q.t=0;}
+          return true;
+        }
+        if(q.phase===3 || q.phase===5){
+          // Roles cross the clear doorway one at a time; source root travel is
+          // linear and remains on the true floor instead of the preview stage.
+          if(!q.entry)q.entry=liveArt.startCabinEntry(moving.a,moving===m?'MN':'JL');
+          if(!q.entry){dropNightDoor();return false;}
+          moving.pos.copy(q.plan.turn).lerp(q.plan.inside,Math.min(1,q.t/q.plan.duration));
+          moving.a.root.position.copy(moving.pos);moving.a.root.rotation.set(0,q.plan.facing,0);
+          if(!liveArt.sampleCabinEntry(q.entry,q.t)){dropNightDoor();return false;}
+          q.t+=dt;
+          if(q.t>=q.plan.duration){
+            moving.pos.copy(q.plan.inside);liveArt.finishCabinEntry(q.entry);q.entry=null;
+            q.phase+=q.phase===3?.5:1;q.t=0;
+          }
+          return true;
+        }
+        if(q.phase===3.5){
+          if(walk(j,q.plan.bedM))q.phase=4;
+          return true;
+        }
+        wait(m);wait(j);
+        q.t+=dt;door.rotation.y=Math.PI*.5*THREE.MathUtils.smoothstep(q.t,0,.62);
+        if(q.t>=.65){
+          nightInterior={save:game,house:q.house,door,mn:m.pos.clone(),jl:j.pos.clone(),yaw:q.plan.facing};
+          restorePairCamera(q.camera);nightDoorCue=null;
+        }
+        return true;
+      }
       let rainShelterCue=null;
       function dropRainShelter(){
         if(rainShelterCue?.pair)liveArt.finishRescuePair(rainShelterCue.pair);
@@ -16745,7 +16880,7 @@
         const view=P(0,.028,2.8).sub(P(0,.028,1.045));
         return {mn,jl,yaw:Math.atan2(view.x,view.z)};
       }
-      function rainPorchCamera(left,right,yaw){
+      function rainPorchCamera(left,right,yaw,angles=[.42,-.42,.70,-.70,.94,-.94,0]){
         const mid=left.clone().lerp(right,.5), ray=new THREE.Raycaster();
         const blockers=[shelterGroup,palmGroup,purifierGroup,chestGroup,grillGroup,fenceGroup,netGroup,towerGroup,
           ...placedBuildingsGroup.children].filter(x=>x.visible);
@@ -16753,7 +16888,7 @@
         const radius=matchMedia('(max-width:760px)').matches?4.40:3.95, phi=1.15;
         // Keep camera on the open, front side of this installation. The porch can
         // be valid while the original reference yaw is behind a tree at this grid.
-        for(const dt of [.42,-.42,.70,-.70,.94,-.94,0]){
+        for(const dt of angles){
           const theta=yaw+dt,eye=at(new THREE.Vector3(mid.x+radius*Math.sin(phi)*Math.sin(theta),
             mid.y+1.05+radius*Math.cos(phi),mid.z+radius*Math.sin(phi)*Math.cos(theta)));
           let clear=true;
@@ -17218,13 +17353,18 @@
         mananRig.armL.rotation.x = Math.sin(elapsed * 1.8) * 0.08;
         const chestArt=liveArt.tickChestOpening(chestGroup,dt);
         mananRig.root.rotation.y=0;
+        if(nightInterior && (nightInterior.save!==game || nightInterior.house!==nightHouseKey() || !isMananSleeping() || onlineIslandViewing ||
+           liveArt.cabinDoor(shelterGroup)!==nightInterior.door))clearNightInterior();
         if (isMananSleeping()) {
-          mananRig.root.position.set(-0.68, 0.31, 0.25);
+          if(nightInterior){
+            mananRig.root.position.copy(nightInterior.mn);
+            mananRig.root.rotation.y=nightInterior.yaw;
+          }else mananRig.root.position.set(-0.68, 0.31, 0.25);
           mananRig.torso.rotation.x = 0.55;
           game._zzzTimer = (game._zzzTimer || 0) - dt;
           if (game._zzzTimer <= 0) {
             game._zzzTimer = 3.2;
-            spawnFloatText(new THREE.Vector3(-0.68, 1.45, 0.25), `💤 Zzz... (第 ${game.family.mananSleepUntilDay} 天${game.family.mananWakeMinute <= 12 ? '中午' : '下午'}苏醒)`, '#c8d6ff');
+            spawnFloatText(mananRig.root.position.clone().add(new THREE.Vector3(0,1.14,0)), `💤 Zzz... (第 ${game.family.mananSleepUntilDay} 天${game.family.mananWakeMinute <= 12 ? '中午' : '下午'}苏醒)`, '#c8d6ff');
           }
         } else {
           mananRig.root.position.set(-0.24, 0.31, 1.24);
@@ -17377,7 +17517,8 @@
           }
         }
         if(stagedChef && matchMedia('(max-width:760px)').matches)showSceneAction(330);
-        const newTip = (mananCooking || rainShelterCue?.walk || bellyCue?.art || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
+        if(nightDoorCue || nightInterior)liveArt.hideFishing(mananRig.root);
+        const newTip = (mananCooking || nightDoorCue || rainShelterCue?.walk || bellyCue?.art || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
@@ -17410,7 +17551,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{rainShelter:rainShelterCue?.pair?{t:rainShelterCue.t,pair:rainShelterCue.pair}:null,feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{nightDoor:{cue:nightDoorCue,interior:nightInterior},rainShelter:rainShelterCue?.pair?{t:rainShelterCue.t,pair:rainShelterCue.pair}:null,feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
@@ -17713,7 +17854,7 @@
         // Follow the displayed swim path, including on narrow screens. Avoid
         // easing both target and camera, which lost the swimmer around long shores.
         const followsSea=camState.mode==='mermaid' && game.mermaidUnlocked && !onlineIslandViewing && !camState.isPanning &&
-          !rainShelterCue?.camera && !teaCue?.camera && !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
+          !nightDoorCue?.camera && !rainShelterCue?.camera && !teaCue?.camera && !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
         if(followsSea){
           camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
         }
@@ -17793,11 +17934,15 @@
           const rescuing=presentRescue(mainArt,jlActor,dt);
           if(rescuing || bellyCue || dinnerCue || cradleCue){dropTeaCue();dropFeederCue();}
           if(rescuing)dropRainShelter();
-          if(!rescuing && !presentRainShelter(mainArt,jlActor,dt,chestArt) && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
+          if(rescuing)dropNightDoor();
+          if(!rescuing && !presentNightDoor(mainArt,jlActor,dt,chestArt) && !presentRainShelter(mainArt,jlActor,dt,chestArt) && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
             const tea=presentTeaCue(jlActor,dt,chestArt);
             const cooking=!tea && liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
             if(cooking){dropFeederCue();dropFarmWater();liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
-            else if(!tea && !presentFeederCue(jlActor,dt,chestArt) && !presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
+            else if(!tea && !presentFeederCue(jlActor,dt,chestArt) && !presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt)){
+              if(jlActor && nightInterior){jlActor.root.position.copy(nightInterior.jl);jlActor.root.rotation.set(0,nightInterior.yaw,0);}
+              liveArt.presentIdle(jlActor,jlIdle,dt);
+            }
           }
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
@@ -17832,6 +17977,8 @@
           dropTeaCue();
           dropFeederCue();
           dropRainShelter();
+          dropNightDoor();
+          clearNightInterior();
           dropFarmWater();
           dropDinnerPresentation();
           dropCradlePresentation();

@@ -1178,6 +1178,20 @@
     load(bound+(outfits.jiangling[outfit]||BASE.jiangling)+'.glb').catch(()=>{});
     loadProp('sand');
   }
+  function startCabinEntry(a,role){
+    const clip=a?.clips.get('Anim_Duo_GoSleep_'+role);
+    if(!clip?.tracks.length)return null;
+    return {mesh:a.mesh,a,clip,action:play(a,clip,false,0)};
+  }
+  function sampleCabinEntry(q,t){
+    if(!q || q.a.mesh!==q.mesh)return false;
+    q.action.time=Math.min(t,q.clip.duration-.002);
+    q.a.mixer.update(0);return true;
+  }
+  function finishCabinEntry(q){
+    if(!q)return;
+    q.action.stop();if(q.a.current===q.action)q.a.current=null;
+  }
   function startRescuePair(mn,jl,scene='PullAshore'){
     const lead=mn?.clips.get('Anim_Duo_'+scene+'_MN');
     const guest=jl?.clips.get('Anim_Duo_'+scene+'_JL');
@@ -1728,5 +1742,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startFeeder, sampleFeeder, stopFeeder, preloadTea, startTea, sampleTea, stopTea, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startFeeder, sampleFeeder, stopFeeder, preloadTea, startTea, sampleTea, stopTea, startCabinEntry, sampleCabinEntry, finishCabinEntry, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
 })();

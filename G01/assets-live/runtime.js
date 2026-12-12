@@ -1289,6 +1289,61 @@
     }
     return 'visible';
   }
+  const localBeaconJobs=new WeakMap();
+  function tickLocalBeacon(root,oldOrb,dt,darkness){
+    if(!enabled || !root.visible)return;
+    const anchor=props.get(root)?.mesh;
+    if(!anchor)return;
+    let q=localBeaconJobs.get(root);
+    if(q?.anchor!==anchor){
+      if(q?.rotor){
+        q.mixer.stopAllAction();
+        q.rotor.parent?.remove(q.rotor);
+        q.beams.forEach(b=>b.material.dispose());
+      }
+      q={anchor,loading:true};
+      localBeaconJobs.set(root,q);
+      load('assets-live/beacon-rotor-v1.glb').then(g=>{
+        if(localBeaconJobs.get(root)!==q || props.get(root)?.mesh!==anchor)return;
+        const source=g.scene.getObjectByName('BeaconRotor'), motion=g.animations[0];
+        if(!source || !motion)return;
+        const mount=new T.Group();
+        mount.name='G01LiveBeaconRotor';
+        mount.position.set(0,2.951,-.175); // surveyed center of r10 signal globe
+        anchor.add(mount);
+        const rotor=source.clone(true), beams=[];
+        rotor.children.forEach(o=>{
+          if(!o.isMesh)return;
+          if(/^BeaconBeam/.test(o.name)){
+            // Keep source length and locate throat at the edge of the glass.
+            o.scale.set(1,.44,.44);
+            o.position.x=-.1232;
+            o.material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+              blending:T.AdditiveBlending,uniforms:{density:{value:.08},tint:{value:new T.Color(0x73d7ea)}},
+              vertexShader:`varying float beamLength;
+                void main(){beamLength=position.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+              fragmentShader:`uniform vec3 tint; uniform float density; varying float beamLength;
+                void main(){
+                  float endFade=1.-smoothstep(1.05,4.02,beamLength);
+                  float start=smoothstep(.214,.34,beamLength);
+                  gl_FragColor=vec4(tint,density*start*endFade);
+                }`
+            });
+            beams.push(o);
+          }else o.scale.setScalar(.44);
+        });
+        mount.add(rotor);
+        const mixer=new T.AnimationMixer(rotor);
+        mixer.clipAction(motion).play();
+        Object.assign(q,{rotor:mount,mixer,beams});
+      }).catch(()=>{});
+    }
+    if(q?.mixer){
+      oldOrb.visible=false;
+      q.beams.forEach((b,i)=>{b.material.uniforms.density.value=(i ? .075 : .04)*(.52+.48*darkness);});
+      q.mixer.update(dt);
+    }
+  }
   function tickLocalNet(group,seconds){
     if(!group.visible)return;
     const art=props.get(group)?.mesh;
@@ -1311,5 +1366,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, presentIdle, enabled};
 })();

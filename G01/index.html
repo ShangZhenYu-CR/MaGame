@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212r"></script>
+  <script src="assets-live/runtime.js?v=20261212s"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -17216,7 +17216,10 @@
         }
 
         if(game.started)presentLocalNest(dt);
-        if(game.started && !onlineIslandViewing)liveArt.tickLocalNet(netGroup,elapsed);
+        if(game.started && !onlineIslandViewing){
+          liveArt.tickLocalNet(netGroup,elapsed);
+          liveArt.tickLocalBeacon(towerGroup,tBeacon,dt,THREE.MathUtils.clamp(skyUniforms.uStarIntensity.value,0,1));
+        }
         if(!onlineIslandViewing){
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')

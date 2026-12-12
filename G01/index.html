@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212u"></script>
+  <script src="assets-live/runtime.js?v=20261212v"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -16416,10 +16416,53 @@
         return true;
       }
       // Observe on-screen sleep, not a loaded timestamp or a reward flag.
+      function prepareCabinWakeDoor(door){
+        const cabin=game.specialBuildings?.shelter;
+        if(!cabin || game.buildings.shelterLv!==2 || !door?.parent)return null;
+        const art=door.parent;
+        const at=(x,y,z)=>islandGroup.worldToLocal(art.localToWorld(new THREE.Vector3(x,y,z)));
+        const key=p=>`${Math.round(p.x/TILE_STEP+.5)},${Math.round(p.z/TILE_STEP+.5)}`;
+        const occupied=occupiedBuildingCells(), others=occupiedBuildingCells('shelter');
+        const start=at(.84,.028,1.38), entry=at(.84,0,3.53), goal=new THREE.Vector3(-.24,.31,1.24);
+        const from=key(entry), to=key(goal);
+        const walkable=k=>game.gridTiles[k]?.hp>0 && !occupied.has(k);
+        if(!walkable(from) || !walkable(to))return null;
+        const deckY=t=>.31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+        const bridge=[start];
+        for(let z=1.49;z<3.75;z+=.17){
+          if([.61,.84,1.07].some(x=>{
+            const k=key(at(x,0,Math.min(z,3.53)));
+            return !(game.gridTiles[k]?.hp>0) || others.has(k);
+          }))return null;
+          const point=at(.84,0,Math.min(z,3.53)), tile=game.gridTiles[key(point)];
+          point.y=deckY(tile);
+          if(Math.abs(point.y-bridge.at(-1).y)>.065)return null;
+          bridge.push(point);
+        }
+        const queue=[from], came=new Map([[from,null]]);
+        for(let n=0;n<queue.length && !came.has(to);n++){
+          const [gx,gz]=queue[n].split(',').map(Number);
+          for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+            const k=`${gx+dx},${gz+dz}`;
+            if(!came.has(k) && walkable(k)){came.set(k,queue[n]);queue.push(k);}
+          }
+        }
+        if(!came.has(to))return null;
+        const route=[];
+        for(let k=to;k!==null;k=came.get(k)){
+          const t=game.gridTiles[k], w=gridToWorld(...k.split(',').map(Number)), y=.31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+          route.unshift(new THREE.Vector3(w.x,y,w.z));
+          if(route.length>13)return null;
+        }
+        const center=at(.85,0,1.32), view=at(1.5,0,3.4).sub(center);
+        route.unshift(...bridge);route.push(goal);
+        return {route,center,theta:Math.atan2(view.x,view.z)};
+      }
       let witnessedWakeGame=null,witnessedSleep=false;
       document.addEventListener('visibilitychange',()=>{
         if(document.hidden){
           witnessedSleep=false;
+          liveArt.stopCabinWake(mananRig.root);
           liveArt.cancelWakeStretch(mananRig.root);
         }
       });
@@ -16862,6 +16905,7 @@
           {external: !onlineIslandViewing || fishingOnline});
         liveArt.hideFishing(onlineIslandViewing ? mananRig.root : onlineMananRig.root);
         if(onlineIslandViewing && !fishingOnline)liveArt.hideFishing(onlineMananRig.root);
+        if(game.buildings.shelterLv===2 && !onlineIslandViewing)liveArt.preloadCabinWake();
         const wakeLocal=liveArt.enabled && !onlineIslandViewing && game.started && !document.hidden;
         if(witnessedWakeGame!==game){
           witnessedWakeGame=game;
@@ -16869,14 +16913,23 @@
         }
         if(!wakeLocal){
           witnessedSleep=false;
+          liveArt.stopCabinWake(mananRig.root);
           liveArt.cancelWakeStretch(mananRig.root);
         }else if(!fishingAsleep && witnessedSleep){
           witnessedSleep=false;
           if(!chestArt && !rescueWalk && !rescuePair && !bossState.active && !placingTileType && !placingBuildingId && !pendingManagedBuilding){
-            liveArt.queueWakeStretch(mananRig.root,mainArt);
+            const door=liveArt.cabinDoor(shelterGroup), setup=prepareCabinWakeDoor(door);
+            let shot=null;
+            const started=setup && liveArt.startCabinWake(mananRig.root,mainArt,door,()=>restorePairCamera(shot),setup.route);
+            if(started){
+              const {center,theta}=setup;
+              shot=frameCradle({cx:center.x,cz:center.z,y:center.y+.72,theta,phi:1.25,
+                radius:matchMedia('(max-width:760px)').matches?4.8:4.5});
+            }else liveArt.queueWakeStretch(mananRig.root,mainArt);
           }
         }
-        if(wakeLocal && (rescueWalk || rescuePair || bossState.active || placingTileType || placingBuildingId || pendingManagedBuilding)){
+        if(wakeLocal && (chestArt || dinnerCue || cradleCue || rescueWalk || rescuePair || bossState.active || placingTileType || placingBuildingId || pendingManagedBuilding)){
+          liveArt.stopCabinWake(mananRig.root);
           liveArt.cancelWakeStretch(mananRig.root);
         }
         const newTip = (rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
@@ -16884,6 +16937,7 @@
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
         if(wakeLocal && fishingAsleep && mainArt?.mesh?.userData.g01Clip==='Anim_CMN_Act_SleepLie')witnessedSleep=true;
+        if(wakeLocal && matchMedia('(max-width:760px)').matches && liveArt.cabinWakeInfo(mananRig.root))showSceneAction(330);
         const wakeAge=wakeLocal ? liveArt.getWakeStretchTime(mananRig.root) : null;
         if(wakeAge!=null && mainArt?.mesh?.userData.g01Clip==='Anim_MN_Wake_Lazy'){
           const stand=THREE.MathUtils.smoothstep(wakeAge,0,.36);
@@ -16911,7 +16965,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{cabinWake:liveArt.cabinWakeInfo(mananRig.root),main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,

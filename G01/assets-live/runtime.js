@@ -60,8 +60,9 @@
       const alpha=source.palette[p.m][1]??1;
       const homeBottle=id==='tower' && ['Bottles / green-blue drifting-message flask 0',
         'Bottles / separate cork 0','Bottles / rolled message silhouette 0'].includes(p.n);
-      const key=(alpha<1?p.m+':'+p.n:p.m)+(tidal?':tide-'+tidal:waterSide?':tide-fixed':homeBottle?':trade-home':'');
-      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,homeBottle,
+      const cabinLeaf=id==='shelter2' && /^(Open main door plank |Door pull$)/.test(p.n);
+      const key=(alpha<1?p.m+':'+p.n:p.m)+(cabinLeaf?':cabin-leaf':'')+(tidal?':tide-'+tidal:waterSide?':tide-fixed':homeBottle?':trade-home':'');
+      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,homeBottle,cabinLeaf,
         cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
       const start=group.v.length/3;
       for(const v of p.v)group.v.push(...v);
@@ -127,7 +128,14 @@
       if(part.tidal)mesh.name='G01TidalNet:'+part.tidal;
       if(part.waterSide)mesh.userData.netWaterSide=true;
       if(part.homeBottle)mesh.userData.tradeHomeBottle=true;
-      if(part.cropMaterial){
+      if(part.cabinLeaf){
+        let hinge=g.getObjectByName('G01CabinDoor');
+        if(!hinge){
+          hinge=new T.Group();hinge.name='G01CabinDoor';hinge.position.set(1.446,0,.545);
+          g.add(hinge);
+        }
+        mesh.position.copy(hinge.position).negate();hinge.add(mesh);
+      }else if(part.cropMaterial){
         mesh.userData.cropMaterial=part.cropMaterial;
         let plants=g.getObjectByName('G01FarmCrop');
         if(!plants){
@@ -452,6 +460,89 @@
   }
   const tip=new T.Vector3(), grip=new T.Vector3(), wrist=new T.Vector3(), rodAxis=new T.Vector3(0,1,0);
   const fishHand = a => a.mesh.getObjectByName('mixamorigRightHand') || a.mesh.getObjectByName('mixamorig:RightHand');
+  let cabinSource=null,cabinRequest=null,cabinRetryAt=0;
+  const cabinWakeByRoot=new WeakMap();
+  function preloadCabinWake(){
+    if(!enabled || cabinRequest || Date.now()<cabinRetryAt)return;
+    cabinRequest=load('assets-live/manan-wake-exit-v2-motion.glb').then(g=>{cabinSource=g;},
+      ()=>{cabinRequest=null;cabinRetryAt=Date.now()+30000;});
+  }
+  function cabinDoor(root){
+    const art=props.get(root)?.mesh;
+    return art?.userData.g01Model==='shelter2' ? art.getObjectByName('G01CabinDoor') : null;
+  }
+  function stopCabinWake(root){
+    const q=cabinWakeByRoot.get(root);
+    if(!q)return;
+    q.door.rotation.y=0;
+    q.action?.stop();
+    if(q.a.current===q.action)q.a.current=null;
+    cabinWakeByRoot.delete(root);
+    q.onEnd?.();
+  }
+  function startCabinWake(root,a,door,onEnd,route){
+    const f=fishingState(root), source=cabinSource?.animations[0];
+    if(!source || !door || f.special || f.pending || f.phase!=='wait' || !a?.mesh ||
+        a.current?.getClip().name!=='Anim_CMN_Act_SleepLie')return false;
+    const channels=source.tracks;
+    const find=(name,prop)=>channels.find(t=>t.name===name+'.'+prop);
+    const rootPos=find('Preview_MaNan_Rig','position'), hinge=find('PreviewSoupHinge','quaternion');
+    const tracks=channels.filter(t=>!/^Preview/.test(t.name) && hasNode(a.mesh,t));
+    const rig=name=>a.mesh.getObjectByName('mixamorig'+name)||a.mesh.getObjectByName('mixamorig:'+name);
+    const nodes=['RightArm','RightForeArm','RightHand','RightHandMiddle1'].map(rig);
+    if(!rootPos || !hinge || tracks.length<150 || nodes.some(o=>!o))return false;
+    if(a.cabinWakeMotion?.mesh!==a.mesh)
+      a.cabinWakeMotion={mesh:a.mesh,clip:new T.AnimationClip(source.name,source.duration,tracks)};
+    const clip=a.cabinWakeMotion.clip;
+    const action=play(a,clip,false,0);
+    cabinWakeByRoot.set(root,{door,a,mesh:a.mesh,action,move:rootPos.createInterpolant(),
+      swing:hinge.createInterpolant(),nodes,onEnd,route,next:0,phase:'exit'});
+    return true;
+  }
+  function cabinWakeInfo(root){
+    const q=cabinWakeByRoot.get(root);
+    return q?{phase:q.phase,t:q.t,angle:q.door.rotation.y,gap:q.gap}:null;
+  }
+  function tickCabinWake(root,a,dt){
+    const q=cabinWakeByRoot.get(root);
+    if(!q)return false;
+    const anchor=q.door.parent;
+    if(!anchor?.parent?.visible || q.mesh!==a.mesh){stopCabinWake(root);return false;}
+    const stage=(x,y,z)=>root.parent.worldToLocal(anchor.localToWorld(new T.Vector3(x,y,z)));
+    if(q.phase==='exit'){
+      a.mixer.update(dt);
+      const t=q.t=q.action.time, p=q.move.evaluate(t);
+      const h=new T.Quaternion().fromArray(q.swing.evaluate(t));
+      const pushAngle=2*Math.atan2(h.y,h.w);
+      q.door.rotation.y=Math.PI/2-pushAngle;
+      // Shoe soles in the source lie ~0.02 m above normalized actor origin.
+      root.position.copy(stage(.92-p[0],.004,.625-(p[2]-.45)));
+      const dir=stage(.92-p[0],.004,.80-(p[2]-.45)).sub(root.position);
+      // The source performs a short backward step past the jamb.
+      root.rotation.set(0,Math.atan2(-dir.x,-dir.z),0);
+      const rightGrip=q.nodes[3];
+      const target=q.door.localToWorld(new T.Vector3(-.039,1.037,-.830));
+      const weight=T.MathUtils.smoothstep(t,.025,.12)*(1-T.MathUtils.smoothstep(t,.18,.27));
+      alignHarvestHand(T,...q.nodes,target,weight);
+      if(weight>.92)q.gap=rightGrip.getWorldPosition(new T.Vector3()).distanceTo(target);
+      if(!q.action.isRunning()){
+        q.door.rotation.y=0;
+        q.phase='return';q.position=root.position.clone();
+        q.onEnd?.();q.onEnd=null;
+      }
+    }else{
+      const next=q.route[q.next];
+      if(!next){stopCabinWake(root);return false;}
+      const delta=next.clone().sub(q.position);
+      const step=1.65*dt;
+      if(delta.length()<=step){q.position.copy(next);q.next++;}
+      else q.position.addScaledVector(delta.normalize(),step);
+      root.position.copy(q.position);
+      if(Math.hypot(delta.x,delta.z)>.001)root.rotation.y=Math.atan2(delta.x,delta.z);
+      presentIdle(a,'Anim_CMN_Move_Walk',dt);
+    }
+    return true;
+  }
   const wakeStretch='Anim_MN_Wake_Lazy', wakeBlend=.36;
   function stopWakeBlend(f){
     if(f.wakePrevious){f.wakePrevious.stop();f.wakePrevious=null;}
@@ -477,18 +568,21 @@
   }
   function queueFish(root, critical, automatic=false) {
     const f=fishingState(root);
-    if(automatic && (f.special || f.pending || f.phase!=='wait'))return;
+    if(automatic && (cabinWakeByRoot.has(root) || f.special || f.pending || f.phase!=='wait'))return;
+    stopCabinWake(root);
     stopWakeBlend(f);
     f.special=null; f.pending=critical?'crit':'cast';
     preloadFishing();
   }
   function queueHumanAction(root, clipName) {
     const f=fishingState(root);
+    stopCabinWake(root);
     stopWakeBlend(f);
     f.pending=null; f.special=clipName; f.specialAction=null;
   }
   function resetFishing(root){
     const f=fishingState(root);
+    stopCabinWake(root);
     hideFishing(root);
     stopWakeBlend(f);
     Object.assign(f,{pending:null,special:null,specialAction:null,phase:'wait',played:false});
@@ -500,12 +594,14 @@
     let rodRig=f.rodRig;
     a.slot.visible=true;
     if(sleep){
+      stopCabinWake(root);
       cancelWakeStretch(root);
       if(rodRig)rodRig.slot.visible=false;
       f.pending=null; f.phase='wait'; f.played=false;
       const clip=a.clips.get('Anim_CMN_Act_SleepLie');
       play(a,clip,true); a.mixer.update(dt); return null;
     }
+    if(tickCabinWake(root,a,dt)){hideFishing(root);return false;}
     if(f.special){
       if(rodRig)rodRig.slot.visible=false;
       const clip=a.clips.get(f.special);
@@ -1449,5 +1545,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
 })();

@@ -701,6 +701,23 @@
     if(tracks.length<7){a.mesh.remove(prop);return null;}
     return {prop,motion:new T.AnimationClip('Anim_KID2_ReadPictureBook',clip.duration,tracks)};
   }
+  function preloadChildRod(){
+    if(!enabled)return null;
+    return load(P+'Kid3-new-fish-draft-v2.glb');
+  }
+  function bindChildRod(a,source){
+    const clip=source.animations.find(c=>c.name==='Anim_KID3_FishLearn');
+    const original=source.scene.getObjectByName('ProjectMiniRod'), wrist=a.mesh.getObjectByName('Forearm_R');
+    if(!clip || !original || !wrist || !a.mesh.getObjectByName('KID3_Rig'))return null;
+    const prop=original.clone(true);
+    wrist.add(prop);
+    prop.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+    // Identical school-aged rig, keep the newer author forearm socket.
+    // This is a learning motion, not a new fishing/salvage transaction.
+    const tracks=clip.tracks.filter(t=>hasNode(a.mesh,t) && !/^KID3_Rig\./.test(t.name));
+    if(tracks.length<7){wrist.remove(prop);return null;}
+    return {prop,motion:new T.AnimationClip('Anim_KID3_PracticeMiniRod',clip.duration,tracks)};
+  }
   function presentChildAction(a,event,idle,dt){
     if(!a)return;
     if(event && !event.done && (event.started || Date.now()<event.expires)){
@@ -708,15 +725,16 @@
         clearChildWater(a);
         const job=a.childWater={event,action:null,prop:null,motion:null};
         const pose=a.mesh;
-        const book=event.kind==='book', slot=book?'childBookRig':'childWaterRig';
-        (book?preloadChildBook():preloadChildWater())?.then(source=>{
+        const book=event.kind==='book', rod=event.kind==='rod';
+        const slot=book?'childBookRig':rod?'childRodRig':'childWaterRig';
+        (book?preloadChildBook():rod?preloadChildRod():preloadChildWater())?.then(source=>{
           if(a.mesh!==pose || a.childWater!==job || event.done || (!event.started && Date.now()>=event.expires) || !a.root.parent)return;
           const cached=a[slot];
           // Restore bind pose only for the first binding. Reuse the same
           // actions/track bindings rather than removing them in a mixer tick.
           if(!cached || cached.mesh!==pose){
             a.mixer.stopAllAction(); a.current=null;
-            const built=book?bindChildBook(a,source):bindChildWater(a,source);
+            const built=book?bindChildBook(a,source):rod?bindChildRod(a,source):bindChildWater(a,source);
             if(!built){event.done=true;return;}
             a[slot]={...built,mesh:pose};
           }
@@ -997,5 +1015,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, presentIdle, enabled};
 })();

@@ -428,19 +428,45 @@
   }
   const tip=new T.Vector3(), grip=new T.Vector3(), wrist=new T.Vector3(), rodAxis=new T.Vector3(0,1,0);
   const fishHand = a => a.mesh.getObjectByName('mixamorigRightHand') || a.mesh.getObjectByName('mixamorig:RightHand');
+  const wakeStretch='Anim_MN_Wake_Lazy', wakeBlend=.36;
+  function stopWakeBlend(f){
+    if(f.wakePrevious){f.wakePrevious.stop();f.wakePrevious=null;}
+  }
+  function queueWakeStretch(root,actorState){
+    const f=fishingState(root);
+    if(!enabled || f.special || f.pending || f.phase!=='wait' ||
+       !actorState?.clips.get(wakeStretch)?.tracks.length ||
+       actorState.current?.getClip().name!=='Anim_CMN_Act_SleepLie')return false;
+    f.special=wakeStretch;
+    f.specialAction=null;
+    return true;
+  }
+  function getWakeStretchTime(root){
+    const f=fishingByRoot.get(root);
+    return f?.special===wakeStretch ? (f.specialAction?.time||0) : null;
+  }
+  function cancelWakeStretch(root){
+    const f=fishingByRoot.get(root);
+    if(f?.special!==wakeStretch)return;
+    stopWakeBlend(f);
+    f.special=null;f.specialAction=null;f.phase='wait';f.played=false;
+  }
   function queueFish(root, critical, automatic=false) {
     const f=fishingState(root);
     if(automatic && (f.special || f.pending || f.phase!=='wait'))return;
+    stopWakeBlend(f);
     f.special=null; f.pending=critical?'crit':'cast';
     preloadFishing();
   }
   function queueHumanAction(root, clipName) {
     const f=fishingState(root);
+    stopWakeBlend(f);
     f.pending=null; f.special=clipName; f.specialAction=null;
   }
   function resetFishing(root){
     const f=fishingState(root);
     hideFishing(root);
+    stopWakeBlend(f);
     Object.assign(f,{pending:null,special:null,specialAction:null,phase:'wait',played:false});
   }
   function getFish(root, actorState, dt, tier, sleep) {
@@ -450,6 +476,7 @@
     let rodRig=f.rodRig;
     a.slot.visible=true;
     if(sleep){
+      cancelWakeStretch(root);
       if(rodRig)rodRig.slot.visible=false;
       f.pending=null; f.phase='wait'; f.played=false;
       const clip=a.clips.get('Anim_CMN_Act_SleepLie');
@@ -459,11 +486,17 @@
       if(rodRig)rodRig.slot.visible=false;
       const clip=a.clips.get(f.special);
       if(clip && clip.tracks.length){
-        if(!f.specialAction||!a.mixer.existingAction(clip))f.specialAction=play(a,clip,false,0);
+        if(!f.specialAction||!a.mixer.existingAction(clip)){
+          const wake=f.special===wakeStretch;
+          if(wake && a.current?.getClip().name==='Anim_CMN_Act_SleepLie')f.wakePrevious=a.current;
+          f.specialAction=play(a,clip,false,f.wakePrevious?wakeBlend:0);
+        }
         a.mixer.update(dt);
+        if(f.wakePrevious && f.specialAction.time>=wakeBlend)stopWakeBlend(f);
         if(f.specialAction.time>=f.specialAction.getClip().duration-.005){f.special=null;f.phase='wait';f.played=false;}
         return false;
       }
+      stopWakeBlend(f);
       f.special=null;
     }
     if(!stagedFishing){
@@ -892,5 +925,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, presentIdle, enabled};
 })();

@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212i"></script>
+  <script src="assets-live/runtime.js?v=20261212j"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -15840,6 +15840,14 @@
         scoutArt.rotation.y=Math.atan2(dx,dz)+turn*Math.PI;
         return true;
       }
+      // Observe on-screen sleep, not a loaded timestamp or a reward flag.
+      let witnessedWakeGame=null,witnessedSleep=false;
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden){
+          witnessedSleep=false;
+          liveArt.cancelWakeStretch(mananRig.root);
+        }
+      });
       let jianglingPatrolPhase = 0;
       let onlineJianglingPatrolPhase = 0;
 
@@ -16279,10 +16287,34 @@
           {external: !onlineIslandViewing || fishingOnline});
         liveArt.hideFishing(onlineIslandViewing ? mananRig.root : onlineMananRig.root);
         if(onlineIslandViewing && !fishingOnline)liveArt.hideFishing(onlineMananRig.root);
+        const wakeLocal=liveArt.enabled && !onlineIslandViewing && game.started && !document.hidden;
+        if(witnessedWakeGame!==game){
+          witnessedWakeGame=game;
+          witnessedSleep=false;
+        }
+        if(!wakeLocal){
+          witnessedSleep=false;
+          liveArt.cancelWakeStretch(mananRig.root);
+        }else if(!fishingAsleep && witnessedSleep){
+          witnessedSleep=false;
+          if(!chestArt && !rescueWalk && !rescuePair && !bossState.active && !placingTileType && !placingBuildingId && !pendingManagedBuilding){
+            liveArt.queueWakeStretch(mananRig.root,mainArt);
+          }
+        }
+        if(wakeLocal && (rescueWalk || rescuePair || bossState.active || placingTileType || placingBuildingId || pendingManagedBuilding)){
+          liveArt.cancelWakeStretch(mananRig.root);
+        }
         const newTip = (rescuePair?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
+        if(wakeLocal && fishingAsleep && mainArt?.mesh?.userData.g01Clip==='Anim_CMN_Act_SleepLie')witnessedSleep=true;
+        const wakeAge=wakeLocal ? liveArt.getWakeStretchTime(mananRig.root) : null;
+        if(wakeAge!=null && mainArt?.mesh?.userData.g01Clip==='Anim_MN_Wake_Lazy'){
+          const stand=THREE.MathUtils.smoothstep(wakeAge,0,.36);
+          mananRig.root.position.set(THREE.MathUtils.lerp(-.68,-.24,stand),.31,THREE.MathUtils.lerp(.25,1.24,stand));
+          if(matchMedia('(max-width: 760px)').matches)showSceneAction(300);
+        }
         rodGroup.visible = newTip===null && !fishingAsleep && !onlineIslandViewing;
         fishingLine.visible = !fishingAsleep && (onlineIslandViewing ? !!newTip : newTip!==false);
         bobberGroup.visible = fishingLine.visible;

@@ -1292,6 +1292,33 @@
     }
     return 'visible';
   }
+  let carrierSource=null, carrierRequest=null, carrierRetryAt=0;
+  function preloadCarrierGull(){
+    if(!enabled || carrierRequest || Date.now()<carrierRetryAt)return;
+    carrierRequest=load(P+'Gull-new-mail-draft-v2.glb').then(g=>{carrierSource=g;},()=>{carrierRequest=null; carrierRetryAt=Date.now()+30000;});
+  }
+  function createCarrierGull(tower,chooseDirection){
+    if(!carrierSource)return null;
+    const anchor=props.get(tower)?.mesh;
+    const clip=carrierSource.animations.find(c=>c.name==='Anim_Gull_Mail_FlyOff_WithLetter');
+    if(!anchor || !clip)return null;
+    const bird=cloneGltf(carrierSource), root=new T.Group();
+    root.name='G01CarrierGull';
+    root.add(bird);
+    bird.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;}});
+    const start=anchor.localToWorld(new T.Vector3(.21,1.43,.25));
+    const front=anchor.localToWorld(new T.Vector3(.91,1.43,.38)).sub(start);
+    front.y=0;front.normalize();
+    const out=chooseDirection(start,front);
+    root.position.copy(start);
+    root.rotation.y=Math.atan2(out.x,out.z);
+    const mixer=new T.AnimationMixer(bird);
+    const act=mixer.clipAction(clip).setLoop(T.LoopOnce,1);
+    act.clampWhenFinished=true;
+    act.play();
+    return {mesh:root,mixer,out,life:0,maxLife:clip.duration};
+  }
+
   const tradeFx=new WeakMap();
   function queueTradeFx(root){
     if(!enabled || !root.visible || tradeFx.has(root))return;
@@ -1422,5 +1449,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
 })();

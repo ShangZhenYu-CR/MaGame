@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212t"></script>
+  <script src="assets-live/runtime.js?v=20261212u"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -6152,6 +6152,27 @@
 
       function launchCarrierGull() {
         if (!game.buildings.tower) return;
+        const actor=liveArt.createCarrierGull(towerGroup,(start,front)=>{
+          const output=front.clone(), y=new THREE.Vector3(0,1,0);
+          let best=-Infinity;
+          // Prefer the route that clears current deck sooner, without flying
+          // back through the mast on the opposite side of the wicker rack.
+          for(const yaw of [0,-.32,.32,-.67,.67]){
+            const direction=front.clone().applyAxisAngle(y,yaw);
+            let score=-Math.abs(yaw)*.6;
+            for(let distance=.65;distance<4.1;distance+=.42){
+              const pt=islandGroup.worldToLocal(start.clone().addScaledVector(direction,distance));
+              if(!deckAtSeaPoint(pt.x,pt.z))score+=1.1/distance;
+            }
+            if(score>best){best=score;output.copy(direction);}
+          }
+          return output;
+        });
+        if(actor){
+          scene.add(actor.mesh);carrierGulls.push(actor);
+          return;
+        }
+        liveArt.preloadCarrierGull();
         const gull = new THREE.Group();
         const body = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.44, 5), createBotwToonMaterial({ color: 0x8ef9ff, emissive: 0x26d0e8, emissiveIntensity: 0.7 }));
         body.rotation.x = Math.PI / 2;
@@ -17068,7 +17089,14 @@
           for (let i = carrierGulls.length - 1; i >= 0; i--) {
             const cg = carrierGulls[i];
             cg.life += dt;
-            if (cg.life >= cg.maxLife) { scene.remove(cg.mesh); carrierGulls.splice(i, 1); continue; }
+            if (cg.life >= cg.maxLife) { cg.mixer?.stopAllAction();scene.remove(cg.mesh);carrierGulls.splice(i,1);continue; }
+            if(cg.mixer){
+              cg.mixer.update(dt);
+              const gain=THREE.MathUtils.smoothstep(cg.life,.22,1.06);
+              cg.mesh.position.addScaledVector(cg.out,4.1*dt*gain);
+              cg.mesh.position.y+=.9*dt*gain;
+              continue;
+            }
             cg.mesh.position.x += Math.cos(cg.ang) * dt * 4.5;
             cg.mesh.position.z += Math.sin(cg.ang) * dt * 4.5;
             cg.mesh.position.y += dt * 1.4;
@@ -17245,6 +17273,7 @@
         if(game.started)presentLocalNest(dt);
         if(game.started && !onlineIslandViewing){
           liveArt.tickLocalNet(netGroup,elapsed);
+          if(towerGroup.visible)liveArt.preloadCarrierGull();
           liveArt.tickLocalBeacon(towerGroup,tBeacon,dt,THREE.MathUtils.clamp(skyUniforms.uStarIntensity.value,0,1));
           if(liveArt.tickTradeFx(towerGroup,dt,hasTradeBottleLanding) &&
              matchMedia('(max-width:760px)').matches &&

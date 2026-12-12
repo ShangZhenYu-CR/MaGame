@@ -53,8 +53,14 @@
       if(id==='cookPot' && !/^(Cast pot |Pot rolled lip$)/i.test(p.n))continue;
       if(id==='dinnerStool' && !/^(Workbench foot|Table long mortise rail|Table transverse stretcher|Low central brace|Operation plate plank segment)/.test(p.n))continue;
       if(!source.palette[p.m] || !p.v?.length || !p.f?.length)continue;
-      const alpha=source.palette[p.m][1]??1, key=alpha<1?p.m+':'+p.n:p.m;
-      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
+      const tidal=id==='net' ? p.cast==='catch' ? 'cargo'
+        : p.cast==='net' && !/^(Tension spar|Net corner collar|Support cable|Full rough hemp mouth rim)/.test(p.n)
+          ? 'mesh' : null : null;
+      const waterSide=id==='net' && (p.cast==='net'||p.cast==='catch');
+      const alpha=source.palette[p.m][1]??1;
+      const key=(alpha<1?p.m+':'+p.n:p.m)+(tidal?':tide-'+tidal:waterSide?':tide-fixed':'');
+      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,
+        cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
       const start=group.v.length/3;
       for(const v of p.v)group.v.push(...v);
       for(const f of p.f)for(let i=1;i<f.length-1;i++)group.i.push(start+f[0],start+f[i],start+f[i+1]);
@@ -95,7 +101,18 @@
       geometry.setAttribute('position', new T.Float32BufferAttribute(part.v, 3));
       geometry.setIndex(part.i);
       geometry.computeVertexNormals();
+      if(part.tidal){
+        // Reference v3: z-only movement, two complementary morphs, ±35 mm.
+        // Reuse the phase on the actual r6 geometry; all hard attachments stay fixed.
+        const dz=new Float32Array(part.v.length);
+        for(let i=1;i<part.v.length;i+=3){
+          dz[i+1]=.035*(part.tidal==='cargo'?1:1-T.MathUtils.smoothstep(part.v[i],-.35,.056));
+        }
+        geometry.morphAttributes.position=[new T.BufferAttribute(dz,3)];
+        geometry.morphTargetsRelative=true;
+      }
       const material = new T.MeshStandardMaterial({
+        morphTargets:!!part.tidal,
         color: new T.Color(color).convertSRGBToLinear(),
         roughness: opacity < 1 ? 0.32 : 0.84,
         emissive: emission ? new T.Color(color).convertSRGBToLinear() : 0, emissiveIntensity: emission,
@@ -105,6 +122,8 @@
       const mesh = new T.Mesh(geometry, material);
       mesh.castShadow = opacity === 1;
       mesh.receiveShadow = true;
+      if(part.tidal)mesh.name='G01TidalNet:'+part.tidal;
+      if(part.waterSide)mesh.userData.netWaterSide=true;
       if(part.cropMaterial){
         mesh.userData.cropMaterial=part.cropMaterial;
         let plants=g.getObjectByName('G01FarmCrop');
@@ -1270,10 +1289,27 @@
     }
     return 'visible';
   }
+  function tickLocalNet(group,seconds){
+    if(!group.visible)return;
+    const art=props.get(group)?.mesh;
+    if(!art)return;
+    const tide=-Math.sin(seconds*2*Math.PI/3);
+    const shore=group.userData.g01NetShore;
+    if(shore && art.userData.netShore!==shore){
+      art.position.x=shore.side ? shore.shift : 0;
+      art.position.z=.905*shore.side;
+      art.rotation.y=shore.side<0 ? Math.PI : 0;
+      art.userData.netShore=shore;
+      art.children.forEach(o=>{if(o.userData.netWaterSide)o.visible=!!shore.side;});
+    }
+    for(const part of art.children){
+      if(part.visible && part.name.startsWith('G01TidalNet:') && part.morphTargetInfluences)part.morphTargetInfluences[0]=tide;
+    }
+  }
   function presentIdle(a,clipName,dt){
     if(!a)return;
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, presentIdle, enabled};
 })();

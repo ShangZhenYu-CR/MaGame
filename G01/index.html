@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212q"></script>
+  <script src="assets-live/runtime.js?v=20261212r"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -6437,6 +6437,23 @@
         return true;
       }
 
+      function netOpenShore(building,layout){
+        const {gx,gz,rotated}=building;
+        const open=side=>{
+          const cells=[];
+          const width=rotated?layout.depth:layout.width;
+          for(let k=0;k<width;k++){
+            const x=rotated?gx+(side>0?layout.width:-1):gx+k;
+            const z=rotated?gz+k:gz+(side>0?layout.depth:-1);
+            if(!game.gridTiles[`${x},${z}`])cells.push(k);
+          }
+          return cells;
+        };
+        const forward=open(1),back=open(-1);
+        const side=forward.length>=back.length ? 1 : -1;
+        const free=side>0?forward:back;
+        return {side:free.length?side:0,shift:free.length===1 ? (free[0]===0?-1:1)*TILE_STEP*.5*(rotated?-1:1) : 0};
+      }
       function positionSpecialBuildings() {
         const groups = { fence: fenceGroup, turret: turretGroup, pool: poolGroup, grill: grillGroup, shelter: shelterGroup, net: netGroup, tower: towerGroup, barrier: barrierTowerGroup, coralNest: coralNestGroup };
         Object.entries(game.specialBuildings || {}).forEach(([id, building]) => {
@@ -6448,7 +6465,7 @@
           group.position.z = wp.z + (layout.depth - 1) * TILE_STEP / 2;
           group.rotation.y = building.rotated ? Math.PI / 2 : 0;
           if (id === 'fence') group.scale.set(0.5, 1, 0.5);
-          if (id === 'net') group.position.y = 0.6;
+          if (id === 'net') {group.position.y=.6;group.userData.g01NetShore=netOpenShore(building,layout);}
           if (id === 'barrier') group.position.y = 0.3;
         });
       }
@@ -17199,6 +17216,7 @@
         }
 
         if(game.started)presentLocalNest(dt);
+        if(game.started && !onlineIslandViewing)liveArt.tickLocalNet(netGroup,elapsed);
         if(!onlineIslandViewing){
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')

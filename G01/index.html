@@ -7586,7 +7586,7 @@
         });
         game.resources.crates = getTotalChests();
         rodCastAnim = 1.0;
-        if(!isAuto)dropBellyCue();
+        if(!isAuto){dropRainShelter();dropBellyCue();}
         if (!isMananSleeping()) liveArt.queueFish(mananRig.root, useCrit || unlocking, !!isAuto);
         if (!isAuto) { liveArt.clearChestOpening(chestGroup); showSceneAction(); }
         const bobberPos = bobberGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0));
@@ -8608,7 +8608,7 @@
       }
 
       function advanceDay() {
-        const forecast = nextWeatherForecast();
+        const forecast = nextWeatherForecast(), oldWeather=game.weather;
         game.day += 1;
         game.dayMinute = 0;
         game.weatherForecast = null;
@@ -8624,6 +8624,7 @@
           const pick = DISASTERS.find((entry) => entry.id === forecast.event);
           game.weather = pick.id;
           applyMood(pick.mood);
+          if(pick.id==='rain' && oldWeather!=='rain')queueRainShelter();
           showToast(`🌊 第 ${game.day} 天：${pick.label}`, pick.id === 'clear' ? '' : 'danger');
         }
         saveGame();
@@ -16676,6 +16677,167 @@
         return true;
       }
       // Observe on-screen sleep, not a loaded timestamp or a reward flag.
+      let rainShelterCue=null;
+      function dropRainShelter(){
+        if(rainShelterCue?.pair)liveArt.finishRescuePair(rainShelterCue.pair);
+        if(rainShelterCue?.walk)liveArt.resetFishing(mananRig.root);
+        restorePairCamera(rainShelterCue?.camera);
+        rainShelterCue=null;
+      }
+      function queueRainShelter(){
+        if(!liveArt.enabled || !game.started || onlineIslandViewing || !game.story.joined ||
+           game.buildings.shelterLv!==2 || !game.specialBuildings?.shelter || ensureFamily().pregnant)return;
+        rainShelterCue={save:game,day:game.day,deadline:Date.now()+18000,t:0};
+      }
+      function rainPorchRoute(art,mnHome,jlHome){
+        const P=(x,y,z)=>islandGroup.worldToLocal(art.localToWorld(new THREE.Vector3(x,y,z)));
+        const key=p=>`${Math.round(p.x/TILE_STEP+.5)},${Math.round(p.z/TILE_STEP+.5)}`;
+        const occupied=occupiedBuildingCells(), others=occupiedBuildingCells('shelter');
+        const floor=t=>.31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+        const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),up=down.clone().negate();
+        // Sample just above the proven porch boards, not the upper roof surface.
+        const safe=(x,z)=>{
+          ray.set(art.localToWorld(new THREE.Vector3(x,.11,z)),down);ray.far=.16;
+          if(!ray.intersectObject(art,true).length)return false;
+          ray.set(art.localToWorld(new THREE.Vector3(x,1.85,z)),up);ray.far=5;
+          return ray.intersectObject(art,true).length>0;
+        };
+        for(const x of [-.235,.235])for(const a of [-.20,0,.20])for(const b of [-.16,0,.16]){
+          // Skip 4 mm seams without treating open air beyond the porch as wood.
+          if(!safe(x+a,1.045+b)&&!safe(x+a+.009,1.045+b))return null;
+        }
+        const supports=p=>{
+          const k=key(p), t=game.gridTiles[k];
+          if(!(t?.hp>0)||others.has(k))return null;
+          return floor(t);
+        };
+        const build=(x,home)=>{
+          const start=key(home), first=P(x,0,3.61), end=key(first);
+          const walkable=k=>game.gridTiles[k]?.hp>0 && (!occupied.has(k) || k===start);
+          if(!walkable(start) || !walkable(end))return null;
+          const visit=[start], came=new Map([[start,null]]);
+          for(let n=0;n<visit.length && !came.has(end);n++){
+            const [u,v]=visit[n].split(',').map(Number);
+            for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1]]){
+              const k=`${u+du},${v+dv}`;
+              if(walkable(k)&&!came.has(k)){came.set(k,visit[n]);visit.push(k);}
+            }
+          }
+          if(!came.has(end))return null;
+          const path=[];
+          for(let k=end;k!==start;k=came.get(k)){
+            const p=gridToWorld(...k.split(',').map(Number));
+            path.unshift(new THREE.Vector3(p.x,floor(game.gridTiles[k]),p.z));
+            if(path.length>14)return null;
+          }
+          for(let z=3.61;z>=1.38;z-=.16){
+            const p=P(x,0,z), ss=[-.17,0,.17].map(d=>supports(P(x+d,0,z)));
+            if(ss.some(k=>k==null))return null;
+            p.y=ss[1];
+            if(path.length && Math.abs(p.y-path.at(-1).y)>.071)return null;
+            path.push(p);
+          }
+          path.push(P(x,.013,1.36),P(x,.013,1.045));
+          return path;
+        };
+        const mn=build(-.235,mnHome), jl=build(.235,jlHome);
+        if(!mn||!jl)return null;
+        const view=P(0,.028,2.8).sub(P(0,.028,1.045));
+        return {mn,jl,yaw:Math.atan2(view.x,view.z)};
+      }
+      function rainPorchCamera(left,right,yaw){
+        const mid=left.clone().lerp(right,.5), ray=new THREE.Raycaster();
+        const blockers=[shelterGroup,palmGroup,purifierGroup,chestGroup,grillGroup,fenceGroup,netGroup,towerGroup,
+          ...placedBuildingsGroup.children].filter(x=>x.visible);
+        const at=p=>islandGroup.localToWorld(p.clone());
+        const radius=matchMedia('(max-width:760px)').matches?4.40:3.95, phi=1.15;
+        // Keep camera on the open, front side of this installation. The porch can
+        // be valid while the original reference yaw is behind a tree at this grid.
+        for(const dt of [.42,-.42,.70,-.70,.94,-.94,0]){
+          const theta=yaw+dt,eye=at(new THREE.Vector3(mid.x+radius*Math.sin(phi)*Math.sin(theta),
+            mid.y+1.05+radius*Math.cos(phi),mid.z+radius*Math.sin(phi)*Math.cos(theta)));
+          let clear=true;
+          for(const root of [left,right])for(const H of [.22,.88,1.38]){
+            const target=at(root.clone().add(new THREE.Vector3(0,H,0))), delta=target.sub(eye);
+            ray.set(eye,delta.clone().normalize());ray.far=delta.length()-.035;
+            if(ray.intersectObjects(blockers,true).some(hit=>{
+              for(let o=hit.object;o;o=o.parent)if(!o.visible)return false;
+              return true;
+            }))clear=false;
+          }
+          if(clear)return {cx:mid.x,cz:mid.z,y:mid.y+.62,theta,phi,radius};
+        }
+        return null;
+      }
+      function presentRainShelter(mn,jl,dt,chestArt){
+        const q=rainShelterCue;
+        if(!q)return false;
+        if(document.hidden || q.save!==game || q.day!==game.day || game.weather!=='rain' || game.buildings.shelterLv!==2 ||
+           rescueWalk || rescuePair || bellyCue || dinnerCue || cradleCue || teaCue || farmWaterCue || feederCue ||
+           chestArt || bossState.active || placingBuildingId || placingTileType || ensureFamily().pregnant ||
+           (q.walk ? (q.activeTime=(q.activeTime||0)+dt)>65 : Date.now()>q.deadline)){
+          dropRainShelter(); return false;
+        }
+        if(!mn || !jl || isMananSleeping() || isJianglingResting() || liveArt.fishSoupInfo(mn.root) ||
+           liveArt.fishSoupInfo(jl.root) || (!q.walk&&!liveArt.canStageChef(mn.root))){
+          if(q.walk)dropRainShelter();
+          return false;
+        }
+        const art=liveArt.cabinDoor(shelterGroup)?.parent;
+        if(!art || (q.walk && art!==q.house)){dropRainShelter();return false;}
+        if(!q.walk){
+          const mnh=mn.root.position.clone(), jlh=jl.root.position.clone(), plan=rainPorchRoute(art,mnh,jlh);
+          if(!plan){dropRainShelter();return false;}
+          q.house=art;q.plan=plan;q.activeTime=0;
+          q.walk=[
+            {a:mn,mesh:mn.mesh,home:mnh,pos:mnh.clone(),path:plan.mn,k:0},
+            {a:jl,mesh:jl.mesh,home:jlh,pos:jlh.clone(),path:plan.jl,k:0}
+          ];q.phase=0;
+          liveArt.stopCabinWake(mn.root);
+          liveArt.clearWaterService(jl.root);
+        }
+        if(q.walk[0].mesh!==mn.mesh || q.walk[1].mesh!==jl.mesh){
+          dropRainShelter();return false;
+        }
+        liveArt.hideFishing(mananRig.root);rodGroup.visible=false;fishingLine.visible=false;bobberGroup.visible=false;
+        const W=q.walk;
+        if(q.phase===2){
+          for(const w of W){w.a.root.position.copy(w.pos);w.a.root.rotation.set(0,q.plan.yaw,0);}
+          if(!q.pair){
+            q.pair=liveArt.startRescuePair(mn,jl,'RainShelter');
+            if(!q.pair){dropRainShelter();return false;}
+            q.view=rainPorchCamera(W[0].pos,W[1].pos,q.plan.yaw);
+            if(q.view && camState.mode!=='mermaid' && document.getElementById('studio-panel').classList.contains('collapsed')){
+              q.camera=frameCradle(q.view);
+            }
+          }
+          if(!liveArt.sampleRescuePair(q.pair,Math.min(q.pair.mainAction.getClip().duration-.002,q.t))){
+            dropRainShelter();return false;
+          }
+          q.t+=dt;
+          if(matchMedia('(max-width:760px)').matches && document.getElementById('studio-panel').classList.contains('collapsed'))showSceneAction(330);
+          if(q.t>=q.pair.mainAction.getClip().duration){
+            liveArt.finishRescuePair(q.pair);q.pair=null;
+            restorePairCamera(q.camera);q.camera=null;
+            for(const w of W){w.path=w.path.slice(0,-1).reverse().concat(w.home);w.k=0;}
+            q.phase++;
+          }
+          return true;
+        }
+        const idx=q.phase===0 || q.phase===4 ? 0 : 1, w=W[idx], other=W[1-idx];
+        other.a.root.position.copy(other.pos);
+        if(q.phase===1 || q.phase===3)other.a.root.rotation.set(0,q.plan.yaw,0);
+        liveArt.presentIdle(other.a,'Anim_CMN_Idle_Normal',dt);
+        const next=w.path[w.k];
+        if(!next){if(++q.phase>=5)dropRainShelter();return true;}
+        const diff=next.clone().sub(w.pos), len=diff.length();
+        if(len>.001)w.a.root.rotation.set(0,Math.atan2(diff.x,diff.z),0);
+        if(len<=2.25*dt){w.pos.copy(next);w.k++;}
+        else w.pos.addScaledVector(diff,2.25*dt/len);
+        w.a.root.position.copy(w.pos);
+        liveArt.presentIdle(w.a,'Anim_CMN_Move_Walk',dt);
+        return true;
+      }
       function prepareCabinWakeDoor(door){
         const cabin=game.specialBuildings?.shelter;
         if(!cabin || game.buildings.shelterLv!==2 || !door?.parent)return null;
@@ -17215,7 +17377,7 @@
           }
         }
         if(stagedChef && matchMedia('(max-width:760px)').matches)showSceneAction(330);
-        const newTip = (mananCooking || bellyCue?.art || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
+        const newTip = (mananCooking || rainShelterCue?.walk || bellyCue?.art || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
@@ -17248,7 +17410,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{rainShelter:rainShelterCue?.pair?{t:rainShelterCue.t,pair:rainShelterCue.pair}:null,feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
@@ -17551,7 +17713,7 @@
         // Follow the displayed swim path, including on narrow screens. Avoid
         // easing both target and camera, which lost the swimmer around long shores.
         const followsSea=camState.mode==='mermaid' && game.mermaidUnlocked && !onlineIslandViewing && !camState.isPanning &&
-          !teaCue?.camera && !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
+          !rainShelterCue?.camera && !teaCue?.camera && !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
         if(followsSea){
           camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
         }
@@ -17630,7 +17792,8 @@
           if(rescuePair || dinnerCue || cradleCue)dropFarmWater();
           const rescuing=presentRescue(mainArt,jlActor,dt);
           if(rescuing || bellyCue || dinnerCue || cradleCue){dropTeaCue();dropFeederCue();}
-          if(!rescuing && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
+          if(rescuing)dropRainShelter();
+          if(!rescuing && !presentRainShelter(mainArt,jlActor,dt,chestArt) && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
             const tea=presentTeaCue(jlActor,dt,chestArt);
             const cooking=!tea && liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
             if(cooking){dropFeederCue();dropFarmWater();liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
@@ -17668,6 +17831,7 @@
           dropBellyCue();
           dropTeaCue();
           dropFeederCue();
+          dropRainShelter();
           dropFarmWater();
           dropDinnerPresentation();
           dropCradlePresentation();

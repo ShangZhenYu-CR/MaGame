@@ -5017,6 +5017,106 @@
         if(q.t>=3)dropDinnerPresentation();
         return true;
       }
+      let bellyCue=null;
+      function dropBellyCue(){
+        if(bellyCue?.art){liveArt.finishRescuePair(bellyCue.art);liveArt.resetFishing(mananRig.root);}
+        restorePairCamera(bellyCue?.camera);
+        bellyCue=null;
+      }
+      function queueBellyCue(){
+        const f=ensureFamily();
+        if(!liveArt.enabled || !game.started || onlineIslandViewing || !game.story.joined || isMananSleeping() ||
+           !f.pregnant || (f.jianglingOutfit && f.jianglingOutfit!=='default') ||
+           rescuePair || rescueWalk || dinnerCue || cradleCue || bellyCue || bossState.active ||
+           placingBuildingId || placingTileType || !liveArt.canStageChef(mananRig.root) || liveArt.fishSoupInfo(jianglingRig.root))return;
+        bellyCue={save:game,until:Date.now()+5000,t:0};
+      }
+      function findBellyStage(){
+        const occupied=occupiedBuildingCells(), solid=[chestGroup,palmGroup,purifierGroup,shelterGroup,grillGroup,
+          towerGroup,fenceGroup,poolGroup,netGroup].filter(g=>g.visible);
+        const bounds=[...solid,...placedBuildingsGroup.children.filter(g=>g.visible)].map(o=>new THREE.Box3().setFromObject(o));
+        const temp=new THREE.Box3(), a=new THREE.Vector3(),b=new THREE.Vector3(), delta=new THREE.Vector3();
+        const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), all=[];
+        const floor=(x,z)=>{
+          const k=`${Math.round(x/TILE_STEP+.5)},${Math.round(z/TILE_STEP+.5)}`, t=game.gridTiles[k];
+          if(!(t?.hp>0) || occupied.has(k) || !['driftwood','soil','blacksoil'].includes(t.type))return null;
+          const tile=t.core?islandGroup.children.find(g=>g.userData.starterTile &&
+            Math.abs(g.position.x-x)<TILE_STEP*.5 && Math.abs(g.position.z-z)<TILE_STEP*.5):tileMeshMap[k];
+          const art=tile?.children.find(g=>g.visible && g.userData.g01Model===t.type);
+          if(!art)return null;
+          ray.set(islandGroup.localToWorld(a.set(x,4,z)),down);ray.far=5;
+          const hit=ray.intersectObject(art,true)[0];
+          return hit ? islandGroup.worldToLocal(hit.point).y : null;
+        };
+        for(const k of Object.keys(game.gridTiles)){
+          if(occupied.has(k))continue;
+          const c=gridToWorld(...k.split(',').map(Number));
+          const d=Math.hypot(c.x-shelterGroup.position.x,c.z-shelterGroup.position.z);
+          if(d>7 || Math.hypot(c.x,c.z)<1.15)continue;
+          for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+            const cs=Math.cos(yaw),sn=Math.sin(yaw), place=(x,z)=>[c.x+x*cs+z*sn,c.z-x*sn+z*cs];
+            const faces=[place(-.035,.48),place(.30,-.22)];
+            const nearby=faces.map(([x,z])=>[[x,z],[x-.23,z-.23],[x+.23,z-.23],[x-.23,z+.23],[x+.23,z+.23]]
+              .map(([u,v])=>floor(u,v)));
+            if(nearby.some(y=>y.some(z=>z==null)) || Math.max(...nearby.flat())-Math.min(...nearby.flat())>.06)continue;
+            const y=Math.max(...nearby.flat());
+            if(faces.some(([x,z])=>{
+              islandGroup.localToWorld(a.set(x-.33,y+.055,z-.32));
+              islandGroup.localToWorld(b.set(x+.33,y+1.82,z+.32));
+              return bounds.some(box=>box.intersectsBox(temp.set(a,b)));
+            }))continue;
+            for(const offset of [-1.48,1.48,-1.1,1.1]){
+              const theta=yaw+offset, radius=matchMedia('(max-width:760px)').matches?4.4:3.9, phi=1.16;
+              const sx=c.x+radius*Math.sin(phi)*Math.sin(theta),sz=c.z+radius*Math.sin(phi)*Math.cos(theta);
+              const outward=(sx-c.x)*c.x+(sz-c.z)*c.z;
+              if(outward<.2)continue;
+              const sy=y+1.0+radius*Math.cos(phi);
+              if(faces.some(([x,z])=>{
+                islandGroup.localToWorld(a.set(sx,sy,sz));islandGroup.localToWorld(b.set(x,y+1.05,z));
+                delta.subVectors(b,a);ray.set(a,delta.normalize());
+                return bounds.some(box=>{const hit=ray.ray.intersectBox(box,new THREE.Vector3());return hit && hit.distanceTo(a)<a.distanceTo(b)-.15;});
+              }))continue;
+              all.push({x:c.x,z:c.z,y,yaw,theta,radius,phi,score:d*.4-outward*.07});
+            }
+          }
+        }
+        return all.sort((a,b)=>a.score-b.score)[0];
+      }
+      function presentBellyCue(mn,jl,dt,chestArt){
+        const q=bellyCue,f=ensureFamily();
+        if(!q)return false;
+        if(q.save!==game || !f.pregnant || (f.jianglingOutfit && f.jianglingOutfit!=='default') ||
+           isMananSleeping() || chestArt || rescueWalk || rescuePair || dinnerCue || cradleCue || bossState.active ||
+           placingBuildingId || placingTileType || !mn || !jl || liveArt.fishSoupInfo(mananRig.root) ||
+           liveArt.fishSoupInfo(jianglingRig.root) || Date.now()>=q.until){
+          dropBellyCue();return false;
+        }
+        if(!q.art){
+          q.stage=findBellyStage();
+          if(!q.stage){dropBellyCue();return false;}
+          q.art=liveArt.startRescuePair(mn,jl,'ListenBelly');
+          if(!q.art){dropBellyCue();return false;}
+          q.until=Date.now()+15000;
+          const {x,z,y,theta,phi,radius}=q.stage;
+          setPanelTab('overview');
+          q.camera=frameCradle({cx:x,cz:z,y:y+.57,theta,phi,radius});
+        }
+        const {x,z,y,yaw}=q.stage,c=Math.cos(yaw),s=Math.sin(yaw);
+        const pose=(root,u,v,heading,dy)=>{
+          root.position.set(x+c*u+s*v,y+dy,z-s*u+c*v);root.rotation.set(0,heading,0);
+        };
+        pose(jl.root,.30,-.22,yaw,-.015);
+        pose(mn.root,-.035,.48,yaw+Math.PI,-.014);
+        if(!liveArt.sampleRescuePair(q.art,Math.min(q.art.mainAction.getClip().duration-.002,q.t))){
+          dropBellyCue();return false;
+        }
+        liveArt.hideFishing(mananRig.root);
+        fishingLine.visible=false;rodGroup.visible=false;bobberGroup.visible=false;
+        q.t+=dt;
+        if(matchMedia('(max-width:760px)').matches)showSceneAction(350);
+        if(q.t>=q.art.mainAction.getClip().duration)dropBellyCue();
+        return true;
+      }
       let cradleCue=null;
       function dropCradlePresentation(){
         liveArt.finishBabyCradle(cradleCue?.art);
@@ -7334,6 +7434,7 @@
         });
         game.resources.crates = getTotalChests();
         rodCastAnim = 1.0;
+        if(!isAuto)dropBellyCue();
         if (!isMananSleeping()) liveArt.queueFish(mananRig.root, useCrit || unlocking, !!isAuto);
         if (!isAuto) { liveArt.clearChestOpening(chestGroup); showSceneAction(); }
         const bobberPos = bobberGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0));
@@ -11762,6 +11863,7 @@
         if (!f.pregnant || slot < 3 || slot >= 6 || f.pregListenSlot === slot) return;
         f.pregListenSlot = slot;
         f.pregQualityScore += 5;
+        queueBellyCue();
         showToast('💗 一起听见了胎动，胎儿先天评分 +5');
         saveGame(); updateHUD();
       });
@@ -16960,7 +17062,7 @@
           }
         }
         if(stagedChef && matchMedia('(max-width:760px)').matches)showSceneAction(330);
-        const newTip = (mananCooking || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
+        const newTip = (mananCooking || bellyCue?.art || rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
@@ -16993,7 +17095,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
@@ -17296,7 +17398,7 @@
         // Follow the displayed swim path, including on narrow screens. Avoid
         // easing both target and camera, which lost the swimmer around long shores.
         const followsSea=camState.mode==='mermaid' && game.mermaidUnlocked && !onlineIslandViewing && !camState.isPanning &&
-          !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
+          !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
         if(followsSea){
           camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
         }
@@ -17371,9 +17473,10 @@
           if(isJianglingResting() || rescueWalk || game.purifier.lv!==2)liveArt.clearWaterService(jianglingRig.root);
           if(isJianglingResting() || rescueWalk || game.buildings.grillLv!==3)liveArt.clearFishSoup(jianglingRig.root);
           if (rescuePair || dinnerCue)dropCradlePresentation();
+          if(rescuePair || dinnerCue || cradleCue)dropBellyCue();
           if(rescuePair || dinnerCue || cradleCue)dropFarmWater();
           const rescuing=presentRescue(mainArt,jlActor,dt);
-          if(!rescuing && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
+          if(!rescuing && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
             const cooking=liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
             if(cooking){dropFarmWater();liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
             else if(!presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
@@ -17407,6 +17510,7 @@
           });
         }else {
           scoutArt.visible=false;
+          dropBellyCue();
           dropFarmWater();
           dropDinnerPresentation();
           dropCradlePresentation();

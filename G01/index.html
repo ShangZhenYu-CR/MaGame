@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212x"></script>
+  <script src="assets-live/runtime.js?v=20261212y"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -5015,6 +5015,56 @@
         showSceneAction(500);
         q.t+=dt;
         if(q.t>=3)dropDinnerPresentation();
+        return true;
+      }
+      let teaCue=null;
+      function dropTeaCue(){
+        if(teaCue?.art)liveArt.stopTea(teaCue.art);
+        restorePairCamera(teaCue?.camera);
+        teaCue=null;
+      }
+      function teaOutfit(){
+        const f=ensureFamily(), outfit=f.jianglingOutfit || 'default';
+        return !f.pregnant && ['default','champagne'].includes(outfit) ? outfit : null;
+      }
+      function queueTeaCue(){
+        const outfit=teaOutfit();
+        if(!liveArt.enabled || !outfit || teaCue || onlineIslandViewing || isJianglingResting() ||
+           bellyCue || dinnerCue || cradleCue || rescuePair || rescueWalk || bossState.active ||
+           placingTileType || placingBuildingId || liveArt.fishSoupInfo(jianglingRig.root))return;
+        const cue=teaCue={outfit,save:game,t:0,deadline:Date.now()+7000};
+        liveArt.preloadTea().then(source=>{
+          if(teaCue===cue)cue.source=source;
+        }).catch(()=>{if(teaCue===cue)dropTeaCue();});
+      }
+      function presentTeaCue(actor,dt,chestArt){
+        const q=teaCue;
+        if(!q)return false;
+        if(q.save!==game || teaOutfit()!==q.outfit || chestArt || bellyCue || dinnerCue || cradleCue ||
+           rescuePair || rescueWalk || bossState.active || isJianglingResting() || placingTileType || placingBuildingId ||
+           liveArt.fishSoupInfo(jianglingRig.root) || Date.now()>q.deadline){dropTeaCue();return false;}
+        if(!actor || !q.source)return false;
+        if(!q.art){
+          q.stage=findBellyStage();
+          if(!q.stage){dropTeaCue();return false;}
+          q.art=liveArt.startTea(actor,q.source,q.outfit);
+          if(!q.art)return false;
+          dropFarmWater();
+          liveArt.clearWaterService(jianglingRig.root);
+          q.deadline=Date.now()+15000;
+          const {x,z,y,yaw,theta,phi}=q.stage;
+          const cs=Math.cos(yaw), sn=Math.sin(yaw);
+          q.position=new THREE.Vector3(x+.30*cs-.22*sn,y-.015,z-.30*sn-.22*cs);
+          const facing=Math.atan2(Math.sin(theta),Math.cos(theta));
+          q.facing=facing+.28;
+          setPanelTab('overview');
+          q.camera=frameCradle({cx:q.position.x,cz:q.position.z,y:y+.56,theta:facing,phi,radius:matchMedia('(max-width:760px)').matches?3.8:3.5});
+        }
+        actor.root.position.copy(q.position);actor.root.rotation.set(0,q.facing,0);
+        if(!liveArt.sampleTea(q.art,q.t)){dropTeaCue();return false;}
+        q.t+=dt;
+        if(matchMedia('(max-width:760px)').matches)showSceneAction(330);
+        if(q.t>=q.art.clip.duration)dropTeaCue();
         return true;
       }
       let bellyCue=null;
@@ -11410,6 +11460,7 @@
         if (!item) return;
         game.resources[item] -= 1;
         const family = ensureFamily();
+        if(kind==='tea')queueTeaCue();
         h.jlBondExp += { fish: 20, seafood: 30, tea: 30, pearl: 55 }[kind] * (family.mananOutfit === 'robe' && specialJianglingOutfits.has(family.jianglingOutfit) ? 2 : 1);
         const previousLevel = h.jlBondLv;
         while (h.jlBondExp >= 40 + h.jlBondLv * 30) {
@@ -17095,7 +17146,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
@@ -17398,7 +17449,7 @@
         // Follow the displayed swim path, including on narrow screens. Avoid
         // easing both target and camera, which lost the swimmer around long shores.
         const followsSea=camState.mode==='mermaid' && game.mermaidUnlocked && !onlineIslandViewing && !camState.isPanning &&
-          !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
+          !teaCue?.camera && !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
         if(followsSea){
           camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
         }
@@ -17476,10 +17527,12 @@
           if(rescuePair || dinnerCue || cradleCue)dropBellyCue();
           if(rescuePair || dinnerCue || cradleCue)dropFarmWater();
           const rescuing=presentRescue(mainArt,jlActor,dt);
+          if(rescuing || bellyCue || dinnerCue || cradleCue)dropTeaCue();
           if(!rescuing && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
-            const cooking=liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
+            const tea=presentTeaCue(jlActor,dt,chestArt);
+            const cooking=!tea && liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
             if(cooking){dropFarmWater();liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
-            else if(!presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
+            else if(!tea && !presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
           }
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
@@ -17511,6 +17564,7 @@
         }else {
           scoutArt.visible=false;
           dropBellyCue();
+          dropTeaCue();
           dropFarmWater();
           dropDinnerPresentation();
           dropCradlePresentation();

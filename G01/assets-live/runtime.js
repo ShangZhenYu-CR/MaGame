@@ -1060,6 +1060,38 @@
     if(!job.action.isRunning()){clearWaterService(root);}
     return true;
   }
+  const preloadTea = () => load('assets-live/jiangling-teacup-v4.glb');
+  function startTea(a, source, outfit) {
+    const id=outfits.jiangling[outfit] || BASE.jiangling;
+    if(a?.mesh?.userData.g01Model!==bound+id+'.glb')return null;
+    const prop=source?.scene.getObjectByName('PreviewMug')?.clone(true);
+    const skeleton=a.mesh.getObjectByName('Armature'), original=source?.animations[0];
+    if(!skeleton || !original || !prop)return null;
+    const bones=original.tracks.filter(t=>!t.name.startsWith('PreviewMug') && hasNode(a.mesh,t));
+    if(bones.length<190)return null;
+    skeleton.add(prop);
+    prop.traverse(o=>{if(o.isMesh){o.castShadow=!o.name.startsWith('PreviewMugSteam');o.frustumCulled=false;}});
+    const tracks=original.tracks.filter(t=>t.name.startsWith('PreviewMug') && hasNode(prop,t));
+    if(tracks.length!==7){skeleton.remove(prop);return null;}
+    if(a.teaBody?.mesh!==a.mesh)a.teaBody={mesh:a.mesh,clip:new T.AnimationClip(original.name,original.duration,bones)};
+    const clip=a.teaBody.clip, propMixer=new T.AnimationMixer(prop);
+    const propAction=propMixer.clipAction(new T.AnimationClip('G01TeaProp',original.duration,tracks));
+    propAction.setLoop(T.LoopOnce,1);propAction.clampWhenFinished=true;propAction.play();
+    return {a,mesh:a.mesh,mixer:a.mixer,prop,clip,action:play(a,clip,false,0),propMixer,propAction};
+  }
+  function sampleTea(q,t) {
+    if(q.a.mesh!==q.mesh)return false;
+    q.action.time=q.propAction.time=Math.min(t,q.clip.duration-.001);
+    q.mixer.update(0);q.propMixer.update(0);
+    return true;
+  }
+  function stopTea(q) {
+    if(!q)return;
+    q.action.stop();
+    q.propAction.stop();
+    q.prop.parent?.remove(q.prop);
+    if(q.a.current===q.action)q.a.current=null;
+  }
   // The role clips have already been resolved to two different live
   // armatures by actor(). Sample both at one presentation time.
   function preloadRescueJiangling(outfit){
@@ -1617,5 +1649,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, preloadTea, startTea, sampleTea, stopTea, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
 })();

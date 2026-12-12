@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261213a"></script>
+  <script src="assets-live/runtime.js?v=20261213b"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -1983,7 +1983,7 @@
               <div id="sport-status" style="font-size:10.5px;line-height:1.5;color:var(--text-sub);"></div>
               <div class="widget-actions"><button type="button" class="btn-sm" id="btn-craft-sport">🧵 制作潮酷运动套（图纸×1 棉布×2 海纱×1 珍珠×1）</button><button type="button" class="btn-sm" id="btn-equip-sport">🏃 穿脱潮酷运动套</button></div>
               <div id="wedding-status" style="font-size:10.5px;line-height:1.5;color:var(--text-sub);"></div>
-              <div class="widget-actions"><button type="button" class="btn-sm" id="btn-craft-wedding">🧵 制作赤霞嫁衣（图纸×1 棉布×2 海纱×1 珍珠×1）</button><button type="button" class="btn-sm" id="btn-equip-wedding">👰 穿脱赤霞嫁衣</button></div>
+              <div class="widget-actions"><button type="button" class="btn-sm" id="btn-craft-wedding">🧵 制作赤霞嫁衣（图纸×1 棉布×2 海纱×1 珍珠×1）</button><button type="button" class="btn-sm" id="btn-equip-wedding">👰 穿脱赤霞嫁衣</button><button type="button" class="btn-sm" id="btn-jl-wedding-style">切换白金婚纱外观</button></div>
               <div id="tide-status" style="font-size:10.5px;line-height:1.5;color:var(--text-sub);"></div>
               <div class="widget-actions"><button type="button" class="btn-sm" id="btn-craft-tide">🧵 制作潮汐礼服（图纸×1 棉布×2 海纱×1 珍珠×1）</button><button type="button" class="btn-sm" id="btn-equip-tide">🌊 穿脱潮汐礼服</button></div>
               <div id="firefly-status" style="font-size:10.5px;line-height:1.5;color:var(--text-sub);"></div>
@@ -3223,6 +3223,11 @@
       // P0: Dynamic 3D Grid Tiles & Edge Placement Ghosts
       const TILE_STEP = 1.76;
       const liveArt = window.G01Live;
+      // Appearance only. Keep the same actual wedding outfit, item and bonuses.
+      const jlWeddingStyleKey='g01.jl-wedding-appearance';
+      let jlWeddingWhite=false;
+      try{jlWeddingWhite=sessionStorage.getItem(jlWeddingStyleKey)==='white';}catch{}
+      const jlWeddingAppearance=key=>key==='wedding'&&jlWeddingWhite?'whiteWedding':key;
       // Keep the starter reef below the deck datum; its original peak crossed the new plank tops.
       if (liveArt.enabled) reefMesh.position.y = -.90;
       // The original game uses a 1.76-unit grid. Tile textures/mesh cover that
@@ -10827,6 +10832,10 @@
         document.getElementById('btn-craft-wedding').disabled = !countPlacedBuilding('workbench') || (r.pattern_wedding || 0) < 1 || (r.cloth || 0) < 2 || (r.sea_silk || 0) < 1 || (r.pearl || 0) < 1;
         document.getElementById('btn-equip-wedding').textContent = weddingWorn ? '👰 换回日常装' : '👰 穿上赤霞嫁衣';
         document.getElementById('btn-equip-wedding').disabled = !game.story.joined || !game.buildings.shelterLv || (!weddingWorn && (r.outfit_wedding || 0) < 1);
+        const weddingStyle=document.getElementById('btn-jl-wedding-style');
+        weddingStyle.disabled=!weddingWorn || !game.story.joined || !game.buildings.shelterLv || !liveArt.enabled;
+        weddingStyle.textContent=jlWeddingWhite?'换回赤霞嫁衣外观':'切换白金婚纱外观';
+        weddingStyle.title='仅切换单机外观，不改变婚服效果，不消耗材料';
         const swanWorn = fam.jianglingOutfit === 'swan';
         document.getElementById('swan-status').textContent = `黑天鹅礼裙：图纸 ${r.pattern_swan || 0} · 成衣 ${r.outfit_swan || 0} · 受孕率 +35%，次日多睡 14 分钟；该次受孕子嗣保底紫色，双胞胎概率翻倍并提高高阶词条概率。`;
         document.getElementById('btn-craft-swan').disabled = !countPlacedBuilding('workbench') || (r.pattern_swan || 0) < 1 || (r.cloth || 0) < 2 || (r.sea_silk || 0) < 1 || (r.pearl || 0) < 1;
@@ -15710,6 +15719,14 @@
         saveGame();
         updateHUD();
       });
+      document.getElementById('btn-jl-wedding-style').addEventListener('click', () => {
+        if(!game.story.joined || !game.buildings.shelterLv || onlineIslandViewing ||
+           ensureFamily().jianglingOutfit!=='wedding'||!liveArt.enabled)return;
+        jlWeddingWhite=!jlWeddingWhite;
+        try{sessionStorage.setItem(jlWeddingStyleKey,jlWeddingWhite?'white':'red');}catch{}
+        showToast(jlWeddingWhite?'已切换白金婚纱外观，婚服效果不变':'已换回赤霞嫁衣外观');
+        updateHUD();
+      });
       document.getElementById('btn-equip-wedding').addEventListener('click', () => {
         const f = ensureFamily();
         const worn = f.jianglingOutfit === 'wedding';
@@ -17922,7 +17939,7 @@
         if(!onlineIslandViewing){
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')
-            ? 'maternity' : familyArt.jianglingOutfit;
+            ? 'maternity' : jlWeddingAppearance(familyArt.jianglingOutfit);
           const jlIdle=jianglingCheerAnim > 0 ? 'Anim_CMN_Emo_Cheer' : isJianglingResting() ? 'Anim_CMN_Act_SitRest' :
             pregnant ? 'Anim_JL_Preg_Walk' : 'Anim_CMN_Move_Walk';
           const jlActor=liveArt.actor(jianglingRig.root,'jiangling',outfit,1.67,jlIdle,dt,{external:true});

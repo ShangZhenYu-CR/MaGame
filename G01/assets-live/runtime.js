@@ -280,7 +280,7 @@
       qipao:'97c73cbe-ccaf-430d-93b4-7471eb679e5c', denim:'996c04d6-8138-4537-9abe-26b2a5687325', rabbit:'b4243143-a2ae-4c3a-a6f1-cd203483d3b5',
       sport:'b7db0d3d-6266-4854-b7e7-edad9a8e49fc', fox:'bdc76a11-65a6-4872-8974-5f27c99c4825', nurse:'cb9ef144-2e35-43f0-9e4a-86316f9a2a66',
       dancer:'e0c1153c-ff5c-41cf-9895-277ed0f2a909', swan:'f3871369-3bad-4368-a045-78a36a6a9d37', warm:'fbd83b6d-8027-421c-9ed2-8839239fd22c',
-      pirate:'fe573516-0818-48bb-9247-5160a2ef540b', wedding:'e0a440c3-b5c2-40ff-9dd4-5c1d361bf3e9',
+      pirate:'fe573516-0818-48bb-9247-5160a2ef540b', wedding:'e0a440c3-b5c2-40ff-9dd4-5c1d361bf3e9',whiteWedding:'jiangling-white-wedding',
       maternity:'44e2a03b-ab63-4948-a640-4e55b7508713'
     }
   };

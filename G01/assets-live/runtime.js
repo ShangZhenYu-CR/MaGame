@@ -402,6 +402,7 @@
         a.mesh=mesh; a.mixer=new T.AnimationMixer(mesh); a.current=null; a.fishClips=new Map();
         a.clips=new Map((lib||g).animations.map(clip=>{
           const tracks=clip.tracks.filter(track=>hasNode(mesh,track) &&
+            !(role==='gull' && clip.name==='Anim_Gull_Perch_Preen' && /^GullRig\.position$/.test(track.name)) &&
             (!human || !/^(Armature|CostumeMesh)\./.test(track.name)) &&
             (!human || !/Hips\.position$/.test(track.name) || !/^Anim_CMN_Move_/.test(clip.name)));
           return [clip.name,new T.AnimationClip(clip.name,clip.duration,tracks)];

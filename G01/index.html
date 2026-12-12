@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261213b"></script>
+  <script src="assets-live/runtime.js?v=20261213c"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -7977,7 +7977,7 @@
         scoutDive=null;
         if(liveArt.enabled && game.started && !onlineIslandViewing && game.pets.gull && getPetNestMultiplier()>0 &&
            ['bottle','goldbox','mutation'].includes(seaEncounter.kind)){
-          scoutDive={source:scoutRing.getWorldPosition(new THREE.Vector3()),age:0,kind:seaEncounter.kind,x:seaEncounter.x,z:seaEncounter.z};
+          scoutDive={source:(scoutArt.visible?scoutArt:scoutRing).getWorldPosition(new THREE.Vector3()),age:0,kind:seaEncounter.kind,x:seaEncounter.x,z:seaEncounter.z};
         }
         showSeaEncounter();
       }
@@ -16670,6 +16670,88 @@
         }
         return r;
       }
+      let scoutPerch=null, nextGullRestAt=0;
+      function getScoutPerch(){
+        const keys=Object.keys(game.placedBuildings).filter(k=>game.placedBuildings[k]==='pet_nest');
+        if(keys.length!==1)return null;
+        const k=keys[0],g=placedBuildingMeshes[k], model=g?.children.find(c=>c.userData.g01Model==='pet_nest');
+        if(!model || !g.visible || !(game.gridTiles[k]?.hp>0))return null;
+        return {k,g,model};
+      }
+      function scoutPerchFit(model){
+        model.updateWorldMatrix(true,true);
+        const tangent=new THREE.Vector3(.73077,0,.68262);
+        const local=new THREE.Vector3(.59492,.8808,.06301);
+        const center=model.localToWorld(local.clone()),dir=model.localToWorld(local.clone().add(tangent)).sub(center).normalize();
+        const yaw=-Math.atan2(dir.z,dir.x);
+        const tilt=model.getWorldQuaternion(new THREE.Quaternion()).multiply(
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.atan2(tangent.z,tangent.x)));
+        const off=new THREE.Vector3(.00354,.00246,.08837).applyQuaternion(tilt);
+        const seat=center.clone().sub(off);
+        return {seat,yaw,tilt,center,dir};
+      }
+      function scoutLandingArc(source,seat,nest){
+        const obstacles=[palmGroup,shelterGroup,towerGroup,purifierGroup,
+          ...placedBuildingsGroup.children.filter(g=>g!==nest)].filter(x=>x.visible);
+        const ray=new THREE.Raycaster();
+        for(const height of [.30,.77,1.28]){
+          let clear=true;
+          for(const dx of [-.15,0,.15]){
+            let from=source.clone().add(new THREE.Vector3(dx,.11,0));
+            for(let k=1;k<=8;k++){
+              const u=k/8, next=source.clone().lerp(seat,u).add(new THREE.Vector3(dx,.11+height*Math.sin(Math.PI*u),0));
+              const d=next.clone().sub(from);ray.set(from,d.clone().normalize());ray.far=d.length();
+              if(ray.intersectObjects(obstacles,true).some(hit=>{
+                for(let o=hit.object;o;o=o.parent)if(!o.visible)return false;
+                return true;
+              })){clear=false;break;}
+              from=next;
+            }
+            if(!clear)break;
+          }
+          if(clear)return height;
+        }
+        return null;
+      }
+      function presentScoutPerch(dt,hasGull){
+        const now=Date.now();
+        if(!hasGull || !game.started || !game.pets.gull || scoutDive || bossState.active || seaEncounter.active || onlineIslandViewing){
+          scoutPerch=null;nextGullRestAt=now+3500;return false;
+        }
+        const q0=scoutPerch;
+        if(!q0 && now<nextGullRestAt)return false;
+        const p=getScoutPerch();
+        if(!p || q0 && (p.model!==q0.model || q0.save!==game)){
+          scoutPerch=null;nextGullRestAt=now+5000;return false;
+        }
+        const fit=scoutPerchFit(p.model);
+        if(!q0){
+          const source=scoutArt.position.clone(), arc=scoutLandingArc(source,fit.seat,p.g);
+          if(arc===null){nextGullRestAt=now+5500;return false;}
+          scoutPerch={model:p.model,save:game,source,arc,t:0};
+        }
+        const q=scoutPerch, flight=1.35,end=4.35;
+        q.fit=fit;
+        if(q.t<flight){
+          const s=THREE.MathUtils.smoothstep(q.t,0,flight);
+          scoutArt.position.copy(q.source).lerp(fit.seat,s);
+          scoutArt.position.y+=q.arc*Math.sin(Math.PI*s);
+          const d=fit.seat.clone().sub(q.source), fly=Math.atan2(d.x,d.z);
+          scoutArt.rotation.set(0,fly,0);scoutArt.quaternion.slerp(fit.tilt,THREE.MathUtils.smoothstep(s,.63,1));
+        }else if(q.t<end){
+          scoutArt.position.copy(fit.seat);scoutArt.quaternion.copy(fit.tilt);
+        }else{
+          const s=THREE.MathUtils.smoothstep(q.t,end,end+1.25);
+          const target=scoutRing.getWorldPosition(new THREE.Vector3());
+          scoutArt.position.copy(fit.seat).lerp(target,s);
+          scoutArt.position.y+=Math.max(.6,q.arc)*Math.sin(Math.PI*s);
+          const fly=-mermaidAI.angle;
+          scoutArt.quaternion.copy(fit.tilt).slerp(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),fly),s);
+          if(s>=1){scoutPerch=null;nextGullRestAt=now+22000;}
+        }
+        q.t+=dt;
+        return q.t>=flight && q.t<end;
+      }
       function presentScoutDive(dt,gullModelReady){
         const job=scoutDive;
         if(!job)return false;
@@ -17568,7 +17650,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{nightDoor:{cue:nightDoorCue,interior:nightInterior},rainShelter:rainShelterCue?.pair?{t:rainShelterCue.t,pair:rainShelterCue.pair}:null,feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{scoutPerch,nightDoor:{cue:nightDoorCue,interior:nightInterior},rainShelter:rainShelterCue?.pair?{t:rainShelterCue.t,pair:rainShelterCue.pair}:null,feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
@@ -17980,7 +18062,10 @@
           scoutRing.getWorldPosition(scoutArt.position);
           scoutArt.rotation.set(0,-mermaidAI.angle,0);
           const gullReady=scoutArt.getObjectByName('G01LiveActor')?.children.length>0;
-          const gullArt=liveArt.actor(scoutArt,'gull',null,.43,presentScoutDive(dt,gullReady)?'Anim_Gull_Dive_Mark':'Anim_Gull_Fly_Circle',dt,{rootPivot:true});
+          const diving=presentScoutDive(dt,gullReady), perched=!diving&&presentScoutPerch(dt,gullReady);
+          if(diving)scoutPerch=null;
+          const gullArt=liveArt.actor(scoutArt,'gull',null,.43,diving?'Anim_Gull_Dive_Mark':
+            perched?'Anim_Gull_Perch_Preen':'Anim_Gull_Fly_Circle',dt,{rootPivot:true});
           if(gulls[0]) {
             gulls[0].wingL.visible=!gullArt;
             gulls[0].wingR.visible=!gullArt;
@@ -17990,6 +18075,7 @@
           });
         }else {
           scoutArt.visible=false;
+          scoutPerch=null;
           dropBellyCue();
           dropTeaCue();
           dropFeederCue();

@@ -61,8 +61,11 @@
       const homeBottle=id==='tower' && ['Bottles / green-blue drifting-message flask 0',
         'Bottles / separate cork 0','Bottles / rolled message silhouette 0'].includes(p.n);
       const cabinLeaf=id==='shelter2' && /^(Open main door plank |Door pull$)/.test(p.n);
-      const key=(alpha<1?p.m+':'+p.n:p.m)+(cabinLeaf?':cabin-leaf':'')+(tidal?':tide-'+tidal:waterSide?':tide-fixed':homeBottle?':trade-home':'');
-      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,homeBottle,cabinLeaf,
+      const waterKind=id==='purifier1' && p.n==='Jar / removable static water volume' ? 'jar'
+        : id==='purifier3' && p.n==='Tank · separate freshwater volume' ? 'tank'
+        : id==='purifier3' && p.n==='Waterline · thin lip' ? 'rim' : null;
+      const key=(alpha<1?p.m+':'+p.n:p.m)+(waterKind?':water-'+waterKind:'')+(cabinLeaf?':cabin-leaf':'')+(tidal?':tide-'+tidal:waterSide?':tide-fixed':homeBottle?':trade-home':'');
+      const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,tidal,waterSide,homeBottle,cabinLeaf,waterKind,
         cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
       const start=group.v.length/3;
       for(const v of p.v)group.v.push(...v);
@@ -128,6 +131,7 @@
       if(part.tidal)mesh.name='G01TidalNet:'+part.tidal;
       if(part.waterSide)mesh.userData.netWaterSide=true;
       if(part.homeBottle)mesh.userData.tradeHomeBottle=true;
+      if(part.waterKind)mesh.name='G01PurifierWater:'+part.waterKind;
       if(part.cabinLeaf){
         let hinge=g.getObjectByName('G01CabinDoor');
         if(!hinge){
@@ -1478,6 +1482,64 @@
     return true;
   }
 
+  const purifierFx=new WeakMap();
+  function stopPurifierFx(root){
+    const q=purifierFx.get(root);
+    if(!q)return;
+    q.mixer?.stopAllAction();q.drop?.parent?.remove(q.drop);
+    if(q.water){q.water.visible=true;q.water.scale.y=1;q.water.position.y=0;}
+    if(q.rim){q.rim.visible=true;q.rim.position.y=0;}
+    purifierFx.delete(root);
+  }
+  let purifierDropSource=null,purifierDropLoading=false,purifierDropRetry=0;
+  function tickPurifierWater(root,stored,capacity,producing,dt){
+    const anchor=props.get(root)?.mesh, kind=anchor?.userData.g01Model;
+    if(kind!=='purifier1' && kind!=='purifier3'){
+      stopPurifierFx(root);return;
+    }
+    const fraction=T.MathUtils.clamp(stored/Math.max(1,capacity),0,1);
+    let q=purifierFx.get(root);
+    if(q?.anchor!==anchor){
+      stopPurifierFx(root);
+      q={anchor,f:fraction,water:anchor.getObjectByName('G01PurifierWater:'+(kind==='purifier1'?'jar':'tank')),
+        rim:anchor.getObjectByName('G01PurifierWater:rim')};
+      purifierFx.set(root,q);
+    }
+    q.f=T.MathUtils.lerp(q.f,fraction,1-Math.exp(-dt*4.5));
+    const bottom=kind==='purifier1'?.242:.852;
+    if(q.water){
+      q.water.visible=q.f>.007;
+      q.water.scale.y=Math.max(.001,q.f);
+      q.water.position.y=bottom*(1-q.water.scale.y);
+    }
+    if(q.rim){
+      q.rim.visible=q.f>.007;
+      q.rim.position.y=.420*(q.f-1);
+    }
+    if(kind!=='purifier1')return;
+    if(producing && !purifierDropSource && !purifierDropLoading && Date.now()>=purifierDropRetry){
+      purifierDropLoading=true;
+      load('assets-live/purifier-lv1-drip-v1.glb').then(g=>{purifierDropSource=g;},
+        ()=>{purifierDropRetry=Date.now()+20000;}).finally(()=>{purifierDropLoading=false;});
+    }
+    if(purifierDropSource && !q.drop){
+      const mount=new T.Group(), scene=purifierDropSource.scene.clone(true);
+      mount.name='G01PurifierDroplet';
+      mount.add(scene);anchor.add(mount);
+      const mixer=new T.AnimationMixer(scene), action=mixer.clipAction(purifierDropSource.animations[0]);
+      action.play(); Object.assign(q,{drop:mount,mixer,action});
+    }
+    if(!q.drop)return;
+    q.drop.visible=producing;
+    if(producing){
+      q.mixer.update(dt);
+      const native=q.drop.getObjectByName('Purifier_Droplet');
+      // Preserve the cloth outlet position, adjusting only the late drop
+      // so it reaches the real current water surface before fading.
+      const atWater=1-T.MathUtils.smoothstep(native.position.y,.382,.638);
+      q.drop.position.y=(.255+.126*q.f-.38)*atWater;
+    }
+  }
   const localBeaconJobs=new WeakMap();
   function tickLocalBeacon(root,oldOrb,dt,darkness){
     if(!enabled || !root.visible)return;
@@ -1555,5 +1617,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
 })();

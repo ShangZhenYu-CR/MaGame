@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212w"></script>
+  <script src="assets-live/runtime.js?v=20261212x"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -7411,6 +7411,8 @@
           spawnParticles(wPos, 10, 'splash');
           spawnFloatText(wPos, `💧+${avail}`, '#69f7ff');
         }
+        if((game.purifier.lv===1 || game.purifier.lv===3) && matchMedia('(max-width:760px)').matches)
+          showSceneAction(1400);
         saveGame();
         updateHUD();
       }
@@ -16550,9 +16552,11 @@
           }
 
           // 2. Seawater Purifier accumulation (+ Auto-Collect Water option)
-          const pCap = getPurifierCapacity();
+          const pCap = getPurifierCapacity(), previousWater=game.purifier.stored;
+          let makingWater=false;
           if (game.purifier.stored < pCap) {
             game.purifier.stored = Math.min(pCap, game.purifier.stored + getPurifierRatePerSec() * dt);
+            makingWater=game.purifier.stored>previousWater;
           }
           if (game.autoWater && canCollectWater() && game.purifier.stored >= pCap) {
             const gain = addPassiveResource('water', Math.floor(game.purifier.stored));
@@ -16563,6 +16567,9 @@
                 liveArt.queueWaterService(purifierGroup,jianglingRig.root);
             }
           }
+
+          if(!onlineIslandViewing)liveArt.tickPurifierWater(purifierGroup,game.purifier.stored,pCap,
+            makingWater && game.purifier.stored<pCap,dt);
 
           if (barrierActive()) game.barrierCharge = Math.max(0, game.barrierCharge - dt);
           if (heaterBurning) game.heaterCharge = Math.max(0, game.heaterCharge - dt);
@@ -17353,7 +17360,7 @@
           if(liveArt.tickTradeFx(towerGroup,dt,hasTradeBottleLanding) &&
              matchMedia('(max-width:760px)').matches &&
              document.getElementById('studio-panel').classList.contains('collapsed'))showSceneAction(350);
-        }else liveArt.stopTradeFx(towerGroup);
+        }else{liveArt.stopTradeFx(towerGroup);liveArt.stopPurifierFx(purifierGroup);}
         if(!onlineIslandViewing){
           const pregnant = !!familyArt.pregnant;
           const outfit = pregnant && (!familyArt.jianglingOutfit || familyArt.jianglingOutfit === 'default')

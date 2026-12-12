@@ -1434,6 +1434,7 @@
     .top-left > * { flex-shrink: 0; }
     @media (max-width: 760px) { .top-left { max-height: calc(100vh - 100px); } }
     @media (max-width: 760px) {
+      body.g01-follow-camera .top-left { visibility: hidden; pointer-events: none; }
       body.fishing-action .top-left,
       body.fishing-action .scene-marker { opacity: 0; pointer-events: none; }
     }
@@ -5514,6 +5515,7 @@
           dynamicTilesGroup.add(mesh);
           tileMeshMap[key] = mesh;
         });
+        rebuildMermaidCoast();
       }
 
       function getBuildableSlots() {
@@ -9326,11 +9328,53 @@
         mermaidAI.diveSpot.set(Math.cos(targetAng) * 8.2, -2.1, Math.sin(targetAng) * 8.2);
         const depth = Math.min(3, game.mermaid.stage + 1, getEffectiveDepthLv());
         mermaidStateLabel.textContent = `${MERMAID_STAGES[game.mermaid.stage].name}：潜入${['浅海', '中海', '深海'][depth - 1]}打捞物资...`;
-        spawnParticles(new THREE.Vector3(mermaidAI.pos.x, 0.15, mermaidAI.pos.z), 12, 'splash');
+        spawnParticles(new THREE.Vector3(mermaidRoot.position.x, 0.15, mermaidRoot.position.z), 12, 'splash');
       }
 
+      // These are display bounds only. The original AI timers, haul arrival
+      // checks and inventory updates still use mermaidAI.pos.
+      const renderedSeaPose=new THREE.Vector3(), oldSeaPose=new THREE.Vector3();
+      const seaTrackScratch=new THREE.Vector3();
+      let previousSeaValid=false, mermaidCoastHull=[];
+      function coastCross(a,b,c){
+        return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      }
+      function rebuildMermaidCoast(){
+        const half=TILE_STEP*.5+1.05, points=[];
+        for(const key of Object.keys(game.gridTiles)){
+          const {x,z}=gridToWorld(...key.split(',').map(Number));
+          points.push([x-half,z-half],[x-half,z+half],[x+half,z-half],[x+half,z+half]);
+        }
+        points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+        const chain=points=>{
+          const result=[];
+          for(const p of points){
+            while(result.length>1 && coastCross(result.at(-2),result.at(-1),p)<=0)result.pop();
+            result.push(p);
+          }
+          result.pop();
+          return result;
+        };
+        mermaidCoastHull=chain(points).concat(chain(points.reverse()));
+      }
+      function visibleSeaPosition(logic,angle,elapsed,wave,target){
+        if(!liveArt.enabled || mermaidCoastHull.length<3)return target.copy(logic);
+        const d=Math.hypot(logic.x,logic.z);
+        const ux=d>1e-5?logic.x/d:Math.cos(angle),uz=d>1e-5?logic.z/d:Math.sin(angle);
+        let exit=Infinity;
+        for(let i=0;i<mermaidCoastHull.length;i++){
+          const [x0,z0]=mermaidCoastHull[i], [x1,z1]=mermaidCoastHull[(i+1)%mermaidCoastHull.length];
+          const dx=x1-x0,dz=z1-z0,k=dx*uz-dz*ux;
+          if(k < -1e-6)exit=Math.min(exit,(dx*z0-dz*x0)/k);
+        }
+        if(!Number.isFinite(exit) || d>=exit+.025)return target.copy(logic);
+        const x=ux*(exit+.025),z=uz*(exit+.025);
+        const height=logic.y+getOceanHeightJS(x,z,elapsed,wave)-getOceanHeightJS(logic.x,logic.z,elapsed,wave);
+        return target.set(x,height,z);
+      }
       function updateMermaid(dt, elapsed, waveStrength) {
         if (!game.mermaidUnlocked) {
+          previousSeaValid=false;
           oceanUniforms.uMermaidPos.value.set(0, -5, 0);
           oceanUniforms.uMermaidSpeed.value = 0;
           return;
@@ -9338,6 +9382,7 @@
 
         if (game.mermaid.dragonRitual > 0) {
           mermaidRoot.visible = false;
+          previousSeaValid=false;
           oceanUniforms.uMermaidPos.value.set(0, -5, 0);
           oceanUniforms.uMermaidSpeed.value = 0;
           mermaidStateLabel.textContent = `化龙仪式：剩余 ${Math.ceil(game.mermaid.dragonRitual / 60)} 分钟`;
@@ -9345,6 +9390,7 @@
         }
         if (game.expedition) {
           mermaidRoot.visible = false;
+          previousSeaValid=false;
           oceanUniforms.uMermaidPos.value.set(0, -5, 0);
           oceanUniforms.uMermaidSpeed.value = 0;
           mermaidStateLabel.textContent = `迷雾探险中：${Math.ceil(game.expedition.remaining / getTravelSpeed())}秒后归航`;
@@ -9359,6 +9405,7 @@
           mermaidRoot.position.copy(mermaidAI.pos);
           mermaidRoot.rotation.set(-Math.PI / 2, 0.4, 0); // Upright hovering posture
           carriedLoot.visible = false;
+          previousSeaValid=false;
           oceanUniforms.uMermaidPos.value.set(0, -5, 0);
           oceanUniforms.uMermaidSpeed.value = 0;
           for (let s = 0; s < tailSegments.length; s++) {
@@ -9406,7 +9453,7 @@
             mermaidAI.timer = 0;
             carriedLoot.visible = true;
             mermaidStateLabel.textContent = `${MERMAID_STAGES[game.mermaid.stage].name}：携物资返航孤岛！`;
-            spawnParticles(new THREE.Vector3(mermaidAI.pos.x, 0.15, mermaidAI.pos.z), 14, 'splash');
+            spawnParticles(new THREE.Vector3(mermaidRoot.position.x, 0.15, mermaidRoot.position.z), 14, 'splash');
           }
         } else if (mermaidAI.state === 'returning') {
           const dropOff = new THREE.Vector3(
@@ -9420,7 +9467,7 @@
             game.offlineCatch.salvageProgress -= 1;
             const lootArr = rollSalvageLoot();
             sfx.water();
-            const popPos = new THREE.Vector3(mermaidAI.pos.x, 0.75, mermaidAI.pos.z);
+            const popPos = new THREE.Vector3(mermaidRoot.position.x, 0.75, mermaidRoot.position.z);
             spawnParticles(popPos, 16, 'gold');
             spawnFloatText(popPos, lootArr.length ? lootArr.join(' ') : '背包已满', '#a8fff5');
             carriedLoot.visible = false;
@@ -9431,14 +9478,17 @@
           }
         }
 
-        const velocity = new THREE.Vector3().subVectors(mermaidAI.pos, mermaidAI.prevPos);
+        const renderAt=visibleSeaPosition(mermaidAI.pos,mermaidAI.angle,elapsed,waveStrength,renderedSeaPose);
+        const prior=previousSeaValid?oldSeaPose:mermaidAI.prevPos;
+        const velocity=seaTrackScratch.subVectors(renderAt,prior);
         const speed = velocity.length() / Math.max(dt, 0.001);
-        mermaidRoot.position.copy(mermaidAI.pos);
-        if (velocity.lengthSq() > 0.00001) {
-          mermaidRoot.lookAt(mermaidAI.pos.clone().add(velocity));
+        mermaidRoot.position.copy(renderAt);
+        if(velocity.lengthSq()>.00001 && (previousSeaValid || renderAt.distanceToSquared(mermaidAI.pos)<.001)){
+          mermaidRoot.lookAt(velocity.add(renderAt));
         }
-
-        oceanUniforms.uMermaidPos.value.copy(mermaidAI.pos);
+        previousSeaValid=true;
+        oldSeaPose.copy(renderAt);
+        oceanUniforms.uMermaidPos.value.copy(renderAt);
         oceanUniforms.uMermaidSpeed.value = Math.min(speed * 0.45, 1.5);
 
         const swimFreq = 5.4 + Math.min(speed * 0.5, 2.8);
@@ -9453,7 +9503,7 @@
 
         mermaidAI.splashCooldown -= dt;
         if (mermaidAI.splashCooldown <= 0 && mermaidAI.pos.y > -0.35) {
-          spawnParticles(new THREE.Vector3(mermaidAI.pos.x, 0.08, mermaidAI.pos.z), 2, 'splash');
+          spawnParticles(new THREE.Vector3(renderAt.x, 0.08, renderAt.z), 2, 'splash');
           mermaidAI.splashCooldown = 0.45;
         }
       }
@@ -9481,9 +9531,10 @@
         const p = cameraPresets[name];
         if (!p) return;
         camState.mode = name;
+        document.body.classList.toggle('g01-follow-camera',name==='mermaid');
         camState.desiredTheta = p.theta;
         camState.desiredPhi = p.phi;
-        camState.desiredRadius = p.radius;
+        camState.desiredRadius = name==='mermaid' && matchMedia('(max-width: 760px)').matches ? 6.3 : p.radius;
         camState.desiredTarget.set(p.target[0], p.target[1], p.target[2]);
         document.querySelectorAll('.cam-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.cam === name);
@@ -16918,18 +16969,18 @@
           pr.mesh.position.y += Math.sin(pr.t * Math.PI) * 1.1;
         }
 
-        // Camera damping
-        if (camState.mode === 'mermaid' && game.mermaidUnlocked) {
-          camState.desiredTarget.lerp(
-            new THREE.Vector3(mermaidAI.pos.x, Math.max(0.15, mermaidAI.pos.y + 0.3), mermaidAI.pos.z),
-            Math.min(1, dt * 4.5)
-          );
+        // Follow the displayed swim path, including on narrow screens. Avoid
+        // easing both target and camera, which lost the swimmer around long shores.
+        const followsSea=camState.mode==='mermaid' && game.mermaidUnlocked && !onlineIslandViewing && !camState.isPanning &&
+          !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
+        if(followsSea){
+          camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
         }
         const damp = Math.min(1, dt * 7.5);
         camState.theta += (camState.desiredTheta - camState.theta) * damp;
         camState.phi += (camState.desiredPhi - camState.phi) * damp;
         camState.radius += (camState.desiredRadius - camState.radius) * damp;
-        camState.target.lerp(camState.desiredTarget, damp);
+        camState.target.lerp(camState.desiredTarget,followsSea?Math.min(1,dt*17):damp);
 
         camera.position.set(
           camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),

@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261213c"></script>
+  <script src="assets-live/runtime.js?v=20261213d"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -9641,6 +9641,7 @@
           return;
         }
         if (mermaidAI.state === 'diving') return;
+        if(game.mermaid.stage===0 && !onlineIslandViewing)liveArt.preloadMermaidDelivery();
         mermaidAI.state = 'diving';
         mermaidAI.timer = 0;
         const targetAng = mermaidAI.angle + 0.65;
@@ -9691,6 +9692,151 @@
         const height=logic.y+getOceanHeightJS(x,z,elapsed,wave)-getOceanHeightJS(logic.x,logic.z,elapsed,wave);
         return target.set(x,height,z);
       }
+      // Delivery is a local presentation of an already-accepted salvage haul.
+      // The award, travel timer, working turtle and offline calculations keep
+      // their original states. No extra chest is created in the inventory.
+      let mermaidDelivery=null;
+      function clearMermaidDelivery(){
+        if(mermaidDelivery)liveArt.stopMermaidDelivery(mermaidDelivery.art);
+        mermaidDelivery=null;
+      }
+      function findMermaidDeliveryShore(from){
+        islandGroup.updateWorldMatrix(true,true);
+        const source=islandGroup.worldToLocal(from.clone()), occupied=occupiedBuildingCells();
+        const options=[], step=TILE_STEP,ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0);
+        const solids=[palmGroup,purifierGroup,shelterGroup,grillGroup,towerGroup,fenceGroup,poolGroup,netGroup,chestGroup,
+          ...placedBuildingsGroup.children].filter(o=>o.visible).map(o=>new THREE.Box3().setFromObject(o));
+        const hasDeck=(x,z)=>!!game.gridTiles[`${Math.round(x/step+.5)},${Math.round(z/step+.5)}`];
+        for(const [k,tile] of Object.entries(game.gridTiles)){
+          if(!(tile.hp>0) || occupied.has(k))continue;
+          const [gx,gz]=k.split(',').map(Number), {x,z}=gridToWorld(gx,gz);
+          if(Math.hypot(source.x-x,source.z-z)>3.3)continue;
+          const tileGroup=tile.core?islandGroup.children.find(g=>g.userData.starterTile &&
+            Math.abs(g.position.x-x)<.05 && Math.abs(g.position.z-z)<.05):tileMeshMap[k];
+          const art=tileGroup?.children.find(o=>o.visible && o.userData.g01Model===tile.type);
+          if(!tileGroup?.visible || !art)continue;
+          for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+            if(hasDeck(x+dx*step,z+dz*step))continue;
+            for(const shift of [0,-.31,.31]){
+              const pos=(dist,y=0,s=0)=>new THREE.Vector3(x+(step*.5+dist)*dx+dz*(shift+s),y,z+(step*.5+dist)*dz-dx*(shift+s));
+              const swim=pos(.36), landing=pos(-.26);
+              const distance=Math.hypot(swim.x-source.x,swim.z-source.z);
+              if(distance>2.1 || (source.x-x)*dx+(source.z-z)*dz<step*.5+.17)continue;
+              if(options.some(o=>o.distance<=distance))continue;
+              let clear=true;
+              for(let i=0;i<=12;i++){
+                const p=source.clone().lerp(swim,i/12);
+                if([0,-.32,.32].some(o=>hasDeck(p.x+dz*o,p.z-dx*o))){clear=false;break;}
+              }
+              if(!clear)continue;
+              const ys=[];
+              const normal=new THREE.Vector3(0,1,0).transformDirection(islandGroup.matrixWorld);
+              for(const a of [-.15,0,.15])for(const b of [-.18,0,.18]){
+                const v=pos(-.26+a,2,b);
+                ray.set(islandGroup.localToWorld(v),down.clone().applyQuaternion(islandGroup.quaternion));
+                ray.far=2;
+                const hit=ray.intersectObject(art,true).find(hit=>hit.face.normal.clone().transformDirection(hit.object.matrixWorld).dot(normal)>.9);
+                if(hit)ys.push(islandGroup.worldToLocal(hit.point).y);
+              }
+              if(ys.length!==9 || Math.max(...ys)-Math.min(...ys)>.025)continue;
+              landing.y=Math.max(...ys);
+              const box=new THREE.Box3();
+              for(const offset of [-.42,.65])for(const side of [-.43,.43])for(const h of [.03,1.50]){
+                box.expandByPoint(islandGroup.localToWorld(pos(offset,landing.y+h,side)));
+              }
+              if(solids.some(o=>o.intersectsBox(box)))continue;
+              options.push({k,tile,art,swim,landing,distance,dx,dz});
+            }
+          }
+        }
+        return options.sort((a,b)=>a.distance-b.distance)[0];
+      }
+      function queueMermaidDelivery(){
+        if(!liveArt.enabled || !game.started || onlineIslandViewing || game.mermaid.stage!==0 || game.mermaid.form!=='sea' ||
+           game.expedition || game.mermaid.dragonRitual || bossState.active || mermaidDelivery)return;
+        const source=mermaidRoot.position.clone(), target=findMermaidDeliveryShore(source);
+        if(target)mermaidDelivery={save:game,source,sourceQ:mermaidRoot.quaternion.clone(),target,t:0,art:null};
+      }
+      function presentMermaidDelivery(a,dt,elapsed,wave){
+        const q=mermaidDelivery;
+        if(!q)return false;
+        const p=q.target;
+        if(!a || q.save!==game || onlineIslandViewing || !p.art.parent?.parent || game.gridTiles[p.k]!==p.tile ||
+           !(p.tile.hp>0) || occupiedBuildingCells().has(p.k) || game.expedition || game.mermaid.dragonRitual ||
+           game.mermaid.form!=='sea' || game.mermaid.stage!==0 || bossState.active || mermaidAI.state!=='orbit'){
+          clearMermaidDelivery();return false;
+        }
+        islandGroup.updateWorldMatrix(true,false);
+        const end=islandGroup.localToWorld(p.landing.clone()), shore=islandGroup.localToWorld(p.swim.clone());
+        const dry=end.y-getOceanHeightJS(end.x,end.z,elapsed,wave);
+        if(dry<.025){clearMermaidDelivery();return false;}
+        const water=getOceanHeightJS(shore.x,shore.z,elapsed,wave);
+        const yaw=Math.atan2(-p.dx,-p.dz);
+        const rot=islandGroup.getWorldQuaternion(new THREE.Quaternion()).multiply(
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw));
+        const entry=.66, wake=.27, gesture=1.50, hold=.32, leave=.80;
+        const landUp=new THREE.Vector3(0,1,0).applyQuaternion(rot);
+        const center=end.clone().addScaledVector(landUp,.06491*a.slot.scale.x+.002);
+        if(q.t<entry){
+          const u=THREE.MathUtils.smoothstep(q.t,0,entry);
+          shore.y=water-.14;mermaidRoot.position.copy(q.source).lerp(shore,u);
+          mermaidRoot.quaternion.copy(q.sourceQ).slerp(rot,u);
+          liveArt.presentIdle(a,'Anim_MRM_Carry_Swim',dt);
+        }else if(q.t<entry+wake+gesture+hold){
+          if(!q.art){
+            q.enterPose=liveArt.snapshotMermaidPose(a);
+            q.art=liveArt.startMermaidDelivery(a);
+            if(!q.art){clearMermaidDelivery();return false;}
+            scene.add(q.art.prop);
+          }
+          const phase=q.t-entry, time=THREE.MathUtils.clamp(phase-wake,0,gesture), beat=.83;
+          mermaidRoot.position.copy(shore);mermaidRoot.position.y=0;
+          mermaidRoot.quaternion.copy(rot);
+          const palms=liveArt.sampleMermaidDelivery(q.art,time);
+          if(!palms){clearMermaidDelivery();return false;}
+          const grip=palms[0].clone().lerp(palms[1],.5);
+          // Keep the upright stage-1 torso supported by the sea. The real wrist
+          // guides the chest up, then puts it down on the measured quay.
+          const lift=THREE.MathUtils.smoothstep(time,0,.52);
+          const handHeight=center.y+.08+.065*lift;
+          mermaidRoot.position.y=handHeight-grip.y;
+          grip.y=handHeight;
+          if(phase<wake){
+            const blend=THREE.MathUtils.smoothstep(phase,0,wake);
+            liveArt.blendMermaidPose(q.enterPose,1-blend);
+            mermaidRoot.position.y=THREE.MathUtils.lerp(water-.14,mermaidRoot.position.y,blend);
+          }
+          q.art.prop.visible=phase>=wake;
+          if(time<=beat || !q.release){
+            q.release=islandGroup.worldToLocal(grip.clone());
+            q.art.prop.position.copy(grip);
+            if(phase>=wake)liveArt.gripMermaidDelivery(q.art,grip,rot,1);
+          }else{
+            const u=THREE.MathUtils.smoothstep(time,beat,1.24);
+            const start=islandGroup.localToWorld(q.release.clone());
+            q.art.prop.position.copy(start).lerp(center,u);
+            if(time<.99)liveArt.gripMermaidDelivery(q.art,q.art.prop.position,rot,1-THREE.MathUtils.smoothstep(time,beat,.99));
+          }
+          q.art.prop.quaternion.copy(rot);
+          q.lastPoseAt=islandGroup.worldToLocal(mermaidRoot.position.clone());
+        }else{
+          if(q.art){
+            q.exitPose=liveArt.snapshotMermaidPose(a);
+            liveArt.stopMermaidDelivery(q.art);q.art=null;
+          }
+          const progress=q.t-entry-wake-gesture-hold;
+          const u=THREE.MathUtils.smoothstep(progress,0,leave);
+          const target=mermaidRoot.position.clone(), targetQ=mermaidRoot.quaternion.clone();
+          mermaidRoot.position.copy(islandGroup.localToWorld(q.lastPoseAt.clone())).lerp(target,u);
+          mermaidRoot.quaternion.copy(rot).slerp(targetQ,u);
+          liveArt.presentIdle(a,'Anim_MRM_Swim_Move',dt);
+          liveArt.blendMermaidPose(q.exitPose,1-THREE.MathUtils.smoothstep(progress,0,.38));
+          if(u===1){clearMermaidDelivery();return true;}
+        }
+        q.t+=dt;
+        return true;
+      }
+
       function updateMermaid(dt, elapsed, waveStrength) {
         if (!game.mermaidUnlocked) {
           previousSeaValid=false;
@@ -9785,6 +9931,7 @@
           if ((mermaidAI.pos.distanceTo(dropOff) < 0.48 || mermaidAI.timer > 4.5) && game.offlineCatch.salvageProgress >= 1) {
             game.offlineCatch.salvageProgress -= 1;
             const lootArr = rollSalvageLoot();
+            if(lootArr.length)queueMermaidDelivery();
             sfx.water();
             const popPos = new THREE.Vector3(mermaidRoot.position.x, 0.75, mermaidRoot.position.z);
             spawnParticles(popPos, 16, 'gold');
@@ -18073,12 +18220,33 @@
           pr.mesh.position.y += Math.sin(pr.t * Math.PI) * 1.1;
         }
 
+        if(liveArt.enabled && !onlineIslandViewing){
+          if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
+            const mrm=liveArt.actor(mermaidRoot,'mermaid',null,1.15,null,dt,
+              {rootPivot:true,keep:[carriedLoot,mermaidGlow,dragonHalo],external:true});
+            if(!presentMermaidDelivery(mrm,dt,elapsed,effectiveWave))liveArt.presentIdle(mrm,
+              mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
+              (carriedLoot.visible ? 'Anim_MRM_Carry_Swim' : 'Anim_MRM_Swim_Move'),dt);
+          } else {clearMermaidDelivery();liveArt.resetActor(mermaidRoot);}
+          if(mermaidDelivery){
+            const p=mermaidRoot.position;
+            oceanUniforms.uMermaidPos.value.set(p.x,getOceanHeightJS(p.x,p.z,elapsed,effectiveWave),p.z);
+            oceanUniforms.uMermaidSpeed.value=0;
+          }
+        }
+
         // Follow the displayed swim path, including on narrow screens. Avoid
         // easing both target and camera, which lost the swimmer around long shores.
         const followsSea=camState.mode==='mermaid' && game.mermaidUnlocked && !onlineIslandViewing && !camState.isPanning &&
           !nightDoorCue?.camera && !rainShelterCue?.camera && !teaCue?.camera && !bellyCue?.camera && !cradleCue?.camera && !hatchCue?.camera && !rescuePair?.camera && !dinnerCue?.camera;
         if(followsSea){
-          camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
+          const goal=mermaidDelivery?.art?.prop;
+          if(goal?.visible){
+            camState.desiredTarget.copy(mermaidRoot.position).lerp(goal.position,.60);
+            camState.desiredTarget.y=Math.max(.35,goal.position.y+.16);
+          }else{
+            camState.desiredTarget.set(mermaidRoot.position.x,Math.max(.15,mermaidRoot.position.y+.3),mermaidRoot.position.z);
+          }
         }
         const damp = Math.min(1, dt * 7.5);
         camState.theta += (camState.desiredTheta - camState.theta) * damp;
@@ -18101,6 +18269,7 @@
 
         if (onlineIslandViewing) {
           const snapshot = onlineVisitedFamily ? onlineVisitedFamily.scene : onlineSession.snapshot;
+          clearMermaidDelivery();
           mermaidRoot.visible = false;
           mermaid2Root.visible = false;
           turtleRest=null;
@@ -18167,12 +18336,6 @@
               liveArt.presentIdle(jlActor,jlIdle,dt);
             }
           }
-          if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
-            liveArt.actor(mermaidRoot,'mermaid',null,1.15,
-              mermaidAI.state === 'diving' ? 'Anim_MRM_Dive_Down' :
-              (carriedLoot.visible ? 'Anim_MRM_Carry_Swim' : 'Anim_MRM_Swim_Move'),dt,
-              {rootPivot:true,keep:[carriedLoot,mermaidGlow,dragonHalo]});
-          } else liveArt.resetActor(mermaidRoot);
           const turtleClip=presentTurtleNest(dt,elapsed,effectiveWave,
             !!petTurtleGroup.getObjectByName('G01Actor:turtle'));
           liveArt.actor(petTurtleGroup,'turtle',null,.41,turtleClip ||

@@ -1738,10 +1738,93 @@
       if(part.visible && part.name.startsWith('G01TidalNet:') && part.morphTargetInfluences)part.morphTargetInfluences[0]=tide;
     }
   }
+  // Geometry/material only, extracted from the original deck-delivery draft.
+  // The body uses the current swimmer's own clip, not the preview character.
+  let mermaidDeliveryChest, loadingDeliveryChest=false;
+  function preloadMermaidDelivery(){
+    if(!enabled || mermaidDeliveryChest || loadingDeliveryChest)return;
+    loadingDeliveryChest=true;
+    load('assets-live/mermaid-delivery-chest-v1.glb').then(g=>{
+      const src=g.scene.getObjectByName('MermaidCarriedChest');
+      if(src)mermaidDeliveryChest=src;
+    }).catch(()=>{}).finally(()=>{loadingDeliveryChest=false;});
+  }
+  function startMermaidDelivery(a){
+    const clip=a?.clips.get('Anim_MRM_Deliver');
+    if(!clip?.tracks.length || !mermaidDeliveryChest)return null;
+    const skin=a.mesh.getObjectByProperty('isSkinnedMesh',true);
+    const bones=skin?.skeleton.bones;
+    const hands=['Forearm_L','Forearm_R'].map(n=>bones?.find(b=>b.name===n));
+    if(hands.some(h=>!h))return null;
+    const prop=mermaidDeliveryChest.clone(true);
+    prop.name='G01DeliveredCargo';
+    prop.scale.setScalar(a.slot.scale.x);
+    prop.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+    const locals=[new T.Vector3(.053,.196,-.051),new T.Vector3(-.057,.196,-.053)];
+    return {a,mesh:a.mesh,clip,prop,hands,locals,action:play(a,clip,false,0)};
+  }
+  function snapshotMermaidPose(a){
+    const nodes=[];
+    a.mesh.traverse(n=>{
+      if(n.isBone || n.name==='MermaidDraftRig')nodes.push({
+        n,p:n.position.clone(),q:n.quaternion.clone(),s:n.scale.clone()});
+    });
+    return nodes;
+  }
+  function blendMermaidPose(pose,weight){
+    for(const {n,p,q,s} of pose){
+      n.position.lerp(p,weight);n.quaternion.slerp(q,weight);n.scale.lerp(s,weight);
+    }
+  }
+  function deliveryPalms(q){
+    q.mesh.updateWorldMatrix(true,true);
+    return q.hands.map((h,i)=>h.localToWorld(q.locals[i].clone()));
+  }
+  function sampleMermaidDelivery(q,time){
+    if(q.a.mesh!==q.mesh)return null;
+    q.action.time=Math.min(q.clip.duration-.001,time);
+    q.a.mixer.update(0);
+    return deliveryPalms(q);
+  }
+  function gripMermaidDelivery(q,center,rot,weight){
+    const s=q.a.slot.scale.x;
+    const aim=(bone,pivot,from,to)=>{
+      const local=bone.parent;
+      const v=local.worldToLocal(from.clone()).sub(local.worldToLocal(pivot.clone())).normalize();
+      const w=local.worldToLocal(to.clone()).sub(local.worldToLocal(pivot.clone())).normalize();
+      bone.quaternion.slerp(new T.Quaternion().setFromUnitVectors(v,w).multiply(bone.quaternion),weight);
+      bone.updateWorldMatrix(true,true);
+    };
+    for(let i=0;i<2;i++){
+      const fore=q.hands[i], upper=fore.parent, shoulder=upper.getWorldPosition(new T.Vector3());
+      let elbow=fore.getWorldPosition(new T.Vector3()), palm=fore.localToWorld(q.locals[i].clone());
+      const target=new T.Vector3((i?-1:1)*.081*s,-.005*s,0).applyQuaternion(rot).add(center);
+      const l1=elbow.distanceTo(shoulder),l2=palm.distanceTo(elbow);
+      if(l1&&l2 && upper.isBone){
+        const v=target.clone().sub(shoulder);
+        const distance=T.MathUtils.clamp(v.length(),Math.abs(l1-l2)+.001,l1+l2-.001);
+        v.normalize();
+        const bend=elbow.clone().sub(shoulder);bend.addScaledVector(v,-bend.dot(v));
+        if(bend.lengthSq()>1e-8){
+          const along=(l1*l1-l2*l2+distance*distance)/(2*distance);
+          const height=Math.sqrt(Math.max(0,l1*l1-along*along));
+          const place=shoulder.clone().addScaledVector(v,along).addScaledVector(bend.normalize(),height);
+          aim(upper,shoulder,elbow,place);
+          elbow=fore.getWorldPosition(new T.Vector3());palm=fore.localToWorld(q.locals[i].clone());
+        }
+      }
+      aim(fore,elbow,palm,target);
+    }
+  }
+  function stopMermaidDelivery(q){
+    if(!q)return;
+    q.prop.parent?.remove(q.prop);q.action.stop();
+    if(q.a.current===q.action)q.a.current=null;
+  }
   function presentIdle(a,clipName,dt){
     if(!a)return;
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startFeeder, sampleFeeder, stopFeeder, preloadTea, startTea, sampleTea, stopTea, startCabinEntry, sampleCabinEntry, finishCabinEntry, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, preloadCabinWake, cabinDoor, startCabinWake, stopCabinWake, cabinWakeInfo, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, fishSoupInfo, canStageChef, preloadRescueJiangling, startFeeder, sampleFeeder, stopFeeder, preloadTea, startTea, sampleTea, stopTea, startCabinEntry, sampleCabinEntry, finishCabinEntry, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmHarvest, startFarmHarvest, sampleFarmHarvest, stopFarmHarvest, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, tickLocalNet, tickLocalBeacon, tickPurifierWater, stopPurifierFx, queueTradeFx, stopTradeFx, tickTradeFx, preloadCarrierGull, createCarrierGull, preloadMermaidDelivery, startMermaidDelivery, snapshotMermaidPose, blendMermaidPose, sampleMermaidDelivery, gripMermaidDelivery, stopMermaidDelivery, presentIdle, enabled};
 })();

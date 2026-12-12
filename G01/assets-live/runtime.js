@@ -1010,6 +1010,45 @@
       if(group.parent)group.parent.remove(group);
     }
   }
+  function preloadFarmWater(){
+    return enabled ? load('assets-live/farm-water-v7.glb') : null;
+  }
+  function startFarmWater(a,source){
+    const clip=a?.clips.get('Anim_JL_Farm_Water');
+    const hand=a?.mesh.getObjectByName('mixamorigRightHand') || a?.mesh.getObjectByName('mixamorig:RightHand');
+    const original=source.scene.getObjectByName('PreviewWaterCanRoot');
+    const motion=source.animations[0];
+    if(!clip || !hand || !original || !motion)return null;
+    if(a.farmRig?.mesh!==a.mesh){
+      const prop=original.clone(true), rose=prop.getObjectByName('PreviewWaterCanRose');
+      if(!rose)return null;
+      hand.add(prop);
+      prop.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+      a.farmRig={mesh:a.mesh,prop,rose,mixer:new T.AnimationMixer(prop)};
+    }
+    const {prop,rose,mixer}=a.farmRig;
+    const propAction=mixer.clipAction(motion).setLoop(T.LoopOnce,1);
+    propAction.reset().play();
+    propAction.clampWhenFinished=true;
+    prop.visible=true;
+    return {a,mesh:a.mesh,prop,rose,mixer,propAction,action:play(a,clip,false,0),duration:clip.duration};
+  }
+  function sampleFarmWater(job,t){
+    if(job.a.mesh!==job.mesh)return false;
+    job.action.time=t; job.a.mixer.update(0);
+    job.propAction.time=Math.min(t,job.propAction.getClip().duration);
+    job.mixer.update(0);
+    return true;
+  }
+  function stopFarmWater(job){
+    if(!job)return;
+    job.prop.visible=false;
+    job.propAction.stop();
+    if(job.a.mesh===job.mesh){
+      job.action.stop();
+      if(job.a.current===job.action)job.a.current=null;
+    }
+  }
   function preloadBabyCradle(){
     if(enabled)return load('assets-live/cradle-v2.glb');
   }
@@ -1136,5 +1175,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, preloadChildRod, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, preloadFarmWater, startFarmWater, sampleFarmWater, stopFarmWater, preloadBabyCradle, startBabyCradle, sampleBabyCradle, finishBabyCradle, presentNestShell, stopNestShell, presentIdle, enabled};
 })();

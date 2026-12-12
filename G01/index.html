@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212j"></script>
+  <script src="assets-live/runtime.js?v=20261212k"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -4900,7 +4900,7 @@
 
       let placingTileType = null;
       let rescueWalk = null;
-      let rescuePair=null;
+      let rescuePair=null,dinnerCue=null;
       const rescueRay=new THREE.Raycaster(), rescueRayOrigin=new THREE.Vector3(),
         rescueRayDown=new THREE.Vector3(0,-1,0);
       const rescueOuter=[[0,.30,-.16],[.4,.2998,-.1596],[.8,.2794,-.1051],[1.2,.2255,-.0237],[1.6,.16,0],[2,.16,0]];
@@ -4931,9 +4931,7 @@
         // the original rescue walk instead of a shot with floating actors.
         return null;
       }
-      function dropRescuePair(){
-        if(rescuePair?.art)liveArt.finishRescuePair(rescuePair.art);
-        const shot=rescuePair?.camera;
+      function restorePairCamera(shot){
         if(shot && camState.mode===shot.mode && camState.desiredTarget.equals(shot.current.target) &&
             camState.desiredTheta===shot.current.theta && camState.desiredPhi===shot.current.phi && camState.desiredRadius===shot.current.radius){
           camState.desiredTarget.copy(shot.previous.target);
@@ -4941,7 +4939,82 @@
           camState.desiredPhi=shot.previous.phi;
           camState.desiredRadius=shot.previous.radius;
         }
+      }
+      function dropRescuePair(){
+        if(rescuePair?.art)liveArt.finishRescuePair(rescuePair.art);
+        restorePairCamera(rescuePair?.camera);
         rescuePair=null;
+      }
+      function dropDinnerPresentation(){
+        if(dinnerCue?.art)liveArt.finishDinnerPair(dinnerCue.art);
+        restorePairCamera(dinnerCue?.camera);
+        dinnerCue=null;
+      }
+      function queueDinnerPresentation(){
+        if(!liveArt.enabled || onlineIslandViewing || rescuePair || rescueWalk || bossState.active)return;
+        dropDinnerPresentation();
+        const q={t:0,expires:Date.now()+12000};
+        dinnerCue=q;
+        liveArt.preloadDinnerCups()?.then(g=>{if(dinnerCue===q)q.source=g;}).catch(()=>{
+          if(dinnerCue===q)dropDinnerPresentation();
+        });
+      }
+      function findDinnerStage(){
+        const occupied=occupiedBuildingCells();
+        const shelter=shelterGroup.position;
+        const candidates=[];
+        for(const [k,t] of Object.entries(game.gridTiles)){
+          if(occupied.has(k) || !['driftwood','soil','blacksoil'].includes(t.type) || !(t.hp>0))continue;
+          const [gx,gz]=k.split(',').map(Number),center=gridToWorld(gx,gz);
+          const distance=Math.hypot(center.x-shelter.x,center.z-shelter.z);
+          if(distance>6 || Math.hypot(center.x,center.z)<1.15)continue;
+          const props=[chestGroup,palmGroup,purifierGroup].filter(g=>g.visible);
+          for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
+            const intersects=props.some(g=>{
+              for(const side of [-1,1]){
+                if(Math.hypot(center.x+side*dx*.642-g.position.x,center.z+side*dz*.642-g.position.z)<.58)return true;
+              }
+              return false;
+            });
+            if(intersects)continue;
+            const deckY=.31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+            candidates.push({x:center.x,z:center.z,y:deckY,dx,dz,yaw:Math.atan2(dx,dz),score:distance});
+          }
+        }
+        candidates.sort((a,b)=>a.score-b.score);
+        return candidates[0];
+      }
+      function presentDinner(mn,jl,dt,chestArt){
+        const q=dinnerCue;
+        if(!q)return false;
+        if(onlineIslandViewing || !game.story.joined || isMananSleeping() || isJianglingResting() || chestArt ||
+           rescueWalk || rescuePair || bossState.active || placingTileType || placingBuildingId || Date.now()>q.expires){
+          dropDinnerPresentation();return false;
+        }
+        if(!q.art){
+          if(!q.source || !mn || !jl)return false;
+          q.stage=findDinnerStage();
+          if(!q.stage){dropDinnerPresentation();return false;}
+          liveArt.clearFishSoup(jianglingRig.root);
+          liveArt.clearWaterService(jianglingRig.root);
+          q.art=liveArt.startDinnerPair(mn,jl,q.source);
+          if(!q.art){dropDinnerPresentation();return false;}
+          liveArt.resetFishing(mananRig.root);
+          setPanelTab('overview');
+          q.camera=frameRescuePair(q.stage);
+          q.expires=Date.now()+30000;
+        }
+        const s=q.stage;
+        if(!liveArt.sampleDinnerPair(q.art,q.t)){dropDinnerPresentation();return false;}
+        mananRig.root.position.set(s.x-s.dx*.642,s.y,s.z-s.dz*.642);
+        jianglingRig.root.position.set(s.x+s.dx*.642,s.y,s.z+s.dz*.642);
+        mananRig.root.rotation.set(0,s.yaw,0);
+        jianglingRig.root.rotation.set(0,s.yaw+Math.PI,0);
+        fishingLine.visible=false;bobberGroup.visible=false;rodGroup.visible=false;
+        showSceneAction(500);
+        q.t+=dt;
+        if(q.t>=3)dropDinnerPresentation();
+        return true;
       }
       function frameRescuePair(s){
         if(camState.isDragging || camState.isPanning)return null;
@@ -6950,6 +7023,7 @@
         }
         if (!isAuto && game.mananStamina < getFishingStaminaCost()) return showToast('💤 马楠体力不足，请稍等恢复', 'danger');
         if (useBait && (game.resources.bait_basic || 0) < 1) return showToast('普通鱼饵不足', 'danger');
+        if(!isAuto)dropDinnerPresentation();
         const rewards = {};
         const chests = {};
         const tiles = {};
@@ -11344,6 +11418,7 @@
         if ((game.resources[item] || 0) < 1) return showToast('需要一份海鲜料理', 'danger');
         game.resources[item] -= 1;
         family.feastDay = game.day;
+        queueDinnerPresentation();
         showToast('🌇 烛光海鲜晚宴准备好了，今晚受孕率 +10%', 'gold');
         saveGame();
         updateHUD();
@@ -15748,6 +15823,7 @@
         liveArt.resetFishing(mananRig.root);
         liveArt.clearChestOpening(chestGroup);
         childWaterEvents.clear();
+        dropDinnerPresentation();
         dropRescuePair();
         rescueWalk=null;
         scoutDive=null;
@@ -16304,7 +16380,7 @@
         if(wakeLocal && (rescueWalk || rescuePair || bossState.active || placingTileType || placingBuildingId || pendingManagedBuilding)){
           liveArt.cancelWakeStretch(mananRig.root);
         }
-        const newTip = (rescuePair?.art || onlineIslandViewing && !fishingOnline) ? false
+        const newTip = (rescuePair?.art || dinnerCue?.art || onlineIslandViewing && !fishingOnline) ? false
           : liveArt.getFish(fishingRoot,mainArt,dt,
             fishingOnline ? Math.max(0,(onlineSnapshot?.hero?.rod_tier || 0)) : game.heroes?.rodTier||0,
             fishingAsleep);
@@ -16691,7 +16767,7 @@
           if(isJianglingResting() || rescueWalk || game.purifier.lv!==2)liveArt.clearWaterService(jianglingRig.root);
           if(isJianglingResting() || rescueWalk || game.buildings.grillLv!==3)liveArt.clearFishSoup(jianglingRig.root);
           const rescuing=presentRescue(mainArt,jlActor,dt);
-          if(!rescuing){
+          if(!rescuing && !presentDinner(mainArt,jlActor,dt,chestArt)){
             const cooking=liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
             if(cooking){liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
             else if(!liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
@@ -16723,6 +16799,7 @@
           childMeshList.forEach(({mesh,child})=>presentChild(mesh,child.stage||0,dt,'local:'+child.id));
         }else {
           scoutArt.visible=false;
+          dropDinnerPresentation();
           dropRescuePair();
           scoutDive=null;
           octoWorkTime=null;

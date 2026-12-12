@@ -41,6 +41,7 @@
     for(const [key,id] of Object.entries(entries))binding[id]={file,key};
   });
   binding.cookPot={file:'tripod-grill-r32',key:'tripod'};
+  binding.dinnerStool={file:'fixtures-r5',key:'bench'};
   function readProp(id) {
     if(data[id])return data[id];
     const ref=binding[id];
@@ -50,6 +51,7 @@
     const buffers=Object.create(null),meta={};
     for(const p of model.parts){
       if(id==='cookPot' && !/^(Cast pot |Pot rolled lip$)/i.test(p.n))continue;
+      if(id==='dinnerStool' && !/^(Workbench foot|Table long mortise rail|Table transverse stretcher|Low central brace|Operation plate plank segment)/.test(p.n))continue;
       if(!source.palette[p.m] || !p.v?.length || !p.f?.length)continue;
       const alpha=source.palette[p.m][1]??1, key=alpha<1?p.m+':'+p.n:p.m;
       const group=buffers[key]??={c:source.palette[p.m],v:[],i:[],double:false,cropMaterial:id==='farm_box' && /^crop/.test(p.cast||'') ? p.m : null};
@@ -897,9 +899,9 @@
     load(bound+(outfits.jiangling[outfit]||BASE.jiangling)+'.glb').catch(()=>{});
     loadProp('sand');
   }
-  function startRescuePair(mn,jl){
-    const lead=mn?.clips.get('Anim_Duo_PullAshore_MN');
-    const guest=jl?.clips.get('Anim_Duo_PullAshore_JL');
+  function startRescuePair(mn,jl,scene='PullAshore'){
+    const lead=mn?.clips.get('Anim_Duo_'+scene+'_MN');
+    const guest=jl?.clips.get('Anim_Duo_'+scene+'_JL');
     if(!lead?.tracks.length || !guest?.tracks.length)return null;
     const mainAction=play(mn,lead,false,0), guestAction=play(jl,guest,false,0);
     return {mn,jl,mainAction,guestAction,mnMesh:mn.mesh,jlMesh:jl.mesh};
@@ -920,10 +922,62 @@
       if(a.current===action)a.current=null;
     }
   }
+  function preloadDinnerCups(){
+    if(enabled)return Promise.all([load('assets-live/dinner-cups-v10.glb'),loadProp('dinnerStool')]).then(([cups,stools])=>stools?cups:null);
+  }
+  function startDinnerPair(mn,jl,source){
+    const clips=source?.animations[0], originals=['MN','JL'].map(role=>source?.scene.getObjectByName('PreviewDinnerCup_'+role));
+    const stool=template('dinnerStool');
+    if(!clips || originals.some(o=>!o?.isMesh) || !stool || !mn || !jl)return null;
+    const pair=startRescuePair(mn,jl,'Dinner');
+    if(!pair)return null;
+    pair.seats=[mn,jl].map((a,i)=>{
+      const seat=stool.clone(true);
+      seat.name='G01FeastSeat';
+      seat.scale.set(.24, i ? .55 : .59, .47);
+      seat.position.z=-.075;
+      a.root.add(seat);
+      return seat;
+    });
+    pair.cups=originals.map((cup,i)=>{
+      const a=[mn,jl][i], group=new T.Group();
+      group.name='G01FeastCupHolder';
+      group.scale.setScalar(a.slot.scale.x);
+      const mesh=cup.clone(true);
+      mesh.name=cup.name;
+      mesh.castShadow=true;
+      group.add(mesh);
+      a.root.add(group);
+      const mixer=new T.AnimationMixer(group);
+      const motion=new T.AnimationClip(clips.name,clips.duration,clips.tracks.filter(t=>hasNode(group,t)));
+      const action=mixer.clipAction(motion).setLoop(T.LoopOnce,1);
+      action.clampWhenFinished=true;
+      action.play();
+      return {group,mixer,action};
+    });
+    return pair;
+  }
+  function sampleDinnerPair(pair,time){
+    if(!sampleRescuePair(pair,time))return false;
+    for(const {mixer,action} of pair.cups){
+      action.time=time;
+      mixer.update(0);
+    }
+    return true;
+  }
+  function finishDinnerPair(pair){
+    if(!pair)return;
+    finishRescuePair(pair);
+    for(const seat of pair.seats)if(seat.parent)seat.parent.remove(seat);
+    for(const {group,mixer} of pair.cups){
+      mixer.stopAllAction();
+      if(group.parent)group.parent.remove(group);
+    }
+  }
   function presentIdle(a,clipName,dt){
     if(!a)return;
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, presentIdle, enabled};
 })();

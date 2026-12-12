@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212y"></script>
+  <script src="assets-live/runtime.js?v=20261212z"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -4759,6 +4759,7 @@
         if (!(game.mermaid.dragonRitual > 0) && game.story.joined && !isJianglingResting() && countPlacedBuilding('auto_feeder') > 0) {
           const feedAmount = game.family.jianglingOutfit === 'coral' ? 26 : 20;
           const pendingFish = (game.pendingOfflineGains || {}).fish || 0;
+          const fishBefore=game.resources.fish;
           while ((game.mermaid.stamina <= 100 - feedAmount || game.mermaid.mood <= getMermaidMoodCap() - feedAmount) && game.resources.fish + (offlineGains ? (offlineGains.fish || 0) + pendingFish : Math.min(0, pendingFish)) >= 1) {
             if (offlineGains) offlineGains.fish = (offlineGains.fish || 0) - 1;
             else game.resources.fish -= 1;
@@ -4768,6 +4769,7 @@
             if (feedAmount > 20) game.mermaid.coralBoost = true;
           }
           evolveMermaid();
+          if(!offlineGains && game.resources.fish<fishBefore)queueFeederCue();
         }
         const level = getPoolLevel();
         const pool = game.specialBuildings.pool;
@@ -5015,6 +5017,106 @@
         showSceneAction(500);
         q.t+=dt;
         if(q.t>=3)dropDinnerPresentation();
+        return true;
+      }
+      let feederCue=null, lastFeederCueAt=0;
+      function dropFeederCue(){
+        if(feederCue?.art)liveArt.stopFeeder(feederCue.art);
+        feederCue=null;
+      }
+      function queueFeederCue(){
+        if(!liveArt.enabled || !game.started || onlineIslandViewing || feederCue ||
+           Date.now()-lastFeederCueAt<12000 || rescuePair || rescueWalk || teaCue || bellyCue || dinnerCue ||
+           cradleCue || farmWaterCue || bossState.active || ensureFamily().pregnant ||
+           placingBuildingId || placingTileType)return;
+        const keys=Object.keys(game.placedBuildings).filter(k=>game.placedBuildings[k]==='auto_feeder');
+        if(keys.length!==1)return;
+        const anchor=keys[0], station=placedBuildingMeshes[anchor];
+        if(!station)return;
+        const q=feederCue={anchor,station,save:game,deadline:Date.now()+7000,t:0};
+        lastFeederCueAt=Date.now();
+      }
+      function feederRoute(q,model,home) {
+        const [gx,gz]=q.anchor.split(',').map(Number), busy=occupiedBuildingCells(null,q.anchor);
+        const target=islandGroup.worldToLocal(model.localToWorld(new THREE.Vector3(0,.482,.237)));
+        const tile=(x,z)=>`${Math.round(x/TILE_STEP+.5)},${Math.round(z/TILE_STEP+.5)}`;
+        const deck=(x,z)=>{
+          const k=tile(x,z), t=game.gridTiles[k];if(!(t?.hp>0)||busy.has(k))return null;
+          return .31-(t.core?0:Math.max(0,1-t.hp/t.maxHp)*.16);
+        };
+        const choices=[];
+        for(const step of [2,6,3,5,1,7,4,0]){
+          const yaw=q.station.rotation.y+step*Math.PI/4, cs=Math.cos(yaw),sn=Math.sin(yaw);
+          const x=target.x+.38*cs-.66*sn,z=target.z-.38*sn-.66*cs;
+          const y=deck(x,z);if(y==null || Math.abs(target.y-y-.44)>.15)continue;
+          const stand=new THREE.Vector3(x,y-.012,z);
+          if(![[-.26,-.20],[.17,.24],[-.18,.07],[.12,-.14]].every(([u,v])=>{
+            const support=deck(x+u*cs+v*sn,z-u*sn+v*cs);
+            return support!=null && Math.abs(support-y)<.05;
+          }))continue;
+          const p=model.worldToLocal(islandGroup.localToWorld(stand.clone()));
+          if(Math.hypot(p.x,p.z)<.59)continue;
+          // Bounding samples from the authored crouch with upper-chest correction.
+          // Keep head/hair outside the glass cylinder; a clear hand target alone
+          // would still allow the back-side pose to push the head into its tank.
+          if([[.09,.39],[.104,.44],[.079,.49],[.08,.47]].some(([u,v])=>{
+            const h=model.worldToLocal(islandGroup.localToWorld(new THREE.Vector3(x+u*cs+v*sn,y+.7,z-u*sn+v*cs)));
+            return Math.hypot(h.x,h.z+.02)<.44;
+          }))continue;
+          for(const [u,v] of [[0,1],[0,-1],[1,0],[-1,0]]){
+            const edge=gridToWorld(gx+u,gz+v), ye=deck(edge.x,edge.z);
+            if(ye==null || Math.abs(y-ye)>.075)continue;
+            const entry=new THREE.Vector3(edge.x,ye,edge.z);
+            const path=planStoveWalk(home,stand,entry,null,q.anchor);
+            if(!path)continue;
+            // Keep the last walk segment clear of the feeder body and bowl.
+            if([.15,.35,.55,.75,.90].some(f=>{
+              const pt=model.worldToLocal(islandGroup.localToWorld(entry.clone().lerp(stand,f)));
+              return Math.abs(pt.x)<.48 && pt.z>-.48 && pt.z<.46;
+            }))continue;
+            path.forEach(pt=>{if(pt.x===entry.x&&pt.z===entry.z)pt.y=ye;});
+            const cost=path.reduce((z,p,k)=>z+p.distanceTo(path[k-1]||home),0);
+            choices.push({path,stand,yaw,cost});
+          }
+        }
+        return choices.sort((a,b)=>a.cost-b.cost)[0];
+      }
+      function presentFeederCue(a,dt,chestArt) {
+        const q=feederCue;if(!q)return false;
+        if(q.save!==game || q.station!==placedBuildingMeshes[q.anchor] ||
+           game.placedBuildings[q.anchor]!=='auto_feeder' || isJianglingResting() || ensureFamily().pregnant ||
+           chestArt || teaCue || farmWaterCue || dinnerCue || bellyCue || cradleCue || rescuePair || rescueWalk ||
+           bossState.active || placingBuildingId || placingTileType || Date.now()>q.deadline){
+          dropFeederCue();return false;
+        }
+        const model=q.station.children.find(n=>n.userData.g01Model==='auto_feeder');
+        if(!a || !model)return false;
+        const root=a.root;
+        if(!q.route){
+          q.home=root.position.clone();q.route=feederRoute(q,model,q.home);
+          if(!q.route){dropFeederCue();return false;}
+          q.deadline=Date.now()+27000;q.pos=q.home.clone();q.path=q.route.path;q.step=0;
+          liveArt.clearWaterService(root);
+        }
+        const next=q.path[q.step];
+        if(next){
+          const d=next.clone().sub(q.pos), len=d.length();
+          if(len>.001)root.rotation.set(0,Math.atan2(d.x,d.z),0);
+          if(len<=1.72*dt){q.pos.copy(next);q.step++;}
+          else q.pos.addScaledVector(d,1.72*dt/len);
+          root.position.copy(q.pos);liveArt.presentIdle(a,'Anim_CMN_Move_Walk',dt);return true;
+        }
+        if(q.returning){dropFeederCue();return false;}
+        root.position.copy(q.route.stand);root.rotation.set(0,q.route.yaw,0);
+        if(!q.art)q.art=liveArt.startFeeder(a,model);
+        if(!q.art || !liveArt.sampleFeeder(q.art,q.t)){dropFeederCue();return false;}
+        q.t+=dt;
+        if(matchMedia('(max-width:760px)').matches &&
+           document.getElementById('studio-panel').classList.contains('collapsed'))showSceneAction(300);
+        if(q.t>=q.art.clip.duration){
+          liveArt.stopFeeder(q.art);q.art=null;
+          q.path=q.path.slice(0,-1).reverse().concat(q.home);q.step=0;q.returning=true;
+        }
         return true;
       }
       let teaCue=null;
@@ -17146,7 +17248,7 @@
           fishingFocusShown = false;
         }
         if(ART_DEBUG){
-          Object.assign(window.g01ArtDiagnostics,{tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
+          Object.assign(window.g01ArtDiagnostics,{feeder:feederCue?.art?{t:feederCue.t,art:feederCue.art}:null,tea:teaCue?.art?{t:teaCue.t,prop:teaCue.art.prop,mesh:teaCue.art.mesh}:null,cabinWake:liveArt.cabinWakeInfo(mananRig.root),chefCook:liveArt.fishSoupInfo(mananRig.root),belly:bellyCue?.art?{time:bellyCue.t,stage:bellyCue.stage,propFree:!rodGroup.visible&&!fishingLine.visible,partner:bellyCue.art.guestAction?.getClip().name}:null,main:mainArt?.mesh,online:fishingOnline,chest:chestArt?.instance,chestTime:chestArt?.action?.time,fishTip:rodTipWorld.clone(),
             line:fishingLine,oldRod:rodGroup,purifier:purifierGroup,island:islandGroup,
             placements:ghostSlotMeshes,
             children:onlineIslandViewing ? onlineChildrenGroup : children3DGroup,
@@ -17527,12 +17629,12 @@
           if(rescuePair || dinnerCue || cradleCue)dropBellyCue();
           if(rescuePair || dinnerCue || cradleCue)dropFarmWater();
           const rescuing=presentRescue(mainArt,jlActor,dt);
-          if(rescuing || bellyCue || dinnerCue || cradleCue)dropTeaCue();
+          if(rescuing || bellyCue || dinnerCue || cradleCue){dropTeaCue();dropFeederCue();}
           if(!rescuing && !presentBellyCue(mainArt,jlActor,dt,chestArt) && !presentDinner(mainArt,jlActor,dt,chestArt) && !presentCradle(jlActor,dt,chestArt)){
             const tea=presentTeaCue(jlActor,dt,chestArt);
             const cooking=!tea && liveArt.presentFishSoup(jianglingRig.root,jlActor,dt,planStoveWalk);
-            if(cooking){dropFarmWater();liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
-            else if(!tea && !presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
+            if(cooking){dropFeederCue();dropFarmWater();liveArt.clearWaterService(jianglingRig.root);showSceneAction(280);}
+            else if(!tea && !presentFeederCue(jlActor,dt,chestArt) && !presentFarmWater(jlActor,dt) && !liveArt.presentWaterService(jianglingRig.root,jlActor,dt))liveArt.presentIdle(jlActor,jlIdle,dt);
           }
           if (game.mermaid.form === 'sea' && game.mermaid.stage === 0) {
             liveArt.actor(mermaidRoot,'mermaid',null,1.15,
@@ -17565,6 +17667,7 @@
           scoutArt.visible=false;
           dropBellyCue();
           dropTeaCue();
+          dropFeederCue();
           dropFarmWater();
           dropDinnerPresentation();
           dropCradlePresentation();

@@ -684,6 +684,23 @@
     if(tracks.length<7){toArm.remove(prop);return null;}
     return {prop,motion:new T.AnimationClip('Anim_KID3_Water',clip.duration,tracks)};
   }
+  function preloadChildBook(){
+    if(!enabled)return null;
+    return load(P+'Kid2-new-play-book-draft-v5.glb');
+  }
+  function bindChildBook(a,source){
+    const clip=source.animations.find(c=>c.name==='Anim_KID2_Play');
+    const original=source.scene.getObjectByName('PictureBook');
+    if(!clip || !original || !a.mesh.getObjectByName('KID2_Rig'))return null;
+    const prop=original.clone(true);
+    a.mesh.add(prop);
+    prop.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+    // Exact match to the live toddler's bind rig. Retain authored book
+    // open/close and torso positions without substituting the preview skin.
+    const tracks=clip.tracks.filter(t=>hasNode(a.mesh,t) && !/^KID2_Rig\./.test(t.name));
+    if(tracks.length<7){a.mesh.remove(prop);return null;}
+    return {prop,motion:new T.AnimationClip('Anim_KID2_ReadPictureBook',clip.duration,tracks)};
+  }
   function presentChildAction(a,event,idle,dt){
     if(!a)return;
     if(event && !event.done && (event.started || Date.now()<event.expires)){
@@ -691,18 +708,19 @@
         clearChildWater(a);
         const job=a.childWater={event,action:null,prop:null,motion:null};
         const pose=a.mesh;
-        preloadChildWater()?.then(source=>{
+        const book=event.kind==='book', slot=book?'childBookRig':'childWaterRig';
+        (book?preloadChildBook():preloadChildWater())?.then(source=>{
           if(a.mesh!==pose || a.childWater!==job || event.done || (!event.started && Date.now()>=event.expires) || !a.root.parent)return;
-          const cached=a.childWaterRig;
+          const cached=a[slot];
           // Restore bind pose only for the first binding. Reuse the same
           // actions/track bindings rather than removing them in a mixer tick.
           if(!cached || cached.mesh!==pose){
             a.mixer.stopAllAction(); a.current=null;
-            const built=bindChildWater(a,source);
+            const built=book?bindChildBook(a,source):bindChildWater(a,source);
             if(!built){event.done=true;return;}
-            a.childWaterRig={...built,mesh:pose};
+            a[slot]={...built,mesh:pose};
           }
-          Object.assign(job,a.childWaterRig);
+          Object.assign(job,a[slot]);
           job.prop.visible=true;
           job.action=play(a,job.motion,false,0);
           job.action.time=Math.min(event.time||0,job.motion.duration-.05);
@@ -979,5 +997,5 @@
     play(a,a.clips.get(clipName)||a.clips.get('Anim_CMN_Idle_Normal')||a.clips.values().next().value,true);
     a.mixer.update(dt);
   }
-  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, presentIdle, enabled};
+  window.G01Live = {prop, setFarmCrop, tickFarmCrops, actor, resetActor, queueFish, queueHumanAction, queueWakeStretch, getWakeStretchTime, cancelWakeStretch, resetFishing, getFish, hideFishing, queueChestOpening, tickChestOpening, clearChestOpening, preloadChildWater, preloadChildBook, presentChildAction, queueWaterService, clearWaterService, presentWaterService, queueFishSoup, clearFishSoup, presentFishSoup, preloadRescueJiangling, startRescuePair, sampleRescuePair, finishRescuePair, preloadDinnerCups, startDinnerPair, sampleDinnerPair, finishDinnerPair, presentIdle, enabled};
 })();

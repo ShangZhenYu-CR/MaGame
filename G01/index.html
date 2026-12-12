@@ -7,7 +7,7 @@
   <script src="review/vendor/three.min.js"></script>
   <script src="review/vendor/GLTFLoader.js"></script>
   <script src="review/driftwood-tile-r36-data.js?v=20261212a"></script>
-  <script src="assets-live/runtime.js?v=20261212k"></script>
+  <script src="assets-live/runtime.js?v=20261212l"></script>
   <style>
     :root {
       --bg-glass: rgba(12, 22, 36, 0.70);
@@ -5765,10 +5765,11 @@
       }
 
       const childWaterEvents = new Map();
-      function queueChildWater(key) {
+      function queueChildWater(key,kind='water') {
         if(!liveArt.enabled)return;
-        childWaterEvents.set(key,{expires:Date.now()+12000,dropAt:Date.now()+30000,time:0,done:false});
-        liveArt.preloadChildWater()?.catch(()=>{});
+        childWaterEvents.set(key,{kind,expires:Date.now()+12000,dropAt:Date.now()+30000,time:0,done:false});
+        (kind==='book'?liveArt.preloadChildBook():liveArt.preloadChildWater())?.catch(()=>{});
+        if(kind==='book')setPanelTab('overview');
         if(matchMedia('(max-width: 760px)').matches){
           setPanelTab('overview');
           showSceneAction(4600);
@@ -5778,7 +5779,9 @@
         const k=Math.min(2,stage);
         const clip=['Anim_KID1_Sleep','Anim_KID2_Waddle','Anim_KID3_Walk'][k];
         const e = key ? childWaterEvents.get(key) : null;
-        if(e && (e.done || (!e.started && Date.now()>=e.expires)))childWaterEvents.delete(key);
+        if(e && (e.done || e.kind==='book' && stage!==1 || (!e.started && Date.now()>=e.expires))){
+          e.done=true;childWaterEvents.delete(key);
+        }
         const a=liveArt.actor(mesh,'kid'+(k+1),null,[.53,.72,1.10,1.26][stage]/mesh.scale.x,clip,dt,{external:true});
         liveArt.presentChildAction(a,e,clip,dt);
       }
@@ -10583,6 +10586,7 @@
                   ch.focus = target;
                   if (advanceChildGrowth(ch, 30)) rebuildChildren3D();
                   if(item==='watering_can')queueChildWater('local:'+ch.id);
+                  else if(item==='learning_book' && ch.stage===1)queueChildWater('local:'+ch.id,'book');
                   showToast(`📚 ${ch.name}使用${ITEM_META[item].name}，培养倾向与成长已更新`);
                   saveGame(); updateHUD();
                 });
@@ -13014,7 +13018,7 @@
         document.getElementById('btn-online-goldbox').disabled = true;
         document.getElementById('btn-online-mutation').disabled = true;
         document.getElementById('btn-online-darkbox').disabled = true;
-        let wateredChild = null, farmChange = null;
+        let wateredChild = null, readChild=null, farmChange = null;
         const oldCrop = pending.path === '/api/game/set-farm-crop'
           ? session.snapshot?.buildings?.find(b=>b.building_id===pending.body.buildingId)?.crop || 'wheat'
           : null;
@@ -13115,6 +13119,7 @@
             showToast(`🌐 ${messages[result.event.type]}`, 'gold');
           } else if (result.event && result.event.type === 'useLearningItem') {
             if (result.event.item === 'watering_can') wateredChild = result.event.childId;
+            else if(result.event.item==='learning_book')readChild=result.event.childId;
             showToast(`📚 联机培养完成，成长 +${result.event.minutes} 分钟`, 'gold');
           } else if (result.event && result.event.type === 'careChild') {
             showToast(`💕 照料完成，成长 +${result.event.minutes} 分钟`, 'gold');
@@ -13207,6 +13212,12 @@
             if(!onlineIslandViewing)showOnlinePlacement();
             setPanelTab('overview');
             queueChildWater('online:'+session.playerId+':'+wateredChild);
+          }
+          if(readChild!=null && session===onlineSession && session.snapshot?.children?.some(c=>c.child_id===readChild && c.stage===1)
+              && !onlineVisitedFamily && !placingTileType && !placingBuildingId && !onlinePlacement){
+            if(!onlineIslandViewing)showOnlinePlacement();
+            setPanelTab('overview');
+            queueChildWater('online:'+session.playerId+':'+readChild,'book');
           }
         }
       }

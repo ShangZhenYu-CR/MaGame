@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>动作对照 · 水世界</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;color:#fff9e6;font:15px system-ui;background:#185565;overflow:auto;touch-action:none}
+canvas{display:block}
+section,nav,aside,#msg,#boss{position:fixed;z-index:2}
+section,aside,#msg,#boss{background:#092e38e8;border:1px solid #fff4;border-radius:17px;padding:14px 18px;box-shadow:0 5px 20px #16354222}
+section{top:3vh;left:2vw;pointer-events:none}
+strong{font-size:20px;letter-spacing:1px}
+small{color:#9ee9dd;display:block;margin-top:6px}
+meter{width:100%;height:16px;display:block;margin:5px 0}
+nav{right:2vw;top:3vh;display:flex;gap:8px}
+button,a{font:inherit;font-weight:700;color:#143949;border:1px solid #fff9;background:#fff6e0;padding:11px 17px;border-radius:40px;cursor:pointer;text-decoration:none;box-shadow:0 4px 12px #092e3822}
+button:active{transform:scale(.95)}
+#msg,#boss{left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;white-space:nowrap}
+#msg{bottom:17%;color:#ffe6a6}
+#boss{top:5%;width:240px}
+aside{left:2vw;bottom:4%;font-size:13px}
+footer{position:fixed;bottom:4%;right:3vw;display:flex;align-items:end;gap:10px}
+#attack{background:linear-gradient(#ffe298,#ffb055);width:92px;height:92px;border:3px solid #fff4cd;font-size:19px}
+#skill{background:#91f4de}
+#stick{display:none;position:fixed;width:118px;height:118px;border:2px solid #fff8;background:#113e4b66;border-radius:50%;left:5vw;bottom:5%;touch-action:none}
+#dot{display:block;background:#fffadd;border-radius:50%;width:46px;height:46px;margin:34px}
+@media(pointer:coarse),(max-width:800px){#stick{display:block}aside{display:none}section,button,a,#msg,#boss{font-size:12px;padding:8px}strong{font-size:15px}#boss{top:22%;width:145px}#attack{width:69px;height:69px;font-size:15px}#msg{bottom:27%}nav{flex-direction:column}}
+</style>
+<style>
+body{background:#0c232d;color:#fbf7e7;padding:16px;overflow:auto}
+header,main,menu{max-width:1350px;margin:0 auto}
+header,menu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0}
+button,a{font-size:14px;padding:9px 15px}
+button.active{background:#8aebce}
+main{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+main div{padding:9px;background:#18404c}
+canvas{width:100%;grid-column:1/4;height:auto}
+input{flex:1;accent-color:#8aebce}
+</style>
+<header><a href="forms.html">武器招式 ↗</a><strong>水世界 · 动作对照</strong><button id="person">切换蒋玲</button>
+<button data-kind="run" class="active">跑步</button><button data-kind="slash">攻击</button><button data-kind="returnCut">回击</button><button data-kind="roll">翻滚</button><button data-kind="tide">潮汐</button></header>
+<main><div>上一版</div><div id="mix">Mixamo</div><div id="q">Quaternius</div></main>
+<menu><button id="toggle">暂停</button><button id="slow">半速</button><button id="side">侧面</button><button id="front">正面</button><button id="back">背面</button><input id="seek" type="range" min="0" max="1000" value="0"></menu>
+<menu><small id="note"></small></menu>
+<menu><a href="./?motion=old">试玩旧版</a><a href="./?motion=mix">试玩 Mixamo</a><a href="./?motion=q">试玩 Quaternius</a></menu>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="materials/finish.js"></script>
+<script src="materials/cel.js"></script>
+<script src="materials/portrait.js"></script>
+<script src="materials/edges.js"></script>
+<script src="layers.js?v=oak10"></script>
+<script src="surfaces.js?v=oak6"></script>
+<script src="nature.js?v=layer2"></script>
+<script src="components.js?v=oak8"></script>
+<script src="terrain.js?v=layer2"></script>
+<script src="game.js?v=layer2"></script>
+<script src="elbow.js?v=full1"></script>
+<script src="arms.js?v=weight4"></script>
+<script src="styles.js?v=link02"></script>
+<script src="gear.js"></script>
+<script src="fighters.js?v=link02"></script>
+<script src="combat.js?v=weight4"></script>
+<script src="preview.js?v=library"></script></html>

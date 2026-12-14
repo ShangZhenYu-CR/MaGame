@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>椰林群岛 · 场景资产库</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b222a;color:#f6f4e9;font:15px system-ui;margin:0 auto;padding:4vw;max-width:1420px}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:28px;margin:6px 0}
+small,a{color:#8cdbcc;letter-spacing:1px;text-decoration:none}
+button,input{border:0;border-radius:8px;padding:10px 14px;font:inherit}
+input{background:#193b45;color:white;width:115px}
+button{background:#9eecd4;color:#113936;cursor:pointer;font-weight:bold}
+input[type=checkbox]{width:auto;accent-color:#9eecd4}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px;margin:26px 0}
+article{background:#143641;border:1px solid #30535b;border-radius:16px;overflow:hidden}
+canvas{width:100%;display:block;cursor:grab;touch-action:pan-y;background:radial-gradient(ellipse at 48% 70%,#508383,#1c424f)}
+canvas:active{cursor:grabbing}
+footer{padding:14px 18px}
+span{font-size:13px;color:#b8d3d5}
+</style>
+<header><div><small>水世界　/　椰林群岛</small><h1>场景资产库</h1><span>左右拖动查看角度 · 修改种子可重现自然景物</span></div>
+<section><label>种子　<input id="seed" type="number" min="1" max="999999" value="121"></label><button id="next">换一批植被和岩石</button></section></header>
+<section style="justify-content:flex-start;margin-top:20px"><label><input type="checkbox" checked id="tiles">平铺纹理</label><label><input type="checkbox" checked id="wear">手绘高光边</label></section>
+<main></main>
+<script src="vendor/three.min.js"></script>
+<script src="materials/edges.js"></script>
+<script src="layers.js?v=oak10"></script>
+<script src="surfaces.js?v=oak6"></script>
+<script src="nature.js?v=grove4"></script>
+<script src="biomes.js?v=grove2"></script>
+<script src="groves.js?v=canopy"></script>
+<script src="coastline.js"></script>
+<script src="mineral.js"></script>
+<script src="shorelife.js"></script>
+<script src="monuments.js?v=sun"></script>
+<script src="routes.js"></script>
+<script src="landmarks.js?v=crown"></script>
+<script src="components.js?v=oak8"></script>
+<script src="assets.js?v=grove6"></script>
+</html>

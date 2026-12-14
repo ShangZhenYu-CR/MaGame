@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>招式库 · 水世界</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:20px;max-width:1440px;background:#091d28;color:#fef1d6;font:15px system-ui}
+header,menu,article{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0}
+strong{font-size:22px;margin-right:auto}
+select,button,a{font:inherit;color:#c8e6e7;background:#193945;border:1px solid #34515d;border-radius:12px;text-decoration:none;padding:8px 13px;cursor:pointer}
+.active,button:hover{color:#073834;background:#93ebd5}
+main{display:grid;position:relative;gap:10px}
+article{padding:10px;position:relative;align-content:start;border:1px solid #527781;border-radius:16px;pointer-events:none}
+article button{pointer-events:auto;font-size:13px;padding:5px 9px}
+article b{margin-right:auto}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:16px}
+input{flex:1;accent-color:#8aebce}
+small{color:#aacdd2}
+#chainEditor{background:#102e39;border:1px solid #224551;border-radius:14px;padding:10px 14px}
+#chainEditor small{flex:1 1 230px}
+#chainSlots{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+#chainSlots[hidden]{display:none}
+#chainEditor select{padding:6px 10px}
+#chainPreview{color:#f6d7a5;border-color:#7c684b}
+#chainPreview[aria-pressed=true]{background:#f4d59e;color:#152b33}
+#chainPreview:hover{color:#17313a}
+#chainTrack{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 auto 12px}
+#chainTrack:empty{display:none}
+#chainTrack button{font-size:13px;min-width:68px;padding:6px 12px}
+#chainTrack button[aria-current=true]{background:#a0edd7;color:#102f39}
+#chainTrack output{min-height:21px;margin-left:auto;color:#ffe0b3;font-variant-numeric:tabular-nums}
+@media(max-height:820px) and (min-width:700px){
+  body{padding-block:12px}
+  menu{margin-block:10px}
+  #chainTrack{margin-bottom:8px}
+}
+@media(max-width:640px){
+  body{padding:12px}
+  menu,header{gap:6px}
+  select,button,a{font-size:13px;padding:7px 10px}
+  #chainEditor{padding:10px}
+  #chainTrack button{min-width:0}
+  #chainTrack output{width:100%}
+  #seek{min-width:100%}
+}
+</style>
+<header><strong>水世界 · 招式库</strong><label id="lookLabel" for="look">马楠 · 登岛装束</label>
+<select id="look" aria-label="登岛装束" disabled></select>
+<button id="wear" disabled>穿戴</button>
+<button id="person">切换蒋玲</button><a href="combat.html">三版对照</a><a href="./">登岛试玩 ↗</a></header>
+<menu id="tabs"></menu>
+<menu id="chainEditor">
+  <strong style="font-size:15px;margin-right:4px">长按连招</strong>
+  <select id="chainMode" aria-label="连招模式">
+    <option value="auto">自动轮转</option>
+    <option value="repeat">单招循环</option>
+    <option value="custom">自编顺序</option>
+  </select>
+  <span id="chainSlots" hidden></span>
+  <button id="chainPreview" aria-pressed="false">连招预览</button>
+  <button id="chainApply">保存并装备</button>
+  <small id="chainHint" aria-live="polite"></small>
+</menu>
+<menu><button id="toggle">暂停</button><button id="slow">半速</button><button id="side">侧面</button><button id="front">正面</button><button id="back">背面</button><input id="seek" type="range" min="0" max="1000" value="0"></menu>
+<menu><small id="note">正在载入两位角色…</small></menu>
+<div id="chainTrack"></div>
+<main></main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="materials/finish.js"></script>
+<script src="materials/cel.js"></script>
+<script src="materials/portrait.js"></script>
+<script src="materials/edges.js"></script>
+<script src="layers.js?v=oak10"></script>
+<script src="surfaces.js?v=oak6"></script>
+<script src="nature.js?v=layer2"></script>
+<script src="components.js?v=oak8"></script>
+<script src="terrain.js?v=layer2"></script>
+<script src="game.js?v=layer2"></script>
+<script src="elbow.js?v=full1"></script>
+<script src="arms.js?v=weight4"></script>
+<script src="styles.js?v=link02"></script>
+<script src="weapons.js?v=weight4"></script>
+<script src="gear.js?v=flow12"></script>
+<script src="fighters.js?v=link02"></script>
+<script src="combat.js?v=weight4"></script>
+<script src="forms.js?v=link02"></script></html>

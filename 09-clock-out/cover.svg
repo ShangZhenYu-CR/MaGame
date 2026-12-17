@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="09 · 马楠守工位 · 准点下班">
+  <defs>
+    <pattern id="carpet" width="80" height="80" patternUnits="userSpaceOnUse">
+      <rect width="80" height="80" fill="#dfe8e2"/>
+      <rect width="40" height="40" fill="#d4e0d8"/>
+      <rect x="40" y="40" width="40" height="40" fill="#d4e0d8"/>
+      <path d="M0 40H80M40 0V80" stroke="#c3d3c8" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- 背景：浅暖灰绿办公室地毯 -->
+  <rect width="1200" height="630" fill="#ebe7dc"/>
+  <rect x="34" y="34" width="1132" height="562" rx="26" fill="url(#carpet)" stroke="#243a35" stroke-width="4"/>
+
+  <!-- 左2/3：俯视办公室迷宫棋盘 -->
+  <g id="maze-board">
+    <!-- S形迷宫路线底带 -->
+    <path d="M90 300 H270 V470 H470 V250 H660 V410 H875" fill="none" stroke="#9eb5c4" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity="0.58"/>
+    <!-- 路线虚线 -->
+    <path d="M90 300 H270 V470 H470 V250 H660 V410 H875" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="16 14" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 方向箭头 -->
+    <polygon points="185,290 205,300 185,310" fill="#243a35"/>
+    <polygon points="365,460 385,470 365,480" fill="#243a35"/>
+    <polygon points="560,240 580,250 560,260" fill="#243a35"/>
+    <polygon points="765,400 785,410 765,420" fill="#243a35"/>
+
+    <!-- 左侧事务入口门 -->
+    <rect x="34" y="255" width="38" height="90" rx="6" fill="#7d4f2d" stroke="#243a35" stroke-width="3.5"/>
+    <rect x="42" y="264" width="22" height="72" rx="4" fill="#a26c43"/>
+    <circle cx="60" cy="300" r="4.5" fill="#ffd166" stroke="#243a35" stroke-width="2"/>
+
+    <!-- 家具迷宫：蓝灰隔板 / 米黄文件柜 / 牛皮纸快递箱 -->
+    <!-- 隔板组1 -->
+    <g transform="translate(310, 210)">
+      <rect x="0" y="0" width="94" height="72" rx="10" fill="#7fa4bf" stroke="#243a35" stroke-width="3.5"/>
+      <rect x="10" y="10" width="74" height="42" rx="6" fill="#a8c7de"/>
+      <rect x="0" y="58" width="94" height="14" rx="4" fill="#5e829e"/>
+    </g>
+    <g transform="translate(310, 294)">
+      <rect x="0" y="0" width="94" height="72" rx="10" fill="#7fa4bf" stroke="#243a35" stroke-width="3.5"/>
+      <rect x="10" y="10" width="74" height="42" rx="6" fill="#a8c7de"/>
+      <rect x="0" y="58" width="94" height="14" rx="4" fill="#5e829e"/>
+    </g>
+    <!-- 文件柜（米黄） -->
+    <g transform="translate(518, 305)">
+      <rect x="0" y="0" width="84" height="96" rx="10" fill="#e8dcc0" stroke="#243a35" stroke-width="3.5"/>
+      <rect x="10" y="12" width="64" height="22" rx="4" fill="#d5c5a1" stroke="#243a35" stroke-width="2"/>
+      <rect x="30" y="20" width="24" height="6" rx="2" fill="#243a35"/>
+      <rect x="10" y="40" width="64" height="22" rx="4" fill="#d5c5a1" stroke="#243a35" stroke-width="2"/>
+      <rect x="30" y="48" width="24" height="6" rx="2" fill="#243a35"/>
+      <rect x="10" y="68" width="64" height="20" rx="4" fill="#d5c5a1" stroke="#243a35" stroke-width="2"/>
+      <rect x="30" y="75" width="24" height="5" rx="2" fill="#243a35"/>
+    </g>
+    <!-- 快递箱（牛皮纸色） -->
+    <g transform="translate(520, 412)">
+      <rect x="0" y="0" width="80" height="72" rx="8" fill="#d8a363" stroke="#243a35" stroke-width="3.5"/>
+      <line x1="0" y1="24" x2="80" y2="24" stroke="#8a5a24" stroke-width="3.5"/>
+      <line x1="40" y1="0" x2="40" y2="24" stroke="#8a5a24" stroke-width="3.5"/>
+      <rect x="16" y="38" width="26" height="18" rx="3" fill="#f7eedb"/>
+    </g>
+    <!-- 隔板组2 -->
+    <g transform="translate(130, 365)">
+      <rect x="0" y="0" width="82" height="70" rx="10" fill="#7fa4bf" stroke="#243a35" stroke-width="3.5"/>
+      <rect x="9" y="9" width="64" height="42" rx="6" fill="#a8c7de"/>
+    </g>
+  </g>
+
+  <!-- 两座守拐角的塔（纯矢量） -->
+  <g id="towers">
+    <!-- 咖啡机塔 -->
+    <g transform="translate(172, 404)">
+      <rect x="-42" y="-42" width="84" height="84" rx="18" fill="#f5e3d0" stroke="#8a4b2a" stroke-width="4"/>
+      <!-- 炮口朝向路线 -->
+      <rect x="20" y="16" width="32" height="14" rx="6" transform="rotate(35 20 22)" fill="#8a4b2a" stroke="#243a35" stroke-width="3"/>
+      <!-- 咖啡机机身 -->
+      <rect x="-24" y="-26" width="48" height="46" rx="8" fill="#7a4224" stroke="#243a35" stroke-width="3"/>
+      <rect x="-16" y="-18" width="32" height="14" rx="4" fill="#d8a363"/>
+      <rect x="-12" y="2" width="24" height="16" rx="3" fill="#ffffff" stroke="#243a35" stroke-width="2.5"/>
+      <path d="M12 6 H18 V14 H12" fill="none" stroke="#243a35" stroke-width="2.5"/>
+      <circle cx="-12" cy="-11" r="3" fill="#c93a3a"/>
+      <circle cx="0" cy="-11" r="3" fill="#37c978"/>
+    </g>
+    <!-- 打印机重炮 -->
+    <g transform="translate(650, 152)">
+      <rect x="-44" y="-44" width="88" height="88" rx="18" fill="#e6e6f6" stroke="#5b5f97" stroke-width="4"/>
+      <rect x="-8" y="22" width="16" height="32" rx="6" fill="#5b5f97" stroke="#243a35" stroke-width="3"/>
+      <rect x="-28" y="-14" width="56" height="34" rx="7" fill="#6f73ad" stroke="#243a35" stroke-width="3"/>
+      <rect x="-18" y="-28" width="36" height="18" rx="3" fill="#ffffff" stroke="#243a35" stroke-width="2.5"/>
+      <rect x="-18" y="10" width="36" height="12" rx="2" fill="#f7f9fc" stroke="#243a35" stroke-width="2"/>
+      <circle cx="18" cy="-4" r="3.5" fill="#37c978"/>
+    </g>
+  </g>
+
+  <!-- 路线上的 4 只带眼睛信封怪（白、粉、金+星形徽章、紫） -->
+  <g id="enemies">
+    <!-- 白色普通邮件 -->
+    <g transform="translate(150, 300)">
+      <rect x="-32" y="-22" width="64" height="44" rx="7" fill="#ffffff" stroke="#243a35" stroke-width="3.5"/>
+      <polyline points="-32,-22 0,4 32,-22" fill="none" stroke="#7d98b3" stroke-width="3"/>
+      <circle cx="-10" cy="8" r="4" fill="#243a35"/>
+      <circle cx="10" cy="8" r="4" fill="#243a35"/>
+      <circle cx="24" cy="-18" r="11" fill="#d93b3b" stroke="#243a35" stroke-width="2.5"/>
+      <text x="24" y="-14" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="sans-serif">99</text>
+    </g>
+
+    <!-- 粉色钓鱼邮件 -->
+    <g transform="translate(275, 445)">
+      <rect x="-34" y="-24" width="68" height="48" rx="7" fill="#f8c2c4" stroke="#b92c34" stroke-width="3.5"/>
+      <polyline points="-34,-24 0,4 34,-24" fill="none" stroke="#b92c34" stroke-width="3"/>
+      <circle cx="-11" cy="9" r="4.2" fill="#243a35"/>
+      <circle cx="11" cy="9" r="4.2" fill="#243a35"/>
+      <path d="M-18,0 L-5,4 M18,0 L5,4" stroke="#243a35" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="26" cy="-18" r="11" fill="#c93a3a" stroke="#243a35" stroke-width="2.5"/>
+      <text x="26" y="-13" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="sans-serif">!</text>
+    </g>
+
+    <!-- 金色重要邮件（三重编码：金色+粗描边+溢出星形徽章） -->
+    <g transform="translate(470, 265)">
+      <circle cx="0" cy="0" r="46" fill="none" stroke="#f0a500" stroke-width="3.5" stroke-dasharray="9 6"/>
+      <rect x="-35" y="-24" width="70" height="48" rx="8" fill="#ffd166" stroke="#8a5a00" stroke-width="4"/>
+      <polyline points="-35,-24 0,5 35,-24" fill="none" stroke="#8a5a00" stroke-width="3.5"/>
+      <circle cx="-11" cy="10" r="4.2" fill="#243a35"/>
+      <circle cx="11" cy="10" r="4.2" fill="#243a35"/>
+      <!-- 溢出星形徽章（色弱友好） -->
+      <polygon points="30,-42 36,-29 50,-27 40,-18 42,-4 30,-11 18,-4 20,-18 10,-27 24,-29" fill="#ffb400" stroke="#7a4c00" stroke-width="3"/>
+    </g>
+
+    <!-- 紫色邮件 -->
+    <g transform="translate(665, 398)">
+      <rect x="-32" y="-22" width="64" height="44" rx="7" fill="#dfd1f6" stroke="#5d4385" stroke-width="3.5"/>
+      <polyline points="-32,-22 0,4 32,-22" fill="none" stroke="#5d4385" stroke-width="3"/>
+      <circle cx="-10" cy="9" r="4" fill="#243a35"/>
+      <circle cx="10" cy="9" r="4" fill="#243a35"/>
+    </g>
+  </g>
+
+  <!-- 右1/3：马楠工位特写 + 气泡 + 猫窝拿铁 -->
+  <g id="manan-desk" transform="translate(970, 385)">
+    <!-- 办公椅与马楠 -->
+    <rect x="-34" y="-12" width="68" height="72" rx="20" fill="#3b4d63" stroke="#243a35" stroke-width="3.5"/>
+    <rect x="-36" y="-44" width="72" height="58" rx="24" fill="#1fae93" stroke="#243a35" stroke-width="3.5"/>
+    <circle cx="0" cy="-74" r="34" fill="#ffd8b5" stroke="#243a35" stroke-width="3.5"/>
+    <path d="M-34,-78 A34,34 0 0 1 34,-78 Z" fill="#2e2a28" stroke="#243a35" stroke-width="3"/>
+    <rect x="-34" y="-82" width="68" height="12" fill="#2e2a28"/>
+    <circle cx="-12" cy="-68" r="4.5" fill="#243a35"/>
+    <circle cx="12" cy="-68" r="4.5" fill="#243a35"/>
+    <path d="M-10,-54 Q0,-46 10,-54" fill="none" stroke="#243a35" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- 办公桌与电脑 -->
+    <rect x="-92" y="14" width="184" height="24" rx="7" fill="#b47c52" stroke="#243a35" stroke-width="3.5"/>
+    <rect x="-80" y="38" width="14" height="32" fill="#8b5c38" stroke="#243a35" stroke-width="3"/>
+    <rect x="66" y="38" width="14" height="32" fill="#8b5c38" stroke="#243a35" stroke-width="3"/>
+    <!-- 显示器 -->
+    <rect x="-82" y="-54" width="84" height="62" rx="8" fill="#2c3540" stroke="#243a35" stroke-width="3.5"/>
+    <rect x="-74" y="-46" width="68" height="46" rx="4" fill="#a8e6cf"/>
+    <rect x="-64" y="-36" width="38" height="8" rx="3" fill="#0e7c6b"/>
+    <rect x="-64" y="-22" width="50" height="6" rx="3" fill="#529e86"/>
+    <rect x="-64" y="-11" width="30" height="6" rx="3" fill="#529e86"/>
+
+    <!-- 头顶气泡：「还有一分钟！」 -->
+    <g transform="translate(-134, -124)">
+      <rect x="-84" y="-26" width="168" height="44" rx="22" fill="#ffffff" stroke="#243a35" stroke-width="3.5"/>
+      <polygon points="50,18 76,32 68,18" fill="#ffffff" stroke="#243a35" stroke-width="3.5" stroke-linejoin="round"/>
+      <rect x="52" y="13" width="18" height="7" fill="#ffffff"/>
+      <text x="0" y="3" text-anchor="middle" font-size="20" font-weight="900" fill="#17302c" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif">还有一分钟！</text>
+    </g>
+
+    <!-- 脚边猫窝里拿铁探头，一只爪子搭在路线边上 -->
+    <g transform="translate(-85, 102)">
+      <ellipse cx="0" cy="24" rx="56" ry="20" fill="#e8a812" stroke="#243a35" stroke-width="3.5"/>
+      <ellipse cx="0" cy="20" rx="44" ry="14" fill="#f7c85c"/>
+      <!-- 拿铁身体与头 -->
+      <rect x="-26" y="-8" width="52" height="32" rx="14" fill="#f2a65a" stroke="#243a35" stroke-width="3.5"/>
+      <circle cx="0" cy="-20" r="24" fill="#f2a65a" stroke="#243a35" stroke-width="3.5"/>
+      <polygon points="-22,-32 -28,-54 -6,-40" fill="#f2a65a" stroke="#243a35" stroke-width="3.5" stroke-linejoin="round"/>
+      <polygon points="22,-32 28,-54 6,-40" fill="#f2a65a" stroke="#243a35" stroke-width="3.5" stroke-linejoin="round"/>
+      <polygon points="-19,-34 -22,-46 -10,-39" fill="#ffd9b8"/>
+      <polygon points="19,-34 22,-46 10,-39" fill="#ffd9b8"/>
+      <circle cx="-9" cy="-21" r="3.6" fill="#243a35"/>
+      <circle cx="9" cy="-21" r="3.6" fill="#243a35"/>
+      <path d="M-4,-12 Q0,-8 4,-12" fill="none" stroke="#243a35" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- 搭在路线边上的小爪子 -->
+      <ellipse cx="-42" cy="8" rx="14" ry="9" fill="#f2a65a" stroke="#243a35" stroke-width="3"/>
+      <circle cx="-46" cy="8" r="3" fill="#fff3e0"/>
+      <!-- 尾巴 -->
+      <path d="M26,12 Q52,6 48,-16" fill="none" stroke="#f2a65a" stroke-width="10" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- 右上角：17:59 大时钟圆盘 -->
+  <g id="clock-1759" transform="translate(1018, 152)">
+    <circle cx="0" cy="0" r="92" fill="#fffdf6" stroke="#243a35" stroke-width="6"/>
+    <circle cx="0" cy="0" r="80" fill="none" stroke="#d9cfb8" stroke-width="3"/>
+    <!-- 刻度 -->
+    <g stroke="#243a35" stroke-width="4" stroke-linecap="round">
+      <line x1="0" y1="-74" x2="0" y2="-60"/>
+      <line x1="74" y1="0" x2="60" y2="0"/>
+      <line x1="0" y1="74" x2="0" y2="60"/>
+      <line x1="-74" y1="0" x2="-60" y2="0"/>
+    </g>
+    <!-- 时针接近6点（17:59） -->
+    <line x1="0" y1="0" x2="3" y2="44" stroke="#17302c" stroke-width="7.5" stroke-linecap="round"/>
+    <!-- 分针指59分 -->
+    <line x1="0" y1="0" x2="-7" y2="-64" stroke="#17302c" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- 秒针压在59秒（老板红） -->
+    <line x1="0" y1="14" x2="-8" y2="-70" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="7" fill="#c0392b" stroke="#243a35" stroke-width="2.5"/>
+    <!-- 等宽数字时钟底牌 -->
+    <rect x="-54" y="24" width="108" height="32" rx="8" fill="#17302c"/>
+    <text x="0" y="47" text-anchor="middle" font-size="24" font-weight="900" fill="#ffd166" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">17:59</text>
+  </g>
+
+  <!-- 左上角：标题两行 + MAGAME 09 徽章 -->
+  <g id="title-block" transform="translate(72, 74)">
+    <rect x="-12" y="-12" width="410" height="160" rx="18" fill="#fffdf6" fill-opacity="0.92" stroke="#243a35" stroke-width="3.5"/>
+    <text x="12" y="48" font-size="56" font-weight="900" fill="#17302c" letter-spacing="3" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif">马楠守工位</text>
+    <text x="14" y="96" font-size="34" font-weight="900" fill="#0e7c6b" letter-spacing="4" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif">准点下班</text>
+    <!-- MAGAME 09 徽章（老板红描边） -->
+    <g transform="translate(216, 68)">
+      <rect x="0" y="0" width="156" height="38" rx="10" fill="#fffdf6" stroke="#c0392b" stroke-width="3.5"/>
+      <text x="78" y="26" text-anchor="middle" font-size="20" font-weight="900" fill="#c0392b" letter-spacing="2" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">MAGAME 09</text>
+    </g>
+  </g>
+
+  <!-- 底部细带：四流派色点 + 副标 -->
+  <g id="footer-strip" transform="translate(72, 548)">
+    <rect x="0" y="0" width="520" height="34" rx="17" fill="#17302c"/>
+    <circle cx="26" cy="17" r="7" fill="#8a4b2a" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="48" cy="17" r="7" fill="#e8a812" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="70" cy="17" r="7" fill="#2e8b57" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="92" cy="17" r="7" fill="#c23b4e" stroke="#fff" stroke-width="1.5"/>
+    <text x="116" y="23" font-size="17" font-weight="700" fill="#f4f8f5" letter-spacing="2" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif">办公室塔防 · 家具拼迷宫</text>
+  </g>
+</svg>

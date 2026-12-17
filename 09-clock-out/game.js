@@ -506,6 +506,14 @@ function towerAt(gx, gy) {
   for (var i = 0; i < S.towers.length; i++) if (S.towers[i].gx === gx && S.towers[i].gy === gy) return S.towers[i];
   return null;
 }
+function isOnCurrentPath(gx, gy) {
+  var cp = currentPath();
+  if (!cp) return false;
+  for (var i = 0; i < cp.length; i++) {
+    if (cp[i].gx === gx && cp[i].gy === gy) return true;
+  }
+  return false;
+}
 function canPlace(gx, gy) {
   if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return { ok: false, why: "出界了" };
   if ((gx === START.gx && gy === START.gy) || (gx === GOAL.gx && gy === GOAL.gy)) return { ok: false, why: "入口和工位不能堵" };
@@ -514,6 +522,9 @@ function canPlace(gx, gy) {
   for (var i = 0; i < S.enemies.length; i++) {
     var e = S.enemies[i];
     if (Math.floor(e.x / CELL) === gx && Math.floor(e.y / CELL) === gy) return { ok: false, why: "敌人正站在这格" };
+  }
+  if (!S.furnSel && S.placeType && !S.furn[gx + "," + gy] && isOnCurrentPath(gx, gy)) {
+    return { ok: false, why: "不能直接把塔种在路上！请放到路外，或先摆家具改道" };
   }
   if (!bfs(START, blockedSet({ gx: gx, gy: gy }))) return { ok: false, why: "路被堵死了！敌人得有路走" };
   return { ok: true };

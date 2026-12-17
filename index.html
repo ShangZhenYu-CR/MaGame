@@ -526,11 +526,52 @@
       box-shadow: 0 18px 38px rgba(0, 0, 0, 0.52), 0 0 24px rgba(239, 208, 139, 0.14);
     }
 
-    /* Featured 2-column Wide Card for 06 */
+    /* Featured 2-column Wide Card for G01 / 06 / 09 */
     a.game-card.featured {
       grid-column: span 2;
       background: linear-gradient(135deg, rgba(64, 16, 24, 0.86) 0%, rgba(24, 9, 13, 0.86) 100%);
       border-color: rgba(239, 208, 139, 0.44);
+    }
+
+    a.game-card.featured-cover {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 16px;
+      align-items: stretch;
+      background: linear-gradient(135deg, rgba(20, 56, 46, 0.88) 0%, rgba(30, 14, 18, 0.9) 100%);
+      border-color: rgba(239, 208, 139, 0.56);
+    }
+
+    .card-copy-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .card-cover-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(239, 208, 139, 0.36);
+      background: #e9f1ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1200 / 630;
+      align-self: center;
+      width: 100%;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .card-cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    a.game-card.featured-cover:hover .card-cover-wrap img {
+      transform: scale(1.04);
     }
 
     .card-top-row {
@@ -695,6 +736,8 @@
       main { padding: 44px 14px 48px; }
       .games-grid { grid-template-columns: 1fr; }
       a.game-card.featured { grid-column: span 1; }
+      a.game-card.featured-cover { grid-template-columns: 1fr; }
+      .card-cover-wrap { order: -1; aspect-ratio: 16 / 9; min-height: 0; }
       .sticker-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 12px; }
       .sticker-globe img { width: 42px; height: 42px; }
       .corner-peek { width: 64px; top: -32px; left: 12px; }
@@ -877,16 +920,21 @@
         </div>
       </a>
 
-      <a class="game-card" href="09-clock-out/">
-        <div class="card-top-row">
-          <span class="card-no">09 · 新作</span>
-          <div class="card-medallion"><img src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" /></div>
+      <a class="game-card featured featured-cover" href="./09-clock-out/">
+        <div class="card-copy-col">
+          <div class="card-top-row">
+            <span class="card-no">09 · 新作主推</span>
+            <div class="card-medallion"><img src="assets/christmas/10_wreath.png" alt="圣诞花环马楠" /></div>
+          </div>
+          <h4>马楠守工位 · 准点下班</h4>
+          <p>手绘塔防 · 摆家具拼迷宫 / 融合炮塔 / 摸鱼装忙 / 12 波到 18:00 打卡，电脑/手机。</p>
+          <div class="card-foot">
+            <span class="card-tag">手绘塔防 · 电脑 / 手机</span>
+            <span class="card-arrow">进入游戏 →</span>
+          </div>
         </div>
-        <h4>马楠守工位 · 准点下班</h4>
-        <p>摆家具拼迷宫、拦需求、摸鱼也要准点下班。塔防一局约 7 分钟，撑到 18:00。</p>
-        <div class="card-foot">
-          <span class="card-tag">塔防 · 电脑 / 手机</span>
-          <span class="card-arrow">进入 →</span>
+        <div class="card-cover-wrap">
+          <img src="./09-clock-out/cover.svg" alt="09 马楠守工位 · 准点下班封面" loading="lazy" />
         </div>
       </a>
 

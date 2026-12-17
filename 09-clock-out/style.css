@@ -343,3 +343,106 @@ details.box summary{cursor:pointer;font-weight:800;font-size:15px;min-height:36p
 @media (prefers-reduced-motion:reduce){
   .toast,.big-btn,.moyu-btn{transition:none!important;animation:none!important}
 }
+
+/* === Desktop Widescreen Layout, Back Link & Zero-Clip Start Menu === */
+.chip.back-link{
+  text-decoration:none;color:var(--ink);font-size:13px;font-weight:800;
+  transition:border-color .18s ease,background .18s ease,color .18s ease;
+}
+.chip.back-link:hover{border-color:var(--accent);background:var(--card-sel);color:var(--accent)}
+
+.menu-sheet{
+  max-width:min(790px,96%);padding:18px 22px;text-align:center;
+}
+.menu-header{
+  display:flex;align-items:center;justify-content:center;gap:16px;text-align:left;
+  margin-bottom:8px;
+}
+.hero-duo{
+  display:flex;align-items:center;justify-content:center;gap:0;flex-shrink:0;margin:0;
+}
+.hero-portrait{
+  width:68px;height:68px;border-radius:16px;overflow:hidden;
+  border:2px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.28);
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 42%,rgba(31,174,147,.26),rgba(16,38,33,.92));
+}
+.hero-portrait.latte{
+  width:56px;height:56px;margin-left:-12px;margin-top:16px;
+  border-color:var(--gold);background:radial-gradient(circle at 50% 42%,rgba(246,196,83,.3),rgba(24,22,18,.9));
+}
+.hero-portrait img{width:100%;height:100%;object-fit:contain;display:block}
+.menu-title-block{min-width:0;flex:1}
+.menu-title-block .magame-badge{
+  padding:2px 11px;font-size:11px;letter-spacing:1.6px;margin-bottom:3px;
+}
+.menu-sheet h1{
+  font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:2px 0 4px;letter-spacing:2px;
+}
+.menu-lead{
+  margin:0!important;font-size:13px!important;line-height:1.4!important;color:var(--ink)!important;
+}
+.menu-tips{
+  display:flex;gap:10px;text-align:left;margin:6px 0 10px;
+}
+.menu-tips p{
+  flex:1;margin:0;padding:7px 10px;border-radius:11px;
+  background:var(--card);border:1px solid var(--line);
+  font-size:12px;line-height:1.42;color:var(--muted);
+}
+.menu-actions{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 7px;
+}
+.menu-actions .big-btn{
+  margin:0;padding:9px 18px;font-size:15.5px;min-height:42px;border-radius:12px;
+}
+.menu-actions .skip-tut-btn{
+  font-size:13.5px;padding:8px 14px;border-style:dashed;
+}
+.menu-mode-note{
+  margin:4px 0 8px!important;font-size:11.5px!important;line-height:1.4!important;color:var(--muted)!important;
+}
+.menu-sheet .rank-row{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 8px;
+}
+.menu-sheet .rank-btn{
+  padding:5px 6px;font-size:12.5px;min-height:0;border-radius:10px;line-height:1.3;
+  display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;
+}
+.menu-sheet .rank-btn small{
+  font-size:10.5px;line-height:1.25;max-width:none;margin-top:2px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.menu-sheet .meta-line{
+  margin:0;font-size:11.5px;line-height:1.45;color:var(--muted);
+}
+
+@media (min-width:1024px){
+  body{padding:12px 18px 18px}
+  .wrap{max-width:min(1420px,95vw)}
+  .layout{grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+  .hud{margin-bottom:10px}
+  .stage-col .controls{margin-top:10px}
+  .stage-col .skills{margin-top:8px}
+}
+@media (min-width:1440px){
+  .layout{grid-template-columns:minmax(0,1fr) 372px;gap:20px}
+  .menu-sheet{max-width:min(860px,94%);padding:22px 26px}
+  .hero-portrait{width:78px;height:78px}
+  .hero-portrait.latte{width:64px;height:64px}
+  .menu-tips p{font-size:12.5px;padding:8px 12px}
+  .menu-actions .big-btn{padding:10px 22px;font-size:16.5px;min-height:46px}
+  .menu-sheet .rank-btn{padding:7px 8px;font-size:13px}
+  .menu-sheet .rank-btn small{font-size:11px;-webkit-line-clamp:3}
+  .menu-sheet .meta-line{font-size:12px}
+}
+@media (max-width:900px){
+  .chip.back-link{font-size:12px;padding:4px 10px}
+  .menu-sheet{max-width:520px;padding:16px 14px}
+  .menu-header{flex-direction:column;text-align:center;gap:8px}
+  .menu-tips{flex-direction:column;gap:6px}
+  .menu-actions .big-btn{flex:1 1 calc(50% - 4px);min-width:0;font-size:14.5px;padding:9px 10px}
+  .menu-actions .skip-tut-btn{flex:1 1 100%}
+  .menu-sheet .rank-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .menu-sheet .rank-btn small{-webkit-line-clamp:3}
+}

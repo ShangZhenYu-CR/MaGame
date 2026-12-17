@@ -19,11 +19,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261217" />
+<link rel="stylesheet" href="style.css?v=20261217b" />
 </head>
 <body>
 <div class="wrap">
   <div class="hud" aria-label="战况">
+    <a class="chip back-link" href="../" aria-label="返回 MaGame 合集">← MaGame 合集</a>
     <div class="chip clock"><span class="lab">时钟</span><span class="val" id="hudClock">9:00</span><span class="lab" id="hudWave">第 0/12 波</span></div>
     <div class="chip lives"><span class="lab">专注</span><span class="val" id="hudLives">20</span></div>
     <div class="chip beans"><span class="lab">咖啡豆</span><span class="val" id="hudBeans">0</span></div>
@@ -37,24 +38,30 @@
 
         <!-- 主菜单 -->
         <div class="overlay" id="menuOverlay">
-          <div class="sheet">
-            <div class="hero-duo" aria-hidden="true">
-              <svg width="86" height="96" viewBox="0 0 86 96"><rect x="22" y="52" width="42" height="38" rx="12" fill="#1fae93"/><circle cx="43" cy="34" r="21" fill="#ffd9b8"/><path d="M22 34a21 21 0 0 1 42 0z" fill="#33302e"/><rect x="22" y="30" width="42" height="7" fill="#33302e"/><rect x="31" y="36" width="7" height="4" rx="2" fill="#222"/><rect x="48" y="36" width="7" height="4" rx="2" fill="#222"/><path d="M36 47a8 8 0 0 0 14 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="6" y="66" width="30" height="22" rx="3" fill="#2c3540"/><rect x="10" y="70" width="22" height="14" rx="2" fill="#a8e6cf"/></svg>
-              <svg width="76" height="62" viewBox="0 0 76 62"><ellipse cx="38" cy="52" rx="34" ry="9" fill="#e8a812"/><ellipse cx="38" cy="49" rx="28" ry="7" fill="#f6c453"/><rect x="18" y="26" width="40" height="24" rx="11" fill="#f2a65a"/><path d="M22 28l-4-14 14 7zM54 28l4-14-14 7z" fill="#f2a65a"/><path d="M23 25l-2-8 8 4zM53 25l2-8-8 4z" fill="#ffd9b8"/><circle cx="31" cy="37" r="3" fill="#222"/><circle cx="45" cy="37" r="3" fill="#222"/><path d="M35 44q3 3 6 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M58 44q14-2 12-14" stroke="#f2a65a" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="30" y="47" width="16" height="6" rx="3" fill="#fff3e0"/></svg>
+          <div class="sheet menu-sheet">
+            <div class="menu-header">
+              <div class="hero-duo" aria-hidden="true">
+                <div class="hero-portrait manan"><img src="../assets/character/head-0.png" alt="" /></div>
+                <div class="hero-portrait latte"><img src="./assets/sprite_latte.png" alt="" /></div>
+              </div>
+              <div class="menu-title-block">
+                <span class="magame-badge">MAGAME 09</span>
+                <h1>马楠守工位</h1>
+                <p class="menu-lead"><b>准点下班版</b> · 9:00 上班，撑满 12 波到 18:00 · 摆家具拼迷宫，摸鱼也要准点打卡。</p>
+              </div>
             </div>
-            <span class="magame-badge">MAGAME 09</span>
-            <h1>马楠守工位</h1>
-            <p style="margin-top:0">像素小猫<b>拿铁</b>驻守猫窝：相邻塔攻速 +12%（进咖啡递减池），还会自动扑击敌人（重要邮件它可不扑）。</p>
-            <p><b>准点下班版</b> · 9:00 上班，撑满 12 波到 18:00。<br>用办公家具拼迷宫，在老板眼皮底下摸鱼攒钱，别误删领导的重要邮件。</p>
-            <p>不用看说明书——前三波边玩边教：先拼迷宫，再学分拣邮件，然后在老板眼皮底下摸鱼。</p>
-            <div>
+            <div class="menu-tips">
+              <p>小猫<b>拿铁</b>驻守猫窝：相邻塔攻速 +12%（进咖啡递减池），还会自动扑击敌人（重要邮件它可不扑）。</p>
+              <p>前三波边玩边教：先拼迷宫，再学分拣邮件，然后在老板眼皮底下摸鱼。</p>
+            </div>
+            <div class="menu-actions">
               <button class="big-btn continue" id="continueBtn" hidden>继续本局</button>
               <button class="big-btn" id="startBtn">标准上班</button>
               <button class="big-btn alt" id="rankBtn">职级挑战</button>
               <button class="big-btn alt" id="dailyBtn">今日工单</button>
+              <button class="big-btn alt skip-tut-btn" id="skipTutBtn" hidden>老玩家 · 跳过教学</button>
             </div>
-            <p style="font-size:13px">三种开局互斥：标准局可用工时币解锁；职级局禁用一切局外加成；每日工单同题种子锁定词缀/议程顺序/开局布局/商店首刷，周四固定为「工位搬迁日」左右镜像。</p>
-            <button class="big-btn alt" id="skipTutBtn" hidden>老玩家 · 跳过教学</button>
+            <p class="menu-mode-note">三种开局互斥：标准局可用工时币解锁；职级局禁用一切局外加成；每日工单同题种子锁定词缀/议程顺序/开局布局/商店首刷，周四固定为「工位搬迁日」左右镜像。</p>
             <div class="rank-row" id="rankRow" aria-label="职级阶梯"></div>
             <div class="meta-line" id="metaLine"></div>
           </div>
@@ -208,10 +215,10 @@
   </div>
 </div>
 
-<script src="data.js?v=20261217"></script>
-<script src="audio.js?v=20261217"></script>
-<script src="fx.js?v=20261217"></script>
-<script src="art.js?v=20261217"></script>
-<script src="game.js?v=20261217"></script>
+<script src="data.js?v=20261217b"></script>
+<script src="audio.js?v=20261217b"></script>
+<script src="fx.js?v=20261217b"></script>
+<script src="art.js?v=20261217b"></script>
+<script src="game.js?v=20261217b"></script>
 </body>
 </html>

@@ -143,15 +143,40 @@ function emptyTeaBuff() {
   return { dmg: 1, rate: 1, range: 0, crit: 0, moyuMul: 1, moyuCap: 0, suspMul: 1, cdMul: 1, rewardMul: 1, picked: [] };
 }
 
-function freshState(daily, applyBuff, affixIdx, rank) {
+function parseSeedParam(raw) {
+  if (raw == null) return null;
+  var s = String(raw).trim();
+  if (!s) return null;
+  if (/^\d+$/.test(s)) return (parseInt(s, 10) >>> 0);
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function parseDailyParam(raw) {
+  if (!raw) return null;
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(raw).trim());
+  if (!m) return null;
+  var y = +m[1], mo = +m[2], day = +m[3];
+  if (mo < 1 || mo > 12 || day < 1 || day > 31) return null;
+  var dt = new Date(y, mo - 1, day);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== day) return null;
+  return dt;
+}
+
+function freshState(daily, applyBuff, affixIdx, rank, opts) {
+  opts = opts || {};
   rank = daily ? 0 : clamp(rank == null ? (save.rankSel || 0) : rank, 0, save.rankUnlocked || 0);
-  var tutorial = !save.tutorialDone && !daily;
+  var tutorial = !save.tutorialDone && !daily && opts.seed == null;
   var u = unlocks(daily, rank), beans = tutorial ? 270 : 210, focus = 20, foldBonus = 0, ctrlz = 0;
   u.forEach(function (x) { beans += x.beans || 0; if (x.foldBonus) foldBonus = x.foldBonus; if (x.ctrlz) ctrlz = 1; });
 
   var affix = null, dailyKey = null, runSeed;
   if (daily) {
-    var d = new Date();
+    var d = opts.dailyDate || new Date();
     runSeed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
     dailyKey = dateKey(d);
     rng = mulberry(runSeed);
@@ -159,7 +184,7 @@ function freshState(daily, applyBuff, affixIdx, rank) {
     if (affix.focus) focus += affix.focus;
     if (affix.beans) beans += affix.beans;
   } else {
-    runSeed = (Date.now() % 2147483647) >>> 0;
+    runSeed = (opts.seed != null) ? (opts.seed >>> 0) : ((Date.now() % 2147483647) >>> 0);
     rng = mulberry(runSeed);
     if (typeof affixIdx === "number" && DAILY_AFFIX[affixIdx]) {
       affix = DAILY_AFFIX[affixIdx];
@@ -2485,8 +2510,8 @@ $("sellBtn").addEventListener("click", function () {
   updateHUD(); updateShop(); updateSelPanel();
 });
 
-function newGame(daily, affixIdx, rank) {
-  S = freshState(daily, true, affixIdx, rank);
+function newGame(daily, affixIdx, rank, opts) {
+  S = freshState(daily, true, affixIdx, rank, opts);
   S.state = "playing";
   moyuOff();
   if (window.JuiceFX) JuiceFX.reset();
@@ -2564,6 +2589,9 @@ window.addEventListener("blur", autoPause);
 
 /* ============ 启动与主循环 ============ */
 if (window.Art) Art.init();
+var _urlParams = (typeof URLSearchParams === "function") ? new URLSearchParams(location.search) : null;
+var _urlDailyDate = _urlParams ? parseDailyParam(_urlParams.get("daily")) : null;
+var _urlSeed = _urlParams ? parseSeedParam(_urlParams.get("seed")) : null;
 S = freshState(false);
 buildShopUI(); repathEnemies(); rollShop();
 updateHUD(); updateShop(); updatePreview(); updateWaveBtn(); updateOwned(); updateSkills();
@@ -2571,7 +2599,15 @@ $("metaLine").innerHTML = metaText();
 updateRankUI();
 updateContinueBtn();
 $("skipTutBtn").hidden = !!save.tutorialDone;
-hint("点「标准上班」进入战场。");
+if (_urlDailyDate) {
+  newGame(true, null, 0, { dailyDate: _urlDailyDate });
+  toast("今日工单挑战 " + dateKey(_urlDailyDate) + " · 词缀「" + S.affix.name + "」");
+} else if (_urlSeed != null) {
+  newGame(false, null, 0, { seed: _urlSeed });
+  toast("种子挑战已开局 · seed=" + _urlSeed);
+} else {
+  hint("点「标准上班」进入战场。");
+}
 
 var lastTs = performance.now();
 function frame(ts) {
